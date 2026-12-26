@@ -152,7 +152,7 @@ const fs=require('fs');
   await shot('04-lineup');
   const tm=await page.evaluate(async()=>{const T=[{pos:'ST',id:Object.keys(S.players)[0],avg:8.1,apps:3,n:4,at:3}]; const u=drawTotm('2026-12',T,null,{}); const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u;}); return [im.naturalWidth,im.naturalHeight,typeof totmArchMonths==='function'&&Array.isArray(totmArchMonths())];});
   ok(tm[0]>=2160&&tm[1]>tm[0]&&tm[2],'team-of-month share image + archive list work ('+tm.join('x')+')');
-  const ko=await page.evaluate(()=>{const s=Object.values(S.sessions)[0]; const id=Object.keys(S.players)[0]; const c=koHTML(s,true); const s2=Object.assign({},s,{ko1:id}); return [c.indexOf('ko1Row')>0&&c.indexOf('ko2Row')>0, koHTML(s,false)==='', koHTML(s2,false).indexOf('ko1Row')>0&&koHTML(s2,false).indexOf('ko2Row')<0];});
+  const ko=await page.evaluate(()=>{const s=Object.values(S.sessions)[0]; const id=Object.keys(S.players)[0]; const c=koHTML(s,true); const s2=Object.assign({},s,{ko1:'A'}); return [c.indexOf('ko1Row')>0&&c.indexOf('ko2Row')>0, koHTML(s,false)==='', koHTML(s2,false).indexOf('ko1Row')>0&&koHTML(s2,false).indexOf('ko2Row')<0];});
   ok(ko[0]&&ko[1]&&ko[2],'kickoff per half: coach sees both rows, players see only what is set ('+ko.join(',')+')');
   const ge=await page.evaluate(()=>{const s=Object.assign({},Object.values(S.sessions)[0],{id:'zz',goals:{g1:{t:'A',s:Object.keys(S.players)[0],at:1}}}); return [typeof openGoalEdit==='function',goalsHTML(s,true).indexOf("openGoalEdit('g1')")>0,goalsHTML(s,false).indexOf('openGoalEdit')<0];});
   ok(ge[0]&&ge[1]&&ge[2],'goal editing: coach can tap a goal to edit, players cannot ('+ge.join(',')+')');
