@@ -800,10 +800,46 @@ body.v2 .sheet{border-radius:24px 24px 0 0;}
 body.v2 .ico-tile{border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);}
 body.v2 .mvp .medal{box-shadow:0 8px 18px -8px rgba(212,169,60,.8);}
 
+/* ============ لمسة 2027: مسافات وحركة وخط أنعم (نفس الهوية بدون تغيير الألوان) ============ */
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--r-1:10px;--r-2:16px;--r-3:22px;--r-4:28px;--ease:cubic-bezier(.32,.72,0,1);--ease-out:cubic-bezier(.2,.8,.2,1);}
+html{text-rendering:optimizeLegibility;}
+.num{font-feature-settings:"tnum" 1,"lnum" 1;letter-spacing:-.01em;}
+.gh h2{font-weight:800;letter-spacing:-.2px;}
+.lt h1{letter-spacing:-.5px;}
+.gh{margin:var(--sp-5) 4px var(--sp-2);}
+#pg-home>.gh:first-child{margin-top:var(--sp-3);}
+.foot{margin:var(--sp-2) var(--sp-4) 0;line-height:1.55;}
+.cell{padding:var(--sp-3) var(--sp-4);}
+.card.pad{padding:var(--sp-4);}
+/* هيكل التحميل بدل الدوّامة */
+.loading{padding:var(--sp-4) var(--sp-1);}
+.skel-wrap{display:flex;flex-direction:column;gap:var(--sp-3);}
+.skel{border-radius:var(--r-3);background:linear-gradient(100deg,var(--fill2) 30%,var(--fill) 50%,var(--fill2) 70%);background-size:220% 100%;}
+.skel.t1{height:34px;width:46%;margin-top:var(--sp-3);border-radius:var(--r-1);align-self:flex-start;}
+.skel.t2{height:22px;width:34%;margin-top:var(--sp-3);border-radius:var(--r-1);align-self:flex-start;}
+.skel.hero{height:132px;border-radius:var(--r-4);}
+.skel.row{height:64px;}
+.skel.card{height:150px;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+@media (prefers-reduced-motion: no-preference){
+  .skel{animation:skelMove 1.4s linear infinite;}
+  @keyframes skelMove{from{background-position:120% 0}to{background-position:-120% 0}}
+  .card.tap,.pcard,.tile,.sim-hero{transition:transform .22s var(--ease),box-shadow .22s var(--ease);}
+  .card.tap:active,.pcard:active,.tile:active,.sim-hero:active{transform:scale(.985);}
+  .tab{transition:color .25s,transform .2s var(--ease);}
+  .tab:active{transform:scale(.9);}
+  .tab.active svg.i{animation:tabPop .42s var(--ease-out);}
+  @keyframes tabPop{0%{transform:scale(.82)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .seg button{transition:background .22s var(--ease),box-shadow .22s var(--ease),color .2s;}
+  .chip:active,.btn.sm:active{transform:scale(.96);}
+  .ov-bg.show{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+  .fold-rev{animation:foldIn .38s var(--ease-out);}
+  @keyframes foldIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261226181000';
+var BUILD='20261226185313';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -850,7 +886,7 @@ document.addEventListener('DOMContentLoaded',function(){applyTheme();});
   <div class="notice banner" id="bnLocal"><span class="ico-tile" style="background:var(--orange)"><svg class="i s" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M11 18h2"/></svg></span><div class="body"><b>محفوظ على هذا الجهاز فقط</b>البيانات تُحفظ في هذا المتصفح ولا يراها غيرك.</div></div>
   <div class="notice banner" id="bnErr"></div>
 
-  <div id="loading" class="loading"><div class="spin"></div>جارِ التحميل…</div>
+  <div id="loading" class="loading"><div class="skel-wrap" role="status" aria-live="polite"><span class="sr-only">جارِ التحميل…</span><div class="skel t1"></div><div class="skel hero"></div><div class="skel row"></div><div class="skel row"></div><div class="skel t2"></div><div class="skel card"></div></div></div>
 
   <section class="page" id="pg-home"></section>
   <section class="page" id="pg-players"></section>
@@ -1678,15 +1714,15 @@ function totmPitchH(T){
 }
 function totmHomeH(){
   var ym=totmYm(); if(!ym)return ''; var T=totmTeam(ym); if(T.length<TOTM_MIN)return '';
-  return '<div class="card totm-win" id="totmHome"><div class="totm-k">⭐ فريق شهر '+ymName(ym)+'</div><div class="totm-s">الأعلى تقييماً في كل مركز، ممن حضروا 75٪ من تمارين الشهر فأكثر · الرقم متوسط تقييمه في الشهر</div>'+totmPitchH(T)+totmShareBtn(ym)+'</div>';
+  return '<div class="card totm-win" id="totmHome"><div class="totm-k">'+ic('star','s f')+' فريق شهر '+ymName(ym)+'</div><div class="totm-s">الأعلى تقييماً في كل مركز، ممن حضروا 75٪ من تمارين الشهر فأكثر · الرقم متوسط تقييمه في الشهر</div>'+totmPitchH(T)+totmShareBtn(ym)+'</div>';
 }
 /* ---------- أرشيف فريق الشهر + صورة المشاركة ---------- */
 function totmArchMonths(){ var out=[], cur=ymOf(new Date()), now=Date.now();
   for(var ym=TOTM_FROM;ym<=cur;ym=ymAdd(ym,1)){ var w=totmWin(ym); if(!w||now<w.from)continue; if(totmTeam(ym).length>=TOTM_MIN)out.push(ym); }
   return out.reverse(); }
 function totmArchCell(){ var m=totmArchMonths(); if(!m.length)return '';
-  return '<div class="card" style="margin-top:6px"><div class="cell tap" id="totmArchBtn" onclick="openTotmArchive()">'+tile('#2A8CC9','trophy')+'<div class="body"><div class="t">فريق الشهر ⭐</div><div class="s">تشكيلة كل شهر · آخرها '+ymName(m[0])+'</div></div>'+chev()+'</div></div>'; }
-function totmShareBtn(ym){ return '<div style="padding:2px 12px 14px"><button class="btn totm-shbtn" style="width:100%;background:rgba(255,255,255,.16);color:#fff" onclick="totmShare(\''+ym+'\')">📤 صورة للمشاركة</button></div>'; }
+  return '<div class="card" style="margin-top:6px"><div class="cell tap" id="totmArchBtn" onclick="openTotmArchive()">'+tile('#2A8CC9','trophy')+'<div class="body"><div class="t">فريق الشهر</div><div class="s">تشكيلة كل شهر · آخرها '+ymName(m[0])+'</div></div>'+chev()+'</div></div>'; }
+function totmShareBtn(ym){ return '<div style="padding:2px 12px 14px"><button class="btn totm-shbtn" style="width:100%;background:rgba(255,255,255,.16);color:#fff" onclick="totmShare(\''+ym+'\')">'+ic('upl','s')+' صورة للمشاركة</button></div>'; }
 function openTotmArchive(){
   var h=mh('فريق الشهر'), L=totmArchMonths();
   if(!L.length) h+='<div class="foot" style="text-align:center;padding:28px 12px">ما فيه فريق شهر بعد. يطلع بعد آخر تمرين في كل شهر.</div>';
@@ -3064,7 +3100,7 @@ function foldSections(root){
     if(!isOpen(key)){g.classList.add('folded');body.style.display='none';}
     h2.onclick=function(){ var c=foldGet(); if(c==='*')c=[]; var i=c.indexOf(key), shut=!g.classList.contains('folded');
       if(shut){if(i>=0)c.splice(i,1);} else if(i<0)c.push(key); foldSet(c);
-      g.classList.toggle('folded',shut); body.style.display=shut?'none':''; h2.setAttribute('aria-expanded',shut?'false':'true'); };
+      g.classList.toggle('folded',shut); body.style.display=shut?'none':''; if(!shut){body.classList.remove('fold-rev');void body.offsetWidth;body.classList.add('fold-rev');} h2.setAttribute('aria-expanded',shut?'false':'true'); };
   });
 }
 var GROUPS=[['gk','حراس المرمى'],['def','الدفاع'],['mid','الوسط'],['att','الهجوم']];
@@ -4039,7 +4075,7 @@ function drawPoster0(kind,s,logo,ph){
     else{c.fillStyle='#1E5A47';c.fillRect(cx-r,cy-r,2*r,2*r);c.fillStyle='#fff';c.font=F(800,Math.round(r*.9));c.textAlign='center';c.fillText(pname(id).trim().charAt(0),cx,cy+3);}
     c.restore();
   };
-  var rowBox=function(y,h){rrect(c,P0,y,W-2*P0,h,12);c.fillStyle=PST.row;c.fill();c.strokeStyle=PST.rowEdge;c.lineWidth=1;c.stroke();};
+  var rowBox=function(y,h){rrect(c,P0,y,W-2*P0,h,20);var rg=c.createLinearGradient(0,y,0,y+h);rg.addColorStop(0,'rgba(255,255,255,.075)');rg.addColorStop(1,'rgba(255,255,255,.03)');c.fillStyle=rg;c.fill();c.strokeStyle=PST.rowEdge;c.lineWidth=1.2;c.stroke();};
   var shead=function(y,label,dot){ c.font=F(800,25); var x=R; if(dot){c.beginPath();c.arc(R-10,y,10,0,Math.PI*2);c.fillStyle=posterTeamColor(s,dot);c.fill();x=R-32;}
     txt(label,x,y,F(800,25),PST.gold); var lw=c.measureText(label).width; c.fillStyle=PST.line; c.fillRect(P0,y,x-lw-22-P0,1.5); return y+44; };
   var pill=function(xRight,y,big,small,fg,bg,edge){ c.font=F(900,30); var bw=c.measureText(big).width; c.font=F(700,19); var sw=small?c.measureText(small).width+8:0; var w=bw+sw+44,h=52;
@@ -4047,6 +4083,8 @@ function drawPoster0(kind,s,logo,ph){
     txt(big,xRight-22,y+2,F(900,30),fg); if(small)txt(small,xRight-22-bw-8,y+3,F(700,19),fg); return w; };
   // الخلفية
   var g=c.createRadialGradient(W*.62,H*0,40,W*.62,0,Math.max(W,1800)); g.addColorStop(0,PST.glow); g.addColorStop(.46,PST.green); g.addColorStop(1,PST.deep); c.fillStyle=g; c.fillRect(0,0,W,H);
+  var HH=PST_PASS.h||H; var g2=c.createRadialGradient(0,HH,10,0,HH,900); g2.addColorStop(0,'rgba(230,204,120,.10)'); g2.addColorStop(1,'rgba(230,204,120,0)'); c.fillStyle=g2; c.fillRect(0,0,W,HH);
+  var vg=c.createRadialGradient(W/2,HH/2,Math.min(W,HH)*.45,W/2,HH/2,Math.max(W,HH)*.85); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.28)'); c.fillStyle=vg; c.fillRect(0,0,W,HH);
   c.strokeStyle='rgba(230,204,120,.07)'; c.lineWidth=2; [520,760].forEach(function(rr){c.beginPath();c.arc(W+60,-60,rr,0,Math.PI*2);c.stroke();});
   // الترويسة: الشعار + اسم التمرين، والتاريخ يسار
   var y=74+39;
@@ -4870,7 +4908,7 @@ function potmArchMonths(){ var out=[], cur=ymOf(new Date()), now=Date.now();
   return out.reverse(); }
 function potmArchCell(){ var m=potmArchMonths(); if(!m.length)return '';
   var w=potmWinner(m[0]);
-  return '<div class="card" style="margin-top:6px"><div class="cell tap" id="potmArchBtn" onclick="openPotmArchive()">'+tile('#D4A93C','trophy')+'<div class="body"><div class="t">لاعبين الشهر 🏅</div><div class="s">نتائج التصويت لكل شهر · آخرهم '+esc(shortName(w))+'</div></div>'+chev()+'</div></div>'; }
+  return '<div class="card" style="margin-top:6px"><div class="cell tap" id="potmArchBtn" onclick="openPotmArchive()">'+tile('#D4A93C','trophy')+'<div class="body"><div class="t">لاعبين الشهر</div><div class="s">نتائج التصويت لكل شهر · آخرهم '+esc(shortName(w))+'</div></div>'+chev()+'</div></div>'; }
 function openPotmArchive(){
   var h=mh('لاعبين الشهر');
   potmArchMonths().forEach(function(ym){
