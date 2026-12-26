@@ -803,7 +803,7 @@ body.v2 .mvp .medal{box-shadow:0 8px 18px -8px rgba(212,169,60,.8);}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261226155730';
+var BUILD='20261226181000';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1233,9 +1233,6 @@ function autoMvp(s){
 function meOptions(sel){return '<option value="">— اختر اسمك —</option>'+playersArr().sort(function(a,b){return a.name.localeCompare(b.name,'ar');}).map(function(p){return '<option value="'+p.id+'"'+(sel===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');}
 /* ---------- إعلان «جديد»: كل ميزة جديدة تنضاف هنا، فيشوفها كل مستخدم مرة وحدة أول ما يفتح التطبيق ---------- */
 var NEWS=[
-  {id:'ko1',ic:'⚽',t:'جديد: مين دقّ الكورة',h:'ضربة البداية لكل شوط',s:'مجلس الإدارة يسجّل مين دقّ الكورة في الشوط الأول والثاني، وتظهر لكم في تفاصيل التمرين.',
-   rows:[['👤','اسم اللاعب وصورته','لكل شوط لاعب'],['🗂️','تبقى في الأرشيف','تشوفها في تفاصيل أي تمرين']],
-   go:'تمام',act:'newsAfter()'},
   {id:'totm2',ic:'⭐',t:'جديد: أرشيف فريق الشهر',h:'فريق كل شهر يبقى عندك',s:'شوف تشكيلة فريق الشهر لأي شهر مضى، وارسل صورتها للقروب.',
    rows:[['🗂️','الأرشيف','من تبويب الأرشيف: فريق كل شهر بتشكيلته'],['📤','صورة للمشاركة','صورة جاهزة بالوجوه والأسماء والتقييمات'],['🏅','نفس القاعدة','حضور 75٪ فأكثر وأعلى تقييم في كل مركز']],
    go:'شوف الأرشيف',act:'openTotmArchive()'},
@@ -3685,28 +3682,24 @@ function saveRef(){
   else { m['sessions/'+s.id+'/ref']=v||null; m['sessions/'+s.id+'/refName']=null; }
   putMany(m); closeModal(); toast(v?'تم حفظ الحكم':'تم إلغاء الحكم');
 }
-/* ---------- ضربة البداية: مين دقّ الكورة في كل شوط (يسجّلها مجلس الإدارة) ---------- */
-function koOf(s,h){var id=s&&s['ko'+h]; return id&&P(id)?id:null;}
+/* ---------- ضربة البداية: أي فريق دقّ الكورة في كل شوط (يسجّلها مجلس الإدارة) ---------- */
+function koOf(s,h){ var v=s&&s['ko'+h]; if(v==='A'||v==='B')return v; var tm=v&&P(v)?teamOf(s,v):null; return tm?tm.t:null; } // القديم كان لاعب: نأخذ فريقه
 function koHTML(s,C){
   if(!s)return ''; if(!C&&!koOf(s,1)&&!koOf(s,2))return '';
-  var row=function(h,nm){ var id=koOf(s,h); if(!id&&!C)return ''; var tm=id?teamOf(s,id):null;
-    return '<div class="cell'+(C?' tap ind':'')+'" id="ko'+h+'Row"'+(C?' onclick="openKo(\''+s.id+'\','+h+')"':' onclick="openPlayer(\''+id+'\')"')+'>'+(id?avatar(id):'<span class="avatar" style="display:inline-flex;align-items:center;justify-content:center">⚽</span>')+
-      '<div class="body"><div class="s">⚽ دقّ الكورة · '+nm+'</div><div class="t">'+(id?(tm?'<span class="dot '+tm.t+'"></span> ':'')+esc(pname(id)):'<span class="muted">اضغط للاختيار</span>')+'</div></div>'+(C?chev():'')+'</div>'; };
+  var row=function(h,nm){ var t=koOf(s,h); if(!t&&!C)return '';
+    return '<div class="cell'+(C?' tap ind':'')+'" id="ko'+h+'Row"'+(C?' onclick="openKo(\''+s.id+'\','+h+')"':'')+'><span class="avatar" style="display:inline-flex;align-items:center;justify-content:center">⚽</span>'+
+      '<div class="body"><div class="s">دقّ الكورة · '+nm+'</div><div class="t">'+(t?'<span class="dot '+t+'"></span> '+esc(s.teams[t].name):'<span class="muted">اضغط للاختيار</span>')+'</div></div>'+(C?chev():'')+'</div>'; };
   return '<div class="card" style="margin-top:10px" id="koCard">'+row(1,'الشوط الأول')+row(2,'الشوط الثاني')+'</div>';
 }
 function openKo(sid,h){
-  var s=S.sessions[sid]; if(!s||!isCoach)return; var cur=koOf(s,h), ids=participants(s).filter(function(id){return P(id);});
-  var grp=function(t){return ids.filter(function(id){var tm=teamOf(s,id); return t?(tm&&tm.t===t):!tm;}).sort(function(a,b){return pname(a).localeCompare(pname(b),'ar');});};
-  var row=function(id){return '<div class="cell tap ko-opt" data-id="'+id+'" onclick="setKo(\''+sid+'\','+h+',\''+id+'\')">'+avatar(id)+'<div class="body"><div class="t">'+esc(pname(id))+'</div></div>'+(id===cur?'<b style="color:var(--green)">✓</b>':'')+'</div>';};
-  var hh=mh('دقّ الكورة · الشوط '+(h===1?'الأول':'الثاني'));
-  ['A','B'].forEach(function(t){var L=grp(t); if(L.length)hh+=gh('<span class="dot '+t+'"></span> '+esc(s.teams[t].name))+'<div class="card">'+L.map(row).join('')+'</div>';});
-  var o=grp(null); if(o.length)hh+=gh('بدون فريق')+'<div class="card">'+o.map(row).join('')+'</div>';
-  if(!ids.length)hh+='<div class="foot" style="text-align:center;padding:24px 8px">سجّل الحضور أولاً.</div>';
+  var s=S.sessions[sid]; if(!s||!isCoach)return; var cur=koOf(s,h);
+  var row=function(t){return '<div class="cell tap ko-opt" data-t="'+t+'" onclick="setKo(\''+sid+'\','+h+',\''+t+'\')"><span class="dot '+t+'"></span><div class="body"><div class="t">'+esc(s.teams[t].name)+'</div></div>'+(t===cur?'<b style="color:var(--green)">✓</b>':'')+'</div>';};
+  var hh=mh('دقّ الكورة · الشوط '+(h===1?'الأول':'الثاني'))+'<div class="card">'+row('A')+row('B')+'</div>';
   if(cur)hh+='<div class="m-foot"><button class="btn gray" id="koClear" onclick="setKo(\''+sid+'\','+h+',\'\')">إلغاء الاختيار</button></div>';
   openModal(hh);
 }
-function setKo(sid,h,id){
-  var s=S.sessions[sid]; if(!s||!isCoach)return; var m={}; m['sessions/'+sid+'/ko'+h]=id||null; putMany(m); closeModal(); toast(id?'تم الحفظ':'تم الإلغاء');
+function setKo(sid,h,t){
+  var s=S.sessions[sid]; if(!s||!isCoach)return; var m={}; m['sessions/'+sid+'/ko'+h]=t||null; putMany(m); closeModal(); toast(t?'تم الحفظ':'تم الإلغاء');
   if(s.status==='done') setTimeout(function(){openSessionDetail(sid);},350);
 }
 function benchHTML(s,C){
