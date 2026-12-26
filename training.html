@@ -803,7 +803,7 @@ body.v2 .mvp .medal{box-shadow:0 8px 18px -8px rgba(212,169,60,.8);}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261226142940';
+var BUILD='20261226155730';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -3003,7 +3003,7 @@ function renderSession0(el){
   var tmH=C?gh('المؤقت')+timerHTML(s):'';
   if(C){
     goalH=gh('النتيجة',lnk('هدف','openGoal()','addGoal','plus'));
-    goalH+='<div class="card">'+scoreCard(s)+goalsHTML(s,C)+'</div>'+koHTML(s,C)+'<div class="foot">النتيجة تظهر للاعبين مباشرة في الرئيسية.</div>';
+    goalH+='<div class="card">'+scoreCard(s)+goalsHTML(s,C)+'</div>'+koHTML(s,C)+'<div class="foot">النتيجة تظهر للاعبين مباشرة في الرئيسية.'+(vals(s.goals).length?' اضغط على أي هدف لتعديل الهدّاف أو صانع الهدف.':'')+'</div>';
   }
   // قبل وقت التمرين: التحضير والأهداف تحت. بعد بدايته: فوق
   var started=Date.now()>=startTs(s);
@@ -4370,7 +4370,7 @@ function goalsHTML(s,C){
   gs.forEach(function(g){
     sc[g.t]=(sc[g.t]||0)+1;
     if(hasH&&(g.h||1)!==prevH){ h+='<div class="ghalf"><span>'+((g.h||1)===2?'الشوط الثاني':'الشوط الأول')+'</span></div>'; prevH=g.h||1; }
-    var who='<div class="gtxt"><div class="gname">'+(g.s?esc(pname(g.s)):'غير محدد')+(g.og?' <span class="og-tag">عكسي</span>':'')+'</div>'+(g.a?'<div class="gast">صناعة: '+esc(pname(g.a))+'</div>':'')+'</div>';
+    var who='<div class="gtxt"'+(C?' onclick="openGoalEdit(\''+g._k+'\')" style="cursor:pointer"':'')+'><div class="gname">'+(g.s?esc(pname(g.s)):'غير محدد')+(g.og?' <span class="og-tag">عكسي</span>':'')+(C?' <span style="color:var(--label3)">'+ic('pencil','xs')+'</span>':'')+'</div>'+(g.a?'<div class="gast">صناعة: '+esc(pname(g.a))+'</div>':'')+'</div>';
     var x=C?'<button class="m-x gx" onclick="delGoal(\''+s.id+'\',\''+g._k+'\')" aria-label="حذف الهدف">'+ic('x','xs')+'</button>':'';
     var side=function(t){return '<div class="gside '+t+'">'+(g.t===t?(t==='A'?x+who:who+x):'')+'</div>';};
     h+='<div class="gtr gitem" data-t="'+g.t+'">'+side('A')+'<div class="gmid"><span class="gmin num">'+(g.m?g.m+'′':ic('ball','xs'))+'</span><span class="gsc num" dir="ltr">'+sc.B+'–'+sc.A+'</span></div>'+side('B')+'</div>';
@@ -4667,22 +4667,27 @@ function openGoal(){
   window._g={t:'A',s:'',a:'',og:false};
   renderGoalModal(true);
 }
+function openGoalEdit(k){
+  var s=openSession(); if(!s||!s.goals[k])return; var gl=s.goals[k];
+  window._g={t:gl.t,s:gl.s||'',a:gl.a||'',og:!!gl.og,ed:k,h:gl.h||0};
+  renderGoalModal(true);
+}
 function renderGoalModal(first){
   var s=openSession(), g=window._g;
   var gt=g.og?(g.t==='A'?'B':'A'):g.t; // العكسي: اللاعب من الفريق الثاني
-  var half=tmActive(s)?tmOf(s).half:0, sw=s.h2swap||{}; // التبديل بين الشوطين: في الشوط الثاني اللاعب مع فريقه الجديد
+  var half=g.ed?(g.h||0):(tmActive(s)?tmOf(s).half:0), sw=s.h2swap||{}; // التبديل بين الشوطين: في الشوط الثاني اللاعب مع فريقه الجديد
   var swIn=Object.keys(sw).filter(function(id){return P(id)&&sw[id]===gt&&teamOf(s,id)&&teamOf(s,id).t!==gt;});
   var teamIds=teamPlayers(s,gt).filter(function(id){return P(id)&&!(half===2&&sw[id]&&sw[id]!==gt);}).concat(half===1?[]:swIn);
   var bench=attendees(s).filter(function(id){return P(id)&&!teamOf(s,id);});
   var opts=function(sel,exclude){return '<option value="">'+(exclude!==undefined?'بدون':'غير محدد')+'</option>'+
     (teamIds.length?'<optgroup label="'+esc(s.teams[gt].name)+'">'+teamIds.filter(function(id){return id!==exclude;}).map(function(id){return '<option value="'+id+'"'+(sel===id?' selected':'')+'>'+esc(pname(id))+(swIn.indexOf(id)>=0?' 🔄':'')+'</option>';}).join('')+'</optgroup>':'')+
     (bench.length?'<optgroup label="الاحتياط">'+bench.filter(function(id){return id!==exclude;}).map(function(id){return '<option value="'+id+'"'+(sel===id?' selected':'')+'>'+esc(pname(id))+'</option>';}).join('')+'</optgroup>':'');};
-  var h=mh('تسجيل هدف');
+  var h=mh(g.ed?'تعديل هدف':'تسجيل هدف');
   h+='<span class="lbl">الفريق</span><div class="seg">'+['A','B'].map(function(t){return '<button type="button" class="'+(g.t===t?'on':'')+'" onclick="window._g.t=\''+t+'\';window._g.s=\'\';window._g.a=\'\';renderGoalModal()"><span class="dot '+t+'"></span>'+esc(s.teams[t].name)+'</button>';}).join('')+'</div>';
   h+='<div class="card" style="margin-top:12px"><div class="cell tap" id="g_og" onclick="window._g.og=!window._g.og;window._g.s=\'\';window._g.a=\'\';renderGoalModal()"><div class="body"><div class="t">هدف عكسي</div><div class="s">لاعب من '+esc(s.teams[g.t==='A'?'B':'A'].name)+' سجّل في مرماه، والهدف يُحسب لـ '+esc(s.teams[g.t].name)+'</div></div><span class="tgl'+(g.og?' on':'')+'"><i></i></span></div></div>';
   h+='<span class="lbl">'+(g.og?'اللاعب اللي سجّل في مرماه':'الهدّاف')+'</span><select class="field" id="g_s" onchange="window._g.s=this.value;renderGoalModal()">'+opts(g.s)+'</select>';
   if(!g.og) h+='<span class="lbl">صانع الهدف (اختياري)</span><select class="field" id="g_a" onchange="window._g.a=this.value">'+opts(g.a,g.s||'__')+'</select>';
-  h+='<div class="m-foot"><button class="btn" id="g_save" onclick="saveGoal()">تسجيل الهدف</button></div>';
+  h+='<div class="m-foot"><button class="btn" id="g_save" onclick="saveGoal()">'+(g.ed?'حفظ التعديل':'تسجيل الهدف')+'</button></div>';
   if(first)openModal(h);else setModal(h);
 }
 /* ---------- مؤقّت المباراة (شوطان) — محفوظ في قاعدة البيانات ---------- */
@@ -4731,6 +4736,7 @@ setInterval(function(){document.querySelectorAll('[data-tm]').forEach(function(e
 function saveGoal(){
   var s=openSession(), g=window._g;
   var ae=document.getElementById('g_a'), a=g.og||!ae?'':ae.value; if(a===g.s)a='';
+  if(g.ed){ var b='sessions/'+s.id+'/goals/'+g.ed+'/', pt={}; pt[b+'t']=g.t; pt[b+'s']=g.s||null; pt[b+'a']=a||null; pt[b+'og']=g.og?true:null; putSync(s,pt); closeModal(); toast('تم تعديل الهدف'); return; }
   var rec={t:g.t,at:Date.now()}; if(g.s)rec.s=g.s; if(a)rec.a=a; if(g.og)rec.og=true;
   var tm=tmOf(s); if(tmActive(s)){rec.h=tm.half; rec.m=Math.floor(tmElapsed(tm)/60000)+1;} // دقيقة الهدف
   putSync(s,{['sessions/'+s.id+'/goals/'+uid('g')]:rec}); closeModal(); toast((g.og?'هدف عكسي لـ ':'هدف لـ ')+s.teams[g.t].name);
