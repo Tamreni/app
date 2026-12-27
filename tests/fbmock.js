@@ -11,7 +11,7 @@
     on:function(ev,cb,err){ window.__reads.push(['on',path,JSON.stringify(get(path)||'').length]); listeners.push({path:path,cb:cb}); setTimeout(function(){cb({val:function(){return get(path);}});},10); },
     set:function(v){ window.__fbWrites++; setP(path,v); fire(); return Promise.resolve(); },
     update:function(m){ window.__fbWrites++; Object.keys(m).forEach(function(k){ setP(path+'/'+k,m[k]); }); fire(); return Promise.resolve(); },
-    once:function(){ var v=get(path); window.__reads.push(['once',path,JSON.stringify(v||'').length]); return Promise.resolve({val:function(){return v;},exists:function(){return v!==null;}}); },
+    once:function(){ if(path==='tm_rules'&&!window.__SEC)return Promise.reject({code:'PERMISSION_DENIED'}); /* الوضع القديم: قواعد الحماية ما انتشرت (الوضع الجديد يختبره tests/secure مع محاكي Firebase) */ var v=get(path); window.__reads.push(['once',path,JSON.stringify(v||'').length]); return Promise.resolve({val:function(){return v;},exists:function(){return v!==null;}}); },
     off:function(){ listeners=listeners.filter(function(L){return L.path!==path;}); },
     limitToFirst:function(){ return this; }
   };}

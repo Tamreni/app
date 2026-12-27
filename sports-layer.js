@@ -33,7 +33,7 @@ var DEFSIZE=SPORTS[SPORT].defSize||7, DEFPOS=SPORTS[SPORT].defPos, SBX_POS=SPORT
 function sportMenu(){
   var h=mh('الرياضة');
   h+='<div class="card">'+Object.keys(SPORTS).map(function(k){var s=SPORTS[k];return '<div class="cell tap" onclick="setSport(\''+k+'\')"><span style="font-size:24px">'+s.ic+'</span><div class="body"><div class="t">'+s.ar+'</div></div>'+(k===SPORT?'<span class="v" style="color:var(--green)">✓</span>':'')+'</div>';}).join('')+'</div>';
-  if(GID!=='local') h+='<div class="gh"><h2>المجموعة</h2></div><div class="card"><div class="cell"><div class="body"><div class="t">'+esc(GROUP.name)+'</div></div></div><div class="cell tap" id="grpShare" onclick="grpShare()"><div class="body"><div class="t">نسخ رابط المجموعة</div><div class="s">أرسله للاعبين ليفتحوا مجموعتك مباشرة</div></div></div>'+(isCoach?'<div class="cell tap" id="grpPass" onclick="closeModal();setTimeout(grpPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر الدخول</div><div class="s">الكلمة اللي تعطيها للاعبين</div></div></div>':'')+'<div class="cell tap" id="grpSwitch" onclick="grpSwitch()"><div class="body"><div class="t">تغيير المجموعة</div></div></div></div>';
+  if(GID!=='local') h+='<div class="gh"><h2>المجموعة</h2></div><div class="card"><div class="cell"><div class="body"><div class="t">'+esc(GROUP.name)+'</div></div></div><div class="cell tap" id="grpShare" onclick="grpShare()"><div class="body"><div class="t">نسخ رابط المجموعة</div><div class="s">أرسله للاعبين ليفتحوا مجموعتك مباشرة</div></div></div>'+(isCoach?'<div class="cell tap" id="grpPass" onclick="closeModal();setTimeout(grpPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر الدخول</div><div class="s">الكلمة اللي تعطيها للاعبين</div></div></div><div class="cell tap" id="grpCPass" onclick="closeModal();setTimeout(grpCoachPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر مجلس الإدارة</div><div class="s">تُخرج كل من يعرف الكلمة القديمة</div></div></div>':'')+'<div class="cell tap" id="grpSwitch" onclick="grpSwitch()"><div class="body"><div class="t">تغيير المجموعة</div></div></div></div>';
   h+='<div class="foot">كل رياضة لها لاعبوها وتمارينها. تسجيل اللاعب في كل رياضة يدوي، وتعديل اسمه أو صورته ينعكس على الرياضات اللي هو مسجّل فيها.</div>';
   openModal(h);
 }
@@ -93,9 +93,10 @@ function showGroups(msg){
     '<div id="grpList"><div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">جارِ التحميل…</div></div></div></div></div>'+
     '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button></div>';
   grpDb(function(){
-    db.ref('tm_groups').once('value').then(function(sn){
-      var v=sn.val()||{}, list=Object.keys(v).filter(function(k){return v[k]&&v[k].name;}).map(function(k){return {id:k,name:v[k].name,created:v[k].created||0,lock:!!v[k].jh};}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
+    secInit().then(function(){return db.ref('tm_groups').once('value');}).then(function(sn){
+      var v=sn.val()||{}, list=Object.keys(v).filter(function(k){return v[k]&&v[k].name;}).map(function(k){return {id:k,name:v[k].name,created:v[k].created||0,lock:!!(v[k].jh||v[k].lk)};}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
       window._grpList=list; grpRender('');
+      Object.keys(v).reduce(function(p,k){return p.then(function(){return secMigrate(k,v[k]);});},Promise.resolve()).catch(function(e){console.warn(e);});
     }).catch(function(e){ console.error(e); var g=document.getElementById('grpList'); if(g)g.innerHTML='<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center;color:var(--red)">تعذّر تحميل المجموعات. تأكد من الإنترنت وحدّث الصفحة.</div></div></div></div>'; });
   },function(e){ console.error(e); var g=document.getElementById('grpList'); if(g)g.innerHTML='<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center;color:var(--red)">تعذّر الاتصال بقاعدة البيانات.</div></div></div></div>'; });
 }
@@ -127,8 +128,13 @@ function grpCreate(){
   var b=document.getElementById('gSave'); b.disabled=true;
   var gid='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   grpDb(function(){
-    db.ref('tm_groups/'+gid).set({name:name,created:Date.now(),ch:grpHash(gid,code),jh:grpHash(gid,'join|'+jcode)}).then(function(){
-      try{localStorage.setItem('saff_sp_coach_'+gid,'1');localStorage.setItem('saff_sp_join_'+gid,grpHash(gid,'join|'+jcode));}catch(e){}   // منشئ المجموعة يصير مجلس إدارتها ويدخلها
+    var ch=grpHash(gid,code), jh=grpHash(gid,'join|'+jcode), m={};
+    secInit().then(function(){
+      if(!SEC.on)return db.ref('tm_groups/'+gid).set({name:name,created:Date.now(),ch:ch,jh:jh});
+      m['tm_groups/'+gid]={name:name,created:Date.now(),lk:true}; m['tm_secrets/'+gid+'/ch']=ch; m['tm_secrets/'+gid+'/jh']=jh;
+      return db.ref().update(m);
+    }).then(function(){
+      try{localStorage.setItem('saff_sp_coach_'+gid,'1');localStorage.setItem('saff_sp_ch_'+gid,ch);localStorage.setItem('saff_sp_join_'+gid,jh);}catch(e){}   // منشئ المجموعة يصير مجلس إدارتها ويدخلها
       grpGo(gid);
     }).catch(function(e){ console.error(e); b.disabled=false; grpErr('تعذّر إنشاء المجموعة. تأكد أنك نشرت قواعد Firebase الجديدة.'); });
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
@@ -140,12 +146,15 @@ function grpShare(){
 function grpSwitch(){ try{localStorage.removeItem('saff_sp_group');}catch(e){} location.href=location.pathname; }
 function grpBoot(){
   grpDb(function(){
-    db.ref('tm_groups/'+GID).once('value').then(function(sn){
+    secInit().then(function(){return db.ref('tm_groups/'+GID).once('value');}).then(function(sn){
       var g=sn.val();
       if(!g||!g.name){ try{localStorage.removeItem('saff_sp_group');}catch(e){} showGroups('هذي المجموعة غير موجودة. اختر مجموعتك:'); return; }
       GROUP={id:GID,name:g.name,ch:g.ch||'',jh:g.jh||''}; applyGroupName();
+      if(SEC.on) return secMigrate(GID,g).then(function(){return secBoot(g);});
+      if(g.lk&&!g.jh){ showErr('المجموعة محمية، لكن قواعد الحماية غير منشورة في Firebase.'); return; }
       var saved=null,isC=false; try{saved=localStorage.getItem('saff_sp_join_'+GID);isC=localStorage.getItem('saff_sp_coach_'+GID)==='1';}catch(e){}
       if(GROUP.jh&&saved!==GROUP.jh&&!isC){ grpJoinForm(); return; }
+      if(isC&&GROUP.ch)secLs(secKey('c'),GROUP.ch); // حتى لا يُطلب من مجلس الإدارة الدخول من جديد بعد تفعيل الحماية
       startCloud();
     }).catch(function(e){ console.error(e); showErr('تعذّر تحميل المجموعة. تأكد من الإنترنت ثم حدّث الصفحة.'); });
   },function(e){ console.error(e); showErr('تعذّر الاتصال بقاعدة البيانات.'); });
@@ -164,7 +173,14 @@ function grpJoinForm(msg){
 }
 function grpJoin(){
   var v=(document.getElementById('jc').value||'').trim(), h=grpHash(GID,'join|'+v);
+  if(SEC.on){ if(!v){ grpJoinForm(SEC_MSG.bad); return; }
+    document.getElementById('jGo').disabled=true;
+    secClaim('j',h).then(function(r){ if(r==='ok')grpEnter(h); else grpJoinForm(SEC_MSG[r]); }).catch(function(e){ console.error(e); grpJoinForm('تعذّر الاتصال. تأكد من الإنترنت.'); });
+    return; }
   if(!v||h!==GROUP.jh){ grpJoinForm('كلمة السر غير صحيحة.'); return; }
+  grpEnter(h);
+}
+function grpEnter(h){
   try{localStorage.setItem('saff_sp_join_'+GID,h);}catch(e){}
   var o=document.getElementById('grpOv'); if(o)o.remove();
   var l=document.getElementById('loading'); if(l)l.style.display='';
@@ -182,5 +198,5 @@ function grpPassSave(){
   var v=(document.getElementById('gjn').value||'').trim();
   if(v.length<4){toast('⚠️ 4 أحرف أو أكثر');return;}
   var jh=grpHash(GID,'join|'+v);
-  db.ref('tm_groups/'+GID+'/jh').set(jh).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
+  (SEC.on?db.ref('tm_secrets/'+GID+'/jh').set(jh).then(function(){return db.ref('tm_groups/'+GID+'/lk').set(true);}):db.ref('tm_groups/'+GID+'/jh').set(jh)).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
 }

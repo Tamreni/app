@@ -4,7 +4,7 @@ import sys
 SRC='training.html'; OUT='sports.html'
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0?s:"football";}catch(e){return "football";}})();\n'
               'var GID=(function(){var m=location.search.match(/[?&]g=([A-Za-z0-9_\\-]+)/),g=m&&m[1];try{if(g)localStorage.setItem("saff_sp_group",g);else g=localStorage.getItem("saff_sp_group");}catch(e){} if(/[?&]local(&|=|$)/.test(location.search))return "local"; return g||"";})();\n'
@@ -99,6 +99,8 @@ CHANGES=[
  ("'<div class=\"m-foot\"><button class=\"btn gray\" id=\"meSkip\"","'<div style=\"text-align:center;margin:12px 0 0\"><button type=\"button\" class=\"lnk\" id=\"selfRegLink\" style=\"background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer\" onclick=\"closeModal();setTimeout(openSelfReg,250)\">ما لقيت اسمي؟ سجّل بياناتك</button></div><div class=\"m-foot\"><button class=\"btn gray\" id=\"meSkip\"",1),
  ("<button class=\"round-btn\" id=\"addPlayer\" onclick=\"openPlayerForm()\" aria-label=\"إضافة لاعب\">'+ic('plus','s')+'</button></div>':'');","<button class=\"round-btn\" id=\"addPlayer\" onclick=\"openPlayerForm()\" aria-label=\"إضافة لاعب\">'+ic('plus','s')+'</button></div>':(myId()?'':'<button class=\"btn sm tinted\" id=\"selfRegBtn\" onclick=\"openSelfReg()\">سجّل بياناتك</button>'));",1),
  ("<button class=\"lnk\" id=\"myAgeBtn\" style=\"background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer\" onclick=\"editMyAge()\">✎ '+(p.age?'تعديل عمري':'أضف عمري')+'</button>","<button class=\"lnk\" id=\"myAgeBtn\" style=\"background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer\" onclick=\"openSelfReg(\\''+id+'\\')\">✎ تعديل بياناتي</button>",1),
+ # ===== رسالة رفض الحفظ (قواعد الحماية) =====
+ ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
  ('تمرين ساف','تمريني',4),
 ]
 for old,new,n in CHANGES:
