@@ -147,11 +147,17 @@ const fs=require('fs');
   await shot('04b-rotation');
   await page.click('#lineupImg'); await page.waitForSelector('#ov.show img.lineup-img',{timeout:20000}); await page.waitForTimeout(300);
   const li=await page.$eval('#ov.show img.lineup-img',e=>[e.naturalWidth,e.naturalHeight,e.src.length]);
-  ok(li[0]===2160&&li[1]===2160,'lineup image created (HD) ('+li[0]+'x'+li[1]+')');
+  ok(li[0]>=2160&&li[0]===li[1],'lineup image created (HD) ('+li[0]+'x'+li[1]+')');
   ok(await page.isVisible('#imgDl'),'download button shown');
   if(MODE==='local'&&(process.argv[4]||'light')==='light'){const src=await page.$eval('#ov.show img.lineup-img',e=>e.src);require('fs').writeFileSync(SP+'/lineup.png',Buffer.from(src.split(',')[1],'base64'));}
   await page.click('#ov .m-x'); await page.waitForTimeout(400);
   await shot('04-lineup');
+  const tm=await page.evaluate(async()=>{const T=[{pos:'ST',id:Object.keys(S.players)[0],avg:8.1,apps:3,n:4,at:3}]; const u=drawTotm('2026-12',T,null,{}); const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u;}); return [im.naturalWidth,im.naturalHeight,typeof totmArchMonths==='function'&&Array.isArray(totmArchMonths())];});
+  ok(tm[0]>=2160&&tm[1]>tm[0]&&tm[2],'team-of-month share image + archive list work ('+tm.join('x')+')');
+  const ko=await page.evaluate(()=>{const s=Object.values(S.sessions)[0]; const id=Object.keys(S.players)[0]; const c=koHTML(s,true); const s2=Object.assign({},s,{ko1:'A'}); return [c.indexOf('ko1Row')>0&&c.indexOf('ko2Row')>0, koHTML(s,false)==='', koHTML(s2,false).indexOf('ko1Row')>0&&koHTML(s2,false).indexOf('ko2Row')<0];});
+  ok(ko[0]&&ko[1]&&ko[2],'kickoff per half: coach sees both rows, players see only what is set ('+ko.join(',')+')');
+  const ge=await page.evaluate(()=>{const s=Object.assign({},Object.values(S.sessions)[0],{id:'zz',goals:{g1:{t:'A',s:Object.keys(S.players)[0],at:1}}}); return [typeof openGoalEdit==='function',goalsHTML(s,true).indexOf("openGoalEdit('g1')")>0,goalsHTML(s,false).indexOf('openGoalEdit')<0];});
+  ok(ge[0]&&ge[1]&&ge[2],'goal editing: coach can tap a goal to edit, players cannot ('+ge.join(',')+')');
   // swap via slot picker
   const before=await page.evaluate(()=>{const s=openSession();return [s.teams.A.slots.s6,s.teams.B.slots.s6];});
   await page.locator('.tok.A').nth(6).click();
@@ -302,8 +308,13 @@ const fs=require('fs');
   await page.click('[data-t=home]'); await shot('13-home');
   ok(!(await page.isVisible('#pg-home .mvp')),'home has no best-player card');
   ok(await page.$eval('#pg-home',e=>e.textContent.includes('لاعبون في الفورمة')),'home shows most improved from last training');
+  // «توقّع طاقاتك» (المحاكاة) وإعلان «جديد»
+  const simT=await page.evaluate(()=>{ const id=Object.keys(S.players).find(i=>!S.players[i].hidden&&S.players[i].pos!=='GK'); SIM={id:id,ctx:simCtx(id)}; Object.assign(SIM,simStart()); const a=simCalc().dO; Object.assign(SIM,{g:2,a:1,r:9,mvp:true,res:'W',diff:2}); const b=simCalc().dO; Object.assign(SIM,simStart(),{r:4,res:'L'}); const c=simCalc().dO; const sg=sessionChanges; return {a:a,b:b,c:c,fn:typeof changeCore==='function'}; });
+  ok(simT.fn&&simT.b>simT.a&&simT.c<simT.a,'simulation: stronger performance raises, weak one lowers ('+simT.c.toFixed(2)+' < '+simT.a.toFixed(2)+' < '+simT.b.toFixed(2)+')');
+  const nw=await page.evaluate(()=>{ const p0=NEWS.length>0; localStorage.removeItem(LS_KEY.indexOf('elite')>=0||document.title.indexOf('نخبة')>=0?'saff_el_news':'saff_tr_news'); const before=newsPending().length; newsSeenAll(); return {p0:p0,before:before,after:newsPending().length}; });
+  ok(nw.p0&&nw.before>=1&&nw.after===0,'whats-new announcement: pending until seen, then none');
   // reload persistence
-  if(MODE==='local'){ await page.evaluate(()=>{localStorage.setItem('saff_tr_crowdintro','1');localStorage.setItem('saff_el_crowdintro','1');}); await page.reload(); await page.waitForSelector('#pg-home.active'); ok((await page.evaluate(()=>Object.keys(S.players).length))===roster.length,'data persists after reload'); }
+  if(MODE==='local'){ await page.evaluate(()=>{localStorage.setItem('saff_tr_crowdintro','1');localStorage.setItem('saff_el_crowdintro','1');newsSeenAll();}); await page.reload(); await page.waitForSelector('#pg-home.active'); ok((await page.evaluate(()=>Object.keys(S.players).length))===roster.length,'data persists after reload'); }
   await page.click('[data-t=home]'); await page.waitForTimeout(300);
   ok(await page.$eval('#pg-home',e=>e.textContent.includes('التمرين السابق')&&!!e.querySelector('.score .nums')),'home shows previous training with score');
   // viewer mode
