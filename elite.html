@@ -1632,7 +1632,7 @@ function lateCopy(){
 function bdayHomeH(){var b=playersArr().filter(isBday); if(!b.length)return ''; return b.map(function(p){return '<div class="card bd-home" id="bdHome" onclick="openPlayer(\''+p.id+'\')"><div class="cell ind">'+avatar(p.id,true)+'<div class="body"><div class="t">🎂 '+(isBdayToday(p)?'اليوم يوم ميلاد ':'أمس كان يوم ميلاد ')+esc(p.name)+'</div><div class="s">'+(isBdayToday(p)?'لا تنسون تهنّونه 🎉':'باقي وقت تباركون له 🎉')+'</div></div>'+chev()+'</div></div>';}).join('');}
 /* ---------- لاعب الشهر: أعلى 5 تقييم من اللي لعبوا ثلثين تمارين الشهر على الأقل، والتصويت بينهم ---------- */
 // التصويت من يوم 1 إلى يوم 5 من الشهر اللي بعده. إذا تعادلوا (أو ما صوّت أحد) يفوز الأفضل أداءً.
-var POTM_CROWN={'2026-11':'potm-2026-11.jpg'}; // صور التتويج: شهر → اسم الملف
+var POTM_CROWN={'2026-11':'potm-2026-11.jpg'}; // صور التتويج: شهر → اسم الملف (ساف بدون صور، صورة نوفمبر لنخبة السبت فقط)
 function potmCrownH(ym){var f=POTM_CROWN[ym]; return f?'<img class="pw-ph" src="'+f+'" alt="صورة تتويج لاعب شهر '+ymName(ym)+'">':'';}
 var POTM_FROM='2026-11', POTM_DAYS=5, POTM_SAT=true; // POTM_SAT: التصويت من بعد آخر سبت في الشهر إلى السبت اللي بعده (يوم الهدية)
 function ymOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);}
@@ -4038,7 +4038,6 @@ function openShare(sid){
   if(!done) h+=opt('sh-invite','plus','#34C759','رسالة الدعوة','نص الدعوة للقروب: الرقم والتاريخ والوقت جاهزة','openInvite(\''+s.id+'\')');
   var pym=potmCurYm(); if(pym>=POTM_FROM&&potmReady(pym)&&potmCands(pym).length>=2&&Date.now()<potmCloseTs(pym)) h+=opt('sh-potm','trophy','#D4A93C','مرشحي لاعب الشهر','صورة المرشحين الخمسة','posterShare(\'potm\',\''+s.id+'\')');
   h+=opt('sh-wa','people','#25D366','رسالة واتساب خاصة للاعبين','لكل لاعب في القائمة: الكل، أو اللي ما حضّروا، أو المتأخرين، أو اللي ما دفعوا','openWaMsg(\''+s.id+'\')');
-  if(done) h+=opt('sh-sum','trophy','#D4A93C','ملخص التمرين','النتيجة والأهداف وأفضل لاعب والتقييمات','posterShare(\'sum\',\''+s.id+'\')');
   var ended=done||liveState(s)==='ended'||(liveState(s)==='live'&&Object.keys(s.goals||{}).length>0);
   if(ended) h+=opt('sh-post','flag','#FF9500','بعد المباراة','النتيجة والأهداف وهدّاف ومايسترو التمرين والمتأخرين وتذكير التصويت','posterShare(\'post\',\''+s.id+'\')');
   var hasRt=Object.keys(s.ratings||{}).some(function(id){return P(id)&&typeof s.ratings[id]==='number';});
@@ -4974,7 +4973,7 @@ function sessionDetailInner(id){
   var lv=liveState(s);
   if(!done){ m=null; gl={g:{},a:{}}; }
   h+=done?'<div class="card">'+scoreCard(s,niceDate(s.date))+goalsHTML(s,false)+'</div>':lv?'<div class="card" id="liveCard">'+scoreCard(s,liveMeta(s))+goalsHTML(s,false)+'</div>'+(tmActive(s)?'<div class="tm-live">'+(tmOf(s).run?'<i class="tm-dot"></i>':'⏸ ')+tmLabel(tmOf(s))+' · <span class="num" data-tm="'+s.id+'">'+tmFmt(tmElapsed(tmOf(s)))+'</span></div>':''):'<div class="card">'+upcomingCard(s)+'</div>';
-  if(isCoach) h+='<button class="btn tinted block" id="shareSess" style="margin-top:12px" onclick="openShare(\''+s.id+'\')">'+ic('upl','s')+'مشاركة '+(done?'ملخص التمرين':'التشكيلة')+'</button>';
+  if(isCoach) h+='<button class="btn tinted block" id="shareSess" style="margin-top:12px" onclick="openShare(\''+s.id+'\')">'+ic('upl','s')+'مشاركة '+(done?'صور التمرين':'التشكيلة')+'</button>';
   if(done&&voteOpen(s)) h+='<div class="card" style="margin-top:12px"><div class="cell tap ind" onclick="openVote(\''+s.id+'\')">'+tile('#D4A93C','star',true)+'<div class="body"><div class="t">التصويت لأفضل لاعب مفتوح</div><div class="s">حتى '+fmtWhen(voteEnd(s))+' — النتيجة تظهر بعدها</div></div>'+chev()+'</div></div>';
   else if(m) h+='<div class="card" style="margin-top:12px"><div class="mvp" onclick="openPlayer(\''+m+'\')"><div class="medal">'+icF('star')+'</div><div class="grow"><div class="k">أفضل لاعب في التمرين</div><div class="n">'+esc(pname(m))+'</div></div>'+rBadge(s.ratings[m])+'</div></div>';
   if(done&&!voteOpen(s)){ // نتيجة التصويت (عدد الأصوات بس، بدون أسماء المصوّتين)
