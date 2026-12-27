@@ -1,0 +1,386 @@
+{
+  "rules": {
+    "portas": {
+      ".read": "auth != null",
+      "users": {
+        "$key": {
+          ".write": "auth != null && newData.exists()",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+          },
+          "ph": {
+            ".validate": "!data.exists() || newData.val() === data.val()"
+          }
+        }
+      },
+      "predictions": {
+        "$emp": {
+          "$key": {
+            ".write": "auth != null",
+            ".validate": "newData.isString() && (newData.val() === 'up' || newData.val() === 'out' || newData.val() === 'stay')"
+          }
+        }
+      },
+      "results": {
+        "$emp": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && (newData.val() === 'up' || newData.val() === 'out' || newData.val() === 'stay')"
+        }
+      },
+      "excluded": {
+        "$emp": {
+          ".write": "auth != null",
+          ".validate": "newData.isBoolean()"
+        }
+      },
+      "section": {
+        "$emp": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        }
+      },
+      "doubles": {
+        "$key": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        }
+      }
+    },
+    "wc2026": {
+      ".read": "auth != null",
+      "users": {
+        "$key": {
+          ".write": "auth != null && newData.exists()",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+          },
+          "ph": {
+            ".validate": "!data.exists() || newData.val() === data.val()"
+          }
+        }
+      },
+      "predictions": {
+        "$mid": {
+          "$key": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['h','a']) && newData.child('h').isNumber() && newData.child('a').isNumber() && newData.child('h').val() >= 0 && newData.child('h').val() <= 30 && newData.child('a').val() >= 0 && newData.child('a').val() <= 30"
+          }
+        }
+      },
+      "results": {
+        "$mid": {
+          ".write": "auth != null",
+          ".validate": "newData.hasChildren(['h','a']) && newData.child('h').isNumber() && newData.child('a').isNumber() && newData.child('h').val() >= 0 && newData.child('a').val() >= 0"
+        }
+      },
+      "teams": {
+        "$mid": {
+          ".write": "auth != null"
+        }
+      },
+      "rooms": {
+        "$rid": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "saff2026": {
+      ".read": "auth != null",
+      "users": {
+        "$key": {
+          ".write": "auth != null && newData.exists()",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+          },
+          "ph": {
+            ".validate": "!data.exists() || newData.val() === data.val()"
+          }
+        }
+      },
+      "predictions": {
+        "$mid": {
+          "$key": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['h','a']) && newData.child('h').isNumber() && newData.child('a').isNumber() && newData.child('h').val() >= 0 && newData.child('h').val() <= 30 && newData.child('a').val() >= 0 && newData.child('a').val() <= 30"
+          }
+        }
+      },
+      "results": {
+        "$mid": {
+          ".write": "auth != null",
+          ".validate": "newData.hasChildren(['h','a']) && newData.child('h').isNumber() && newData.child('a').isNumber() && newData.child('h').val() >= 0 && newData.child('a').val() >= 0"
+        }
+      },
+      "teams": {
+        "$mid": {
+          ".write": "auth != null"
+        }
+      },
+      "rooms": {
+        "$rid": {
+          ".write": "auth != null"
+        }
+      },
+      "polls": {
+        "$pid": {
+          "$key": {
+            ".write": "auth != null",
+            ".validate": "newData.isString() && newData.val().length <= 4"
+          }
+        }
+      }
+    },
+    "gulf27": {
+      ".read": "auth != null",
+      "users": {
+        "$key": {
+          ".write": "auth != null && newData.exists()",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+          },
+          "ph": {
+            ".validate": "!data.exists() || newData.val() === data.val()"
+          }
+        }
+      },
+      "predictions": {
+        "$mid": {
+          "$key": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['h','a']) && newData.child('h').isNumber() && newData.child('a').isNumber() && newData.child('h').val() >= 0 && newData.child('h').val() <= 30 && newData.child('a').val() >= 0 && newData.child('a').val() <= 30"
+          }
+        }
+      },
+      "results": {
+        "$mid": {
+          ".write": "auth != null",
+          ".validate": "newData.hasChildren(['h','a']) && newData.child('h').isNumber() && newData.child('a').isNumber() && newData.child('h').val() >= 0 && newData.child('a').val() >= 0"
+        }
+      },
+      "teams": {
+        "$mid": {
+          ".write": "auth != null"
+        }
+      },
+      "rooms": {
+        "$rid": {
+          ".write": "auth != null"
+        }
+      },
+      "polls": {
+        "$pid": {
+          "$key": {
+            ".write": "auth != null",
+            ".validate": "newData.isString() && newData.val().length <= 4"
+          }
+        }
+      },
+      "live": {
+        "$mid": {
+          ".write": "auth != null"
+        }
+      },
+      "storyResets": {
+        "$day": {
+          ".write": "auth != null"
+        }
+      },
+      "scorers": {
+        "$sid": {
+          ".write": "auth != null",
+          ".validate": "!newData.exists() || (newData.hasChildren(['name','goals']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && newData.child('goals').isNumber() && newData.child('goals').val() >= 0 && newData.child('goals').val() <= 30)"
+        }
+      }
+    },
+    "training": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "training_elite": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "tm_rules": {
+      ".read": "auth != null"
+    },
+    "tm_groups": {
+      ".read": "auth != null",
+      "$gid": {
+        ".write": "(auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) && !newData.exists() && !newData.parent().parent().child('tm_secrets/'+$gid+'').exists() && !newData.parent().parent().child('tm/'+$gid+'').exists()) || (auth != null && !data.exists() && newData.child('name').isString() && newData.child('lk').val() === true && newData.parent().parent().child('tm_secrets/'+$gid+'/ch').exists() && newData.parent().parent().child('tm_secrets/'+$gid+'/jh').exists())",
+        "name": {
+          ".write": "auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val())",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+        },
+        "created": {
+          ".validate": "newData.isNumber()"
+        },
+        "lk": {
+          ".write": "auth != null && newData.val() === true && root.child('tm_secrets/'+$gid+'/jh').exists()"
+        },
+        "ch": {
+          ".write": "auth != null && !newData.exists() && data.val() === root.child('tm_secrets/'+$gid+'/ch').val()",
+          ".validate": false
+        },
+        "jh": {
+          ".write": "auth != null && !newData.exists() && data.val() === root.child('tm_secrets/'+$gid+'/jh').val()",
+          ".validate": false
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "tm_secrets": {
+      "$gid": {
+        ".read": "auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val())",
+        ".write": "auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) && !newData.exists() && !newData.parent().parent().child('tm_groups/'+$gid+'').exists() && !newData.parent().parent().child('tm/'+$gid+'').exists()",
+        "ch": {
+          ".write": "auth != null && newData.isString() && newData.val().length <= 40 && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (!data.exists() && root.child('tm_groups/'+$gid+'/ch').exists() && newData.val() === root.child('tm_groups/'+$gid+'/ch').val()) || (!data.exists() && !root.child('tm_groups/'+$gid+'').exists() && newData.parent().parent().parent().child('tm_groups/'+$gid+'/name').exists()))"
+        },
+        "jh": {
+          ".write": "auth != null && newData.isString() && newData.val().length <= 40 && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (!data.exists() && root.child('tm_groups/'+$gid+'/jh').exists() && newData.val() === root.child('tm_groups/'+$gid+'/jh').val()) || (!data.exists() && !root.child('tm_groups/'+$gid+'').exists() && newData.parent().parent().parent().child('tm_groups/'+$gid+'/name').exists()))"
+        }
+      }
+    },
+    "tm_try": {
+      "$gid": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.child('t').val() === now && newData.child('h').isString() && newData.child('h').val().length <= 40 && (newData.child('k').val() === 'j' || newData.child('k').val() === 'c') && ((newData.child('n').val() === 1 && (!data.exists() || now - data.child('t').val() > 3600000)) || (data.exists() && newData.child('n').val() === data.child('n').val() + 1 && newData.child('n').val() <= 10))"
+        }
+      }
+    },
+    "tm_members": {
+      "$gid": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "j": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.val() === root.child('tm_secrets/'+$gid+'/jh').val() && root.child('tm_try/'+$gid+'/'+auth.uid+'/k').val() === 'j' && root.child('tm_try/'+$gid+'/'+auth.uid+'/h').val() === newData.val()))"
+          },
+          "c": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.val() === root.child('tm_secrets/'+$gid+'/ch').val() && root.child('tm_try/'+$gid+'/'+auth.uid+'/k').val() === 'c' && root.child('tm_try/'+$gid+'/'+auth.uid+'/h').val() === newData.val()))"
+          }
+        }
+      }
+    },
+    "tm": {
+      "$gid": {
+        ".write": "auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) && !newData.exists() && !newData.parent().parent().child('tm_groups/'+$gid+'').exists() && !newData.parent().parent().child('tm_secrets/'+$gid+'').exists()",
+        "$sport": {
+          ".read": "auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val())",
+          ".write": "auth != null && (root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) && $sport.matches(/^(football|volleyball|padel)$/)",
+          "players": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))",
+            "$pid": {
+              ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (!data.exists() && newData.child('selfReg').val() === true && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30 && (!newData.child('attrs/pac').exists() || newData.child('attrs/pac').val() <= 60) && (!newData.child('attrs/sho').exists() || newData.child('attrs/sho').val() <= 60) && (!newData.child('attrs/pas').exists() || newData.child('attrs/pas').val() <= 60) && (!newData.child('attrs/dri').exists() || newData.child('attrs/dri').val() <= 60) && (!newData.child('attrs/def').exists() || newData.child('attrs/def').val() <= 60) && (!newData.child('attrs/phy').exists() || newData.child('attrs/phy').val() <= 60) && (!newData.child('attrs/gk').exists() || newData.child('attrs/gk').val() <= 60) && (!newData.child('attrs/dv').exists() || newData.child('attrs/dv').val() <= 60) && (!newData.child('attrs/hn').exists() || newData.child('attrs/hn').val() <= 60) && (!newData.child('attrs/kc').exists() || newData.child('attrs/kc').val() <= 60) && (!newData.child('attrs/rf').exists() || newData.child('attrs/rf').val() <= 60) && (!newData.child('attrs/ps').exists() || newData.child('attrs/ps').val() <= 60))",
+              "name": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && newData.isString() && newData.val().length > 0 && newData.val().length <= 30)"
+              },
+              "age": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && (!newData.exists() || (newData.isNumber() && newData.val() >= 5 && newData.val() <= 99)))"
+              },
+              "foot": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && newData.isString() && newData.val().length <= 2)"
+              },
+              "pos": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && newData.isString() && newData.val().length <= 5)"
+              },
+              "pos2": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && newData.isString() && newData.val().length <= 5)"
+              },
+              "pos3": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && newData.isString() && newData.val().length <= 5)"
+              },
+              "pos4": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && newData.isString() && newData.val().length <= 5)"
+              },
+              "bday": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && (!newData.exists() || (newData.isString() && newData.val().length <= 10)))"
+              },
+              "pv": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().child('name').exists() && (!newData.exists() || newData.isNumber()))"
+              }
+            }
+          },
+          "photos": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))",
+            "$pid": {
+              ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (!newData.exists() || (newData.isString() && newData.val().length < 3000000 && newData.val().beginsWith('data:image/')))"
+            }
+          },
+          "pins": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))",
+            "$pid": {
+              ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (!data.exists() && newData.isString() && newData.val().length <= 40)"
+            }
+          },
+          "sessions": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))",
+            "$sid": {
+              "votes": {
+                "$me": {
+                  ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().parent().child('date').exists() && data.parent().parent().child('status').val() !== 'done' && newData.isString() && newData.val().length <= 40)"
+                }
+              },
+              "checkin": {
+                "$me": {
+                  ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().parent().child('date').exists() && !data.exists() && newData.isNumber())"
+                }
+              },
+              "ciGeo": {
+                "$me": {
+                  ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().parent().child('date').exists() && newData.child('d').isNumber() && newData.child('a').isNumber())"
+                }
+              },
+              "kitty": {
+                "paid": {
+                  "$me": {
+                    ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (data.parent().parent().parent().child('date').exists() && ((!data.exists() && newData.val() === 'self') || (data.val() === 'self' && !newData.exists())))"
+                  }
+                }
+              }
+            }
+          },
+          "potm": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))",
+            "$ym": {
+              "c": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (newData.exists() && (!data.exists() || data.parent().child('r').val() !== 2))"
+              },
+              "r": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (newData.val() === 2)"
+              },
+              "v": {
+                "$me": {
+                  ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (newData.isString() && newData.val().length <= 40)"
+                }
+              }
+            }
+          },
+          "crowd": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))",
+            "$me": {
+              "$k": {
+                ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && ((newData.isString() && newData.val().length <= 40) || newData.isNumber())"
+              }
+            }
+          },
+          "push": {
+            "$k": {
+              ".write": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists())) && (!newData.exists() || newData.child('s/endpoint').isString())"
+            }
+          },
+          "weeks": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))"
+          },
+          "settings": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))"
+          },
+          "inj": {
+            ".read": "auth != null && ((root.child('tm_secrets/'+$gid+'/ch').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/c').val() === root.child('tm_secrets/'+$gid+'/ch').val()) || (root.child('tm_secrets/'+$gid+'/jh').exists() && root.child('tm_members/'+$gid+'/'+auth.uid+'/j').val() === root.child('tm_secrets/'+$gid+'/jh').val()) || (root.child('tm_groups/'+$gid+'/name').exists() && !root.child('tm_secrets/'+$gid+'/jh').exists() && !root.child('tm_groups/'+$gid+'/jh').exists()))"
+          }
+        }
+      }
+    }
+  }
+}

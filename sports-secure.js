@@ -22,11 +22,11 @@ function secMigrate(gid,g){
 }
 // إثبات كلمة السر لقاعدة البيانات: 'ok' صحيحة، 'bad' غلط، 'wait' محاولات كثيرة
 function secClaim(kind,hash){
-  var run=function(){ var t=db.ref('tm_try/'+GID+'/'+secUid());
+  var adm=kind==='a', run=function(){ var t=db.ref('tm_try/'+(adm?'_admin':GID)+'/'+secUid());
     return t.once('value').then(function(sn){ var v=sn.val()||{}, n=(v.n&&Date.now()-v.t<=3600000)?v.n+1:1, stamp=firebase.database.ServerValue.TIMESTAMP;
       return t.set({k:kind,h:hash,n:n,t:stamp}).catch(function(e){ // ساعة الجوال غير مضبوطة: نجرّب العدّ الآخر
         if(!secDenied(e)||!v.n)throw e; return t.set({k:kind,h:hash,n:n===1?v.n+1:1,t:stamp}); }); })
-    .then(function(){ return db.ref('tm_members/'+GID+'/'+secUid()+'/'+kind).set(hash).then(function(){return 'ok';},function(e){ if(secDenied(e))return 'bad'; throw e; }); },
+    .then(function(){ return db.ref(adm?'tm_admin/dev/'+secUid():'tm_members/'+GID+'/'+secUid()+'/'+kind).set(hash).then(function(){return 'ok';},function(e){ if(secDenied(e))return 'bad'; throw e; }); },
           function(e){ if(secDenied(e))return 'wait'; throw e; }); };
   var r=SEC.q.then(run,run); SEC.q=r.catch(function(){}); return r;
 }
@@ -38,7 +38,7 @@ function secBoot(g){
   var coach=!isC?Promise.resolve(false):secCan('tm_secrets/'+GID+'/ch').then(function(ok){
     if(ok||!ch)return ok;
     return secClaim('c',ch).then(function(r){ if(r==='ok')secLs(secKey('c'),ch); if(r==='bad')secLs(secKey('c'),null); return r==='ok'; }); });
-  return coach.then(function(ok){
+  return coach.then(function(ok){ return ok||admCheck('tm_secrets/'+GID+'/ch').then(function(a){ if(a){ isCoach=true; secLs('saff_sp_coach_'+GID,'1'); } return a; }); }).then(function(ok){
     if(ok){ startCloud(); return; }
     if(isC){ // الجهاز كان لمجلس الإدارة لكن قاعدة البيانات تحتاج كلمة السر من جديد
       isCoach=false; secLs('saff_sp_coach_'+GID,null);

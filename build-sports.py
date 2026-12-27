@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
@@ -80,7 +80,7 @@ CHANGES=[
 
  # ===== المجموعات =====
  ("if(typeof firebase!=='undefined' && !('local' in QS)) startCloud(); else startLocal();",
-  "if(typeof firebase!=='undefined' && !('local' in QS)){ if(!GID) showGroups(); else grpBoot(); } else startLocal();",1),
+  "if(typeof firebase!=='undefined' && !('local' in QS)){ if('admin' in QS) admOpen(); else if(!GID) showGroups(); else grpBoot(); } else startLocal();",1),
  ("document.getElementById('cc').value.trim()===COACH_CODE","coachOk(document.getElementById('cc').value.trim())",1),
  ('<div class="org" onclick="sportMenu()" style="cursor:pointer">تمريني</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="grpName">تمريني</span></div>',1),
  ("'saff_sp_coach'","'saff_sp_coach_'+GID",3),

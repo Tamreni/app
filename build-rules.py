@@ -9,13 +9,15 @@ TRY="root.child('tm_try/"+G+"/'+auth.uid+'/%s')"
 def has(k):  # الجهاز أثبت كلمة السر الحالية (j = كلمة الدخول، c = كلمة الإدارة)
     s=SEC%(k+'h'); return "(%s.exists() && %s.val() === %s.val())"%(s,MEM%k,s)
 A="auth != null"
-C=A+" && "+has('c')
+ADM="(root.child('tm_admin/h').exists() && root.child('tm_admin/dev/'+auth.uid).val() === root.child('tm_admin/h').val())"  # مدير التطبيق: جهاز أثبت كلمة سر المدير
+CA="("+has('c')+" || "+ADM+")"
+C=A+" && "+CA
 OPEN="(root.child('tm_groups/"+G+"/name').exists() && !"+SEC%'jh'+".exists() && !root.child('tm_groups/"+G+"/jh').exists())"  # مجموعة قديمة بدون كلمة دخول
-M=A+" && ("+has('c')+" || "+has('j')+" || "+OPEN+")"
+M=A+" && ("+CA+" || "+has('j')+" || "+OPEN+")"
 def w(cond): return {".write": M+" && ("+cond+")"}
 def secret(k):
     old="root.child('tm_groups/"+G+"/"+k+"')"
-    return {".write": A+" && newData.isString() && newData.val().length <= 40 && ("+has('c')+
+    return {".write": A+" && newData.isString() && newData.val().length <= 40 && ("+CA+
         " || (!data.exists() && "+old+".exists() && newData.val() === "+old+".val())"  # نقل البصمة القديمة كما هي
         " || (!data.exists() && !root.child('tm_groups/"+G+"').exists() && newData.parent().parent().parent().child('tm_groups/"+G+"/name').exists()))"}  # مجموعة جديدة
 def oldhash(k): # البصمة القديمة المكشوفة: تنحذف فقط بعد ما تنتقل، وما تنكتب أبداً
@@ -65,8 +67,14 @@ tm={
    "ch":oldhash('ch'),"jh":oldhash('jh'),"$other":{".validate":False}}},
  "tm_secrets":{"$gid":{".read":C,".write":gone('tm_groups','tm'),"ch":secret('ch'),"jh":secret('jh')}},
  "tm_try":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid",
-   ".write":A+" && auth.uid === $uid && newData.child('t').val() === now && newData.child('h').isString() && newData.child('h').val().length <= 40 && (newData.child('k').val() === 'j' || newData.child('k').val() === 'c')"
+   ".write":A+" && auth.uid === $uid && newData.child('t').val() === now && newData.child('h').isString() && newData.child('h').val().length <= 40 && (newData.child('k').val() === 'j' || newData.child('k').val() === 'c' || newData.child('k').val() === 'a')"
      " && ((newData.child('n').val() === 1 && (!data.exists() || now - data.child('t').val() > 3600000)) || (data.exists() && newData.child('n').val() === data.child('n').val() + 1 && newData.child('n').val() <= 10))"}}},
+ # __OWNER__: صفحة «مدير التطبيق» تبدّله برمز جهاز صاحب التطبيق وقت النسخ. في الملف نفسه ما يطابق أي جهاز
+ "tm_admin":{
+  "on":{".read":A,".write":A+" && newData.val() === true && (auth.uid === '__OWNER__' || "+ADM+")"},
+  "h":{".write":A+" && newData.isString() && newData.val().length <= 40 && (auth.uid === '__OWNER__' || "+ADM+")"},
+  "dev":{"$uid":{".read":A+" && auth.uid === $uid",
+   ".write":A+" && auth.uid === $uid && (!newData.exists() || (newData.val() === root.child('tm_admin/h').val() && root.child('tm_try/_admin/'+auth.uid+'/k').val() === 'a' && root.child('tm_try/_admin/'+auth.uid+'/h').val() === newData.val()))"}}},
  "tm_members":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid","j":member('j'),"c":member('c')}}},
  "tm":{"$gid":{".write":gone('tm_groups','tm_secrets'),"$sport":{**sport,".write":C+" && $sport.matches(/^(football|volleyball|padel)$/)"}}},
 }
@@ -74,4 +82,6 @@ d=json.load(open(F,encoding='utf-8'))
 for k in list(d['rules']):
     if k=='tm' or k.startswith('tm_'): del d['rules'][k]
 d['rules'].update(tm)
-open(F,'w',encoding='utf-8').write(json.dumps(d,indent=2,ensure_ascii=False)+'\n'); print('تم تحديث',F)
+T=json.dumps(d,indent=2,ensure_ascii=False)+'\n'
+for f in (F,'tamrini-rules.json'): open(f,'w',encoding='utf-8').write(T)  # الثاني يرتفع مع الموقع: تنسخه صفحة «مدير التطبيق»
+print('تم تحديث',F)

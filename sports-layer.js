@@ -104,7 +104,7 @@ function showGroups(msg){
   o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:54px">🏅</div><h1 style="text-align:center;margin:6px 0 4px;font-size:30px">تمريني</h1>'+
     '<p class="foot" style="text-align:center;margin:0 0 16px">'+esc(msg||'اختر مجموعتك، أو أنشئ مجموعة جديدة.')+'</p>'+
     '<div id="grpList"><div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">جارِ التحميل…</div></div></div></div></div>'+
-    '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button></div>';
+    '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button>'+admListH()+'</div>';
   grpDb(function(){
     secInit().then(function(){return db.ref('tm_groups').once('value');}).then(function(sn){
       var v=sn.val()||{}, list=Object.keys(v).filter(function(k){return v[k]&&v[k].name;}).map(function(k){return {id:k,name:v[k].name,created:v[k].created||0,lock:!!(v[k].jh||v[k].lk)};}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
@@ -129,7 +129,8 @@ function grpDelForm(){
   if(!isCoach||GID==='local')return; var o=grpOv();
   o.innerHTML='<div class="wrap"><h1 style="text-align:center;margin:6px 0 16px;font-size:26px">حذف مجموعة</h1>'+
     '<div class="card"><div class="cell"><div class="body"><div class="t" id="gdName">«'+esc(GROUP.name)+'»</div><div class="s" style="margin-top:4px;line-height:1.6;white-space:normal">سيُحذف كل ما فيها: اللاعبون وصورهم والتمارين والنتائج. لا يمكن استرجاعها بعد الحذف.</div></div></div></div>'+
-    '<span class="lbl">كلمة سر مجلس إدارة هذه المجموعة</span><input class="field num" id="gdc" type="tel" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off">'+
+    (isAdmin()?'<span class="lbl">أنت مدير التطبيق. اكتب اسم المجموعة للتأكيد</span><input class="field" id="gdc" maxlength="30" autocomplete="off">':
+    '<span class="lbl">كلمة سر مجلس إدارة هذه المجموعة</span><input class="field num" id="gdc" type="tel" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off">')+
     '<div class="notice banner show" id="gErr" style="display:none;margin-top:10px"></div>'+
     '<button class="btn danger block" id="gdGo" style="margin-top:16px" onclick="grpDelete()">حذف نهائيًا</button>'+
     '<button class="btn gray block" id="gdBack" style="margin-top:10px" onclick="document.getElementById(\'grpOv\').remove()">إلغاء</button></div>';
@@ -137,10 +138,11 @@ function grpDelForm(){
 }
 function grpDelete(){
   var gid=GID, v=(document.getElementById('gdc').value||'').trim(), h=grpHash(gid,v), b=document.getElementById('gdGo'), name=document.getElementById('gdName').textContent;
-  if(!v){ grpErr('اكتب كلمة سر مجلس الإدارة.'); return; }
+  if(isAdmin()){ if(nmAr(v)!==nmAr(GROUP.name)){ grpErr('الاسم غير مطابق. اكتب اسم المجموعة كما يظهر أعلى الصفحة.'); return; } }
+  else if(!v){ grpErr('اكتب كلمة سر مجلس الإدارة.'); return; }
   b.disabled=true;
   var stop=function(m){ b.disabled=false; grpErr(m); };
-  var check=SEC.on?(function(){ return secClaim('c',h); }):
+  var check=isAdmin()?(function(){ return Promise.resolve('ok'); }):SEC.on?(function(){ return secClaim('c',h); }):
     function(){ return db.ref('tm_groups/'+gid).once('value').then(function(sn){ return (sn.val()||{}).ch===h?'ok':'bad'; }); };
   check().then(function(r){
     if(r!=='ok'){ stop(SEC_MSG[r]); return; }
@@ -150,7 +152,7 @@ function grpDelete(){
       if(secLs('saff_sp_group')===gid)secLs('saff_sp_group',null);
       try{sessionStorage.setItem('saff_sp_msg','تم حذف المجموعة '+name+'.');}catch(e){}
       location.href=location.pathname;
-    },function(e){ if(!secDenied(e))throw e; stop('كلمة السر صحيحة، لكن قاعدة البيانات لا تسمح بالحذف بعد. يجب نشر قواعد الحماية الجديدة أولًا.'); });
+    },function(e){ if(!secDenied(e))throw e; stop((isAdmin()?'':'كلمة السر صحيحة، لكن ')+'قاعدة البيانات لا تسمح بالحذف بعد. يجب نشر قواعد الحماية الجديدة أولًا.'); });
   }).catch(function(e){ console.error(e); stop('تعذّر الاتصال. تأكد من الإنترنت.'); });
 }
 function grpForm(){
