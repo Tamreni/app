@@ -19,7 +19,7 @@
 - التطوير والحفظ: `claude/trusting-gates-ohlt4j`.
 - **الموقع المنشور (GitHub Pages)** ينشر من: `claude/weekly-volleyball-app-jsjjbd` — فيه ملفات تطبيقات ثانية، لا تلمسها. انسخ له training.html و elite.html (وملفات التطبيقين بس).
 - الفرع الرئيسي (default): `claude/files-previous-conversation-4f2uv` — فيه مهمة التذكيرات (المهام المجدولة لازم تكون فيه).
-- الرابط: https://saff2026.github.io/SAFF/training.html و .../elite.html
+- الرابط: https://tamreni.github.io/SAFF/training.html و .../elite.html
 
 ## قاعدة البيانات (Firebase Realtime DB)
 - `training` و `training_elite` (القواعد: أي مستخدم مسجّل، والتطبيق يسجّل دخول مجهول).
