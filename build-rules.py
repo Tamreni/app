@@ -66,7 +66,7 @@ tm={
    ".write":A+" && auth.uid === $uid && newData.child('t').val() === now && newData.child('h').isString() && newData.child('h').val().length <= 40 && (newData.child('k').val() === 'j' || newData.child('k').val() === 'c')"
      " && ((newData.child('n').val() === 1 && (!data.exists() || now - data.child('t').val() > 3600000)) || (data.exists() && newData.child('n').val() === data.child('n').val() + 1 && newData.child('n').val() <= 10))"}}},
  "tm_members":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid","j":member('j'),"c":member('c')}}},
- "tm":{"$gid":{sp:sport for sp in ("football","volleyball","padel")}},
+ "tm":{"$gid":{"$sport":{**sport,".write":C+" && $sport.matches(/^(football|volleyball|padel)$/)"}}},
 }
 d=json.load(open(F,encoding='utf-8'))
 for k in list(d['rules']):
