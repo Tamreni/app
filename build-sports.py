@@ -113,8 +113,18 @@ CHANGES=[
  ("var FIELD_DEFAULT={lat:24.820861,lng:46.461139,r:2000};","var FIELD_DEFAULT=null;",1),
  ("  if(!isDef) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"","  if(!isDef&&FIELD_DEFAULT) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"",1),
  # ===== «ادعُ لاعبيك» في رئيسية مجلس الإدارة =====
- ("  h+=bdayHomeH(); h+=kittyMeH();","  h+=inviteHomeH(); h+=bdayHomeH(); h+=kittyMeH();",1),
- (".sim-hero .sh-ic{",'''.gs-card{padding:16px;margin-bottom:14px}.gs-t{font-size:17px;font-weight:800}.gs-s{font-size:14px;color:var(--label2);line-height:1.6;margin:4px 0 12px}
+ ("  h+=bdayHomeH(); h+=kittyMeH();","  h+=inviteHomeH(); h+=guideHomeH(); h+=bdayHomeH(); h+=kittyMeH();",1),
+ # ===== «دليل الإدارة»: إعلان لمجلس الإدارة فقط، ورابط أسفل قائمة المشاركة =====
+ ("   go:'جرّبها الحين',act:'simOpenMine()'}\n];","""   go:'جرّبها الحين',act:'simOpenMine()'},
+  {id:'guide1',coach:1,ic:'🎬',t:'جديد: دليل الإدارة',h:'كل خطواتك في مقطع واحد',s:'دقيقتان تشرحان إدارة التمرين من البداية إلى نهاية الشهر.',
+   rows:[['▶️','مقطع الشرح','من إضافة اللاعبين إلى إنهاء التمرين'],['🕐','متى ترسل كل صورة؟','جدول واضح ترجع إليه في أي وقت'],['🔒','لمجلس الإدارة فقط','لا تظهر هذه الصفحة للاعبين']],
+   go:'شاهد الدليل',act:'guideOpen()'}
+];""",1),
+ ("return NEWS.filter(function(n){return sn.indexOf(n.id)<0;});","return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach);});",1),
+ ("تطلع صورة جاهزة ترسلها في القروب.</div>'","تطلع صورة جاهزة ترسلها في القروب.</div><button class=\"btn gray block\" id=\"guideLink\" style=\"margin-top:12px\" onclick=\"closeModal();guideOpen()\">متى أرسل كل صورة؟</button>'",1),
+ (".sim-hero .sh-ic{",'''.gd-row{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:.5px solid var(--sep)}.gd-row>div{flex:1;min-width:0}.gd-row b{display:block;font-size:16px}.gd-row div span{display:block;font-size:14px;color:var(--label2);line-height:1.5}
+.gd-n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}.gd-warn{margin-top:10px;padding:12px;border-radius:12px;background:var(--fill);font-size:14px;font-weight:700;line-height:1.6}
+.gs-card{padding:16px;margin-bottom:14px}.gs-t{font-size:17px;font-weight:800}.gs-s{font-size:14px;color:var(--label2);line-height:1.6;margin:4px 0 12px}
 .gs-url{background:var(--fill);border-radius:11px;padding:11px 12px;font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 .gs-img{display:block;width:100%;height:220px;object-fit:cover;object-position:top;border-radius:12px}.gs-vid{display:block;width:100%;height:300px;border-radius:12px;background:#06231B}
 .gs-b{display:flex;gap:10px;margin-top:12px}.gs-b .btn{flex:1}.gs-b .btn.gray{flex:0 0 92px}

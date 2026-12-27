@@ -39,6 +39,7 @@ function sportMenu(){
   if(GID!=='local'){
     h+='<div class="gh sm-gh"><h2 id="grpTitle">مجموعة «'+esc(GROUP.name)+'»</h2></div><div class="card">'+
       row('grpShare','#34C759','upl','ادعُ لاعبيك','الرابط وصورة التثبيت ومقطع الشرح','grpShare()')+
+      (isCoach?row('guideRow','#5856D6','clock','دليل الإدارة','مقطع شرح، ومتى ترسل كل صورة','closeModal();guideOpen()'):'')+
       row('grpSwitch','#0A84FF','people','الانتقال إلى مجموعة أخرى','','grpSwitch()')+'</div>';
     if(isCoach) h+='<div class="gh sm-gh"><h2>كلمات السر</h2></div><div class="card">'+
       row('grpPass','#FF9500','unlock','تغيير كلمة سر الدخول','الكلمة التي تعطيها للاعبين','closeModal();setTimeout(grpPassForm,250)')+
@@ -186,7 +187,7 @@ function grpCreate(){
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
 }
 /* ---------- «ادعُ لاعبيك»: الرابط وصورة التثبيت ومقطع الشرح. تظهر أول ما تنشأ المجموعة، ومن داخلها في أي وقت ---------- */
-var SHARE_FILES={img:['tamrini-install.jpg','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4','video/mp4','tamrini-video.mp4']}, SHARE_READY={};
+var SHARE_FILES={img:['tamrini-install.jpg','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
 function grpUrl(gid){ return location.origin+location.pathname+'?g='+encodeURIComponent(gid); }
 function grpShare(){ closeModal(); grpSharePage(GID,GROUP.name,''); }
 function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعرفها فقط لحظة الإنشاء (المحفوظ بصمتها)
@@ -202,18 +203,37 @@ function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعر�
   o.scrollTop=0; gsLoad();
 }
 // الملفات تتحمّل مسبقاً: الآيفون ما يفتح قائمة المشاركة إذا انتظرنا التحميل بعد الضغط
-function gsLoad(){ ['img','vid'].forEach(function(k){ if(SHARE_READY[k])return; var f=SHARE_FILES[k];
+function gsLoad(keys){ (keys||['img','vid']).forEach(function(k){ if(SHARE_READY[k])return; var f=SHARE_FILES[k];
   fetch(f[0]).then(function(r){if(!r.ok)throw Error(r.status);return r.blob();}).then(function(b){SHARE_READY[k]=new File([b],f[2],{type:f[1]});}).catch(function(e){console.warn(e);}); }); }
 function gsShare(d,fallback){ if(!navigator.share||(d.files&&!(navigator.canShare&&navigator.canShare(d)))){fallback();return;}
   navigator.share(d).catch(function(e){ if(!e||e.name!=='AbortError')fallback(); }); }
 function gsCopy(){ var t=_gs.text+'\n'+_gs.url, bad=function(){toast('⚠️ اضغط على الرابط مطولاً لنسخه');}; try{ navigator.clipboard.writeText(t).then(function(){toast('تم النسخ');},bad); }catch(e){ bad(); } }
 function gsLink(){ gsShare({text:_gs.text+'\n'+_gs.url},gsCopy); }
 function gsFile(k){ var f=SHARE_FILES[k], save=function(){ var a=document.createElement('a'); a.href=f[0]; a.download=f[2]; document.body.appendChild(a); a.click(); a.remove(); toast('جارِ حفظ الملف، ثم أرسله لفريقك'); };
-  if(!SHARE_READY[k]&&navigator.share){ toast('لحظة، الملف يتحمّل. اضغط مرة ثانية'); gsLoad(); return; }
+  if(!SHARE_READY[k]&&navigator.share){ toast('لحظة، الملف يتحمّل. اضغط مرة ثانية'); gsLoad([k]); return; }
   if(!SHARE_READY[k]){ save(); return; } gsShare({files:[SHARE_READY[k]]},save); }
 // بطاقة في رئيسية مجلس الإدارة إلى أن يكتمل عدد يكفي لتمرين
 function inviteHomeH(){ if(!isCoach||GID==='local'||SBX||playersArr().length>=14)return '';
   return '<div class="sim-hero" id="inviteHome" style="background:linear-gradient(135deg,#0A7D4F,#17A36B);box-shadow:0 8px 20px rgba(10,125,79,.24)" onclick="grpShare()"><div class="sh-ic">📣</div><div class="sh-b"><div class="sh-t">ادعُ لاعبيك</div><div class="sh-s">أرسل لهم الرابط وصورة التثبيت ومقطع الشرح</div></div><span class="sh-go" style="color:#0A7D4F">أرسل</span></div>'; }
+/* ---------- «دليل الإدارة»: مقطع الشرح ومواعيد إرسال الصور (لمجلس الإدارة فقط) ---------- */
+var GUIDE_TIMES=[['رسالة الدعوة','فور إنشاء التمرين'],['التشكيلة','بعد توزيع الفريقين'],['ترتيب التبديل','قبل بداية المباراة، إذا كان هناك بدلاء'],['بعد المباراة','فور نهاية المباراة، وفيها تذكير بالتصويت'],['أفضل لاعب','بعد انتهاء التصويت'],['التقييمات والطاقات','بعد إنهاء التمرين'],['فريق الشهر','بعد إنهاء آخر تمرين في الشهر'],['مرشحو لاعب الشهر','أول يوم في الشهر الجديد']];
+function guideOpen(){ if(!isCoach)return;
+  lsSet('saff_sp_guide','1'); if(newsSeen().indexOf('guide1')<0)lsSet('saff_sp_news',JSON.stringify(newsSeen().concat(['guide1'])));
+  var o=grpOv();
+  o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:48px">🎬</div><h1 style="text-align:center;margin:6px 0 4px;font-size:26px" id="guideTitle">دليل الإدارة</h1>'+
+    '<p class="foot" style="text-align:center;margin:0 0 16px">هذه الصفحة تظهر لمجلس الإدارة فقط.</p>'+
+    '<div class="card gs-card"><div class="gs-t">مقطع الشرح</div><div class="gs-s">خطوات إدارة التمرين من البداية إلى نهاية الشهر، في دقيقتين.</div>'+
+      '<video class="gs-vid" id="guideVideo" style="height:420px" src="'+SHARE_FILES.guide[0]+'" poster="tamrini-guide.jpg" controls playsinline preload="none"></video>'+
+      '<div class="gs-b"><button class="btn tinted" id="guideShare" onclick="gsFile(\'guide\')">أرسله لإداري آخر</button></div></div>'+
+    '<div class="card gs-card" id="guideTimes"><div class="gs-t">متى ترسل كل صورة؟</div>'+GUIDE_TIMES.map(function(x,i){return '<div class="gd-row"><span class="gd-n num">'+(i+1)+'</span><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></div>';}).join('')+
+      '<div class="gd-warn">لا تضغط «إنهاء التمرين» قبل انتهاء التصويت، لأن الإنهاء يغلقه.</div></div>'+
+    '<button class="btn gray block" id="guideBack" style="margin-top:18px" onclick="guideClose()">رجوع</button></div>';
+  o.scrollTop=0;
+}
+function guideClose(){ var o=document.getElementById('grpOv'); if(o)o.remove(); render(); }
+// بطاقة الرئيسية تبقى إلى أن تُفتح الصفحة أول مرة، وبعدها تجدها في قائمة المجموعة وقائمة المشاركة
+function guideHomeH(){ if(!isCoach||SBX||lsGet('saff_sp_guide'))return '';
+  return '<div class="sim-hero" id="guideHome" style="background:linear-gradient(135deg,#3F3D9E,#6B69D6);box-shadow:0 8px 20px rgba(88,86,214,.24)" onclick="guideOpen()"><div class="sh-ic">🎬</div><div class="sh-b"><div class="sh-t">دليل الإدارة</div><div class="sh-s">مقطع شرح، ومتى ترسل كل صورة</div></div><span class="sh-go" style="color:#3F3D9E">شاهد</span></div>'; }
 function grpSwitch(){ try{localStorage.removeItem('saff_sp_group');}catch(e){} location.href=location.pathname; }
 function grpBoot(){
   grpDb(function(){
