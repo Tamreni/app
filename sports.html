@@ -858,7 +858,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261227194826';
+var BUILD='20261227200322';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1047,7 +1047,7 @@ function sportMenu(){
     if(isCoach) h+='<div class="gh sm-gh"><h2>كلمات السر</h2></div><div class="card">'+
       row('grpPass','#FF9500','unlock','تغيير كلمة سر الدخول','الكلمة التي تعطيها للاعبين','closeModal();setTimeout(grpPassForm,250)')+
       row('grpCPass','#FF3B30','lock','تغيير كلمة سر مجلس الإدارة','تُخرج كل من يعرف الكلمة القديمة','closeModal();setTimeout(grpCoachPassForm,250)')+'</div>'+
-      '<div class="card" style="margin-top:16px">'+row('grpDel','#FF3B30','trash','حذف المجموعة','تُحذف المجموعة وكل بياناتها نهائيًا','closeModal();grpDelForm(GID)')+'</div>';
+      '<div class="card" style="margin-top:16px">'+row('grpDel','#FF3B30','trash','حذف المجموعة','تُحذف المجموعة وكل بياناتها نهائيًا','closeModal();grpDelForm()')+'</div>';
   }
   if(!SOON.length) h+='<div class="foot">لكل رياضة لاعبوها وتمارينها. ومن يلعب أكثر من رياضة يتغيّر اسمه وصورته فيها كلها.</div>';
   openModal(h);
@@ -1103,12 +1103,12 @@ function grpOv(){
   return o;
 }
 function showGroups(msg){
-  var o=grpOv(); GRP_DEL=false;
+  var o=grpOv();
   try{ msg=msg||sessionStorage.getItem('saff_sp_msg'); sessionStorage.removeItem('saff_sp_msg'); }catch(e){}
   o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:54px">🏅</div><h1 style="text-align:center;margin:6px 0 4px;font-size:30px">تمريني</h1>'+
     '<p class="foot" style="text-align:center;margin:0 0 16px">'+esc(msg||'اختر مجموعتك، أو أنشئ مجموعة جديدة.')+'</p>'+
     '<div id="grpList"><div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">جارِ التحميل…</div></div></div></div></div>'+
-    '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button><button class="btn gray block" id="grpDelMode" style="margin-top:10px;display:none;color:var(--red)" onclick="grpDelMode()">حذف مجموعة</button></div>';
+    '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button></div>';
   grpDb(function(){
     secInit().then(function(){return db.ref('tm_groups').once('value');}).then(function(sn){
       var v=sn.val()||{}, list=Object.keys(v).filter(function(k){return v[k]&&v[k].name;}).map(function(k){return {id:k,name:v[k].name,created:v[k].created||0,lock:!!(v[k].jh||v[k].lk)};}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
@@ -1117,38 +1117,34 @@ function showGroups(msg){
     }).catch(function(e){ console.error(e); var g=document.getElementById('grpList'); if(g)g.innerHTML='<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center;color:var(--red)">تعذّر تحميل المجموعات. تأكد من الإنترنت وحدّث الصفحة.</div></div></div></div>'; });
   },function(e){ console.error(e); var g=document.getElementById('grpList'); if(g)g.innerHTML='<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center;color:var(--red)">تعذّر الاتصال بقاعدة البيانات.</div></div></div></div>'; });
 }
-var GRP_DEL=false; // وضع «حذف مجموعة» في القائمة
 function grpRender(){
   var g=document.getElementById('grpList'), all=window._grpList||[]; if(!g)return;
   g.innerHTML=(all.length?'<div class="search" style="margin-bottom:12px">'+ic('search','s')+'<input id="grpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث عن مجموعتك" oninput="grpRows()"></div>':'')+'<div id="grpRows"></div>';
-  var d=document.getElementById('grpDelMode'); if(d)d.style.display=all.length?'':'none';
   grpRows();
 }
 function grpRows(){ // تتغيّر الصفوف فقط، فتبقى لوحة المفاتيح مفتوحة أثناء البحث
   var g=document.getElementById('grpRows'), qi=document.getElementById('grpQ'), q=nmAr(qi?qi.value:''); if(!g)return;
   var list=(window._grpList||[]).filter(function(x){return !q||nmAr(x.name).indexOf(q)>=0;});
-  g.innerHTML=(GRP_DEL&&list.length?'<div class="foot" style="margin:0 4px 8px;color:var(--red);font-weight:600">اختر المجموعة التي تريد حذفها</div>':'')+
-    (list.length?'<div class="card">'+list.map(function(x){return '<div class="cell tap grprow" data-id="'+esc(x.id)+'" onclick="'+(GRP_DEL?'grpDelForm':'grpGo')+'(\''+esc(x.id)+'\')"><div class="body"><div class="t">'+(x.lock?'🔒 ':'')+esc(x.name)+'</div></div><span class="v" style="color:'+(GRP_DEL?'var(--red)':'var(--label3)')+'">'+(GRP_DEL?ic('trash','s'):'‹')+'</span></div>';}).join('')+'</div>':
+  g.innerHTML=(list.length?'<div class="card">'+list.map(function(x){return '<div class="cell tap grprow" data-id="'+esc(x.id)+'" onclick="grpGo(\''+esc(x.id)+'\')"><div class="body"><div class="t">'+(x.lock?'🔒 ':'')+esc(x.name)+'</div></div><span class="v" style="color:var(--label3)">‹</span></div>';}).join('')+'</div>':
     '<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">'+(q?'لا توجد مجموعة بهذا الاسم':'ما فيه مجموعات بعد. أنشئ أول مجموعة!')+'</div></div></div></div>');
 }
-function grpDelMode(){ GRP_DEL=!GRP_DEL; var b=document.getElementById('grpDelMode'); if(b)b.textContent=GRP_DEL?'إلغاء الحذف':'حذف مجموعة'; grpRows(); }
-// حذف المجموعة نهائياً: يحتاج كلمة سر مجلس إدارتها، وقاعدة البيانات نفسها تتحقق منها
-function grpDelForm(gid){
-  var x=(window._grpList||[]).filter(function(y){return y.id===gid;})[0]||{id:gid,name:GROUP.name}, o=grpOv(), app=GID===gid;
+// حذف المجموعة نهائياً (من داخل المجموعة فقط، بطلب المستخدم): يحتاج كلمة سر مجلس إدارتها، وقاعدة البيانات نفسها تتحقق منها
+function grpDelForm(){
+  if(!isCoach||GID==='local')return; var o=grpOv();
   o.innerHTML='<div class="wrap"><h1 style="text-align:center;margin:6px 0 16px;font-size:26px">حذف مجموعة</h1>'+
-    '<div class="card"><div class="cell"><div class="body"><div class="t" id="gdName">«'+esc(x.name)+'»</div><div class="s" style="margin-top:4px;line-height:1.6;white-space:normal">سيُحذف كل ما فيها: اللاعبون وصورهم والتمارين والنتائج. لا يمكن استرجاعها بعد الحذف.</div></div></div></div>'+
+    '<div class="card"><div class="cell"><div class="body"><div class="t" id="gdName">«'+esc(GROUP.name)+'»</div><div class="s" style="margin-top:4px;line-height:1.6;white-space:normal">سيُحذف كل ما فيها: اللاعبون وصورهم والتمارين والنتائج. لا يمكن استرجاعها بعد الحذف.</div></div></div></div>'+
     '<span class="lbl">كلمة سر مجلس إدارة هذه المجموعة</span><input class="field num" id="gdc" type="tel" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off">'+
     '<div class="notice banner show" id="gErr" style="display:none;margin-top:10px"></div>'+
-    '<button class="btn danger block" id="gdGo" style="margin-top:16px" onclick="grpDelete(\''+esc(gid)+'\')">حذف نهائيًا</button>'+
-    '<button class="btn gray block" id="gdBack" style="margin-top:10px" onclick="'+(app?'document.getElementById(\'grpOv\').remove()':'GRP_DEL=false;showGroups()')+'">إلغاء</button></div>';
+    '<button class="btn danger block" id="gdGo" style="margin-top:16px" onclick="grpDelete()">حذف نهائيًا</button>'+
+    '<button class="btn gray block" id="gdBack" style="margin-top:10px" onclick="document.getElementById(\'grpOv\').remove()">إلغاء</button></div>';
   o.scrollTop=0;
 }
-function grpDelete(gid){
-  var v=(document.getElementById('gdc').value||'').trim(), h=grpHash(gid,v), b=document.getElementById('gdGo'), name=document.getElementById('gdName').textContent, old=GID;
+function grpDelete(){
+  var gid=GID, v=(document.getElementById('gdc').value||'').trim(), h=grpHash(gid,v), b=document.getElementById('gdGo'), name=document.getElementById('gdName').textContent;
   if(!v){ grpErr('اكتب كلمة سر مجلس الإدارة.'); return; }
   b.disabled=true;
   var stop=function(m){ b.disabled=false; grpErr(m); };
-  var check=SEC.on?(function(){ GID=gid; var r=secClaim('c',h); return r.then(function(x){GID=old;return x;},function(e){GID=old;throw e;}); }):
+  var check=SEC.on?(function(){ return secClaim('c',h); }):
     function(){ return db.ref('tm_groups/'+gid).once('value').then(function(sn){ return (sn.val()||{}).ch===h?'ok':'bad'; }); };
   check().then(function(r){
     if(r!=='ok'){ stop(SEC_MSG[r]); return; }
