@@ -32,12 +32,13 @@ if(SPORT==='padel'){ SPORT_CAPS=[['all','الكل'],['att','يمين'],['def','�
 var DEFSIZE=SPORTS[SPORT].defSize||7, DEFPOS=SPORTS[SPORT].defPos, SBX_POS=SPORTS[SPORT].sbxPos;
 function sportMenu(){
   var h=mh('الرياضة');
-  h+='<div class="card">'+Object.keys(SPORTS).map(function(k){var s=SPORTS[k];return '<div class="cell tap" onclick="setSport(\''+k+'\')"><span style="font-size:24px">'+s.ic+'</span><div class="body"><div class="t">'+s.ar+'</div></div>'+(k===SPORT?'<span class="v" style="color:var(--green)">✓</span>':'')+'</div>';}).join('')+'</div>';
+  h+='<div class="card">'+Object.keys(SPORTS).map(function(k){var s=SPORTS[k];if(SOON.indexOf(k)>=0)return '<div class="cell tap" data-soon="'+k+'" aria-disabled="true" onclick="soonMsg(\''+k+'\')"><span style="font-size:24px;opacity:.45">'+s.ic+'</span><div class="body"><div class="t" style="color:var(--label2)">'+s.ar+'</div></div><span class="soon-tag">قريبًا</span></div>'; return '<div class="cell tap" onclick="setSport(\''+k+'\')"><span style="font-size:24px">'+s.ic+'</span><div class="body"><div class="t">'+s.ar+'</div></div>'+(k===SPORT?'<span class="v" style="color:var(--green)">✓</span>':'')+'</div>';}).join('')+'</div>';
   if(GID!=='local') h+='<div class="gh"><h2>المجموعة</h2></div><div class="card"><div class="cell"><div class="body"><div class="t">'+esc(GROUP.name)+'</div></div></div><div class="cell tap" id="grpShare" onclick="grpShare()"><div class="body"><div class="t">نسخ رابط المجموعة</div><div class="s">أرسله للاعبين ليفتحوا مجموعتك مباشرة</div></div></div>'+(isCoach?'<div class="cell tap" id="grpPass" onclick="closeModal();setTimeout(grpPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر الدخول</div><div class="s">الكلمة اللي تعطيها للاعبين</div></div></div>':'')+'<div class="cell tap" id="grpSwitch" onclick="grpSwitch()"><div class="body"><div class="t">تغيير المجموعة</div></div></div></div>';
-  h+='<div class="foot">كل رياضة لها لاعبوها وتمارينها. تسجيل اللاعب في كل رياضة يدوي، وتعديل اسمه أو صورته ينعكس على الرياضات اللي هو مسجّل فيها.</div>';
+  h+='<div class="foot">'+(SOON.length?SOON.map(function(k){return SPORTS[k].ar;}).join(' و')+' قريبًا، وبياناتها السابقة محفوظة.':'كل رياضة لها لاعبوها وتمارينها. تسجيل اللاعب في كل رياضة يدوي، وتعديل اسمه أو صورته ينعكس على الرياضات اللي هو مسجّل فيها.')+'</div>';
   openModal(h);
 }
-function setSport(k){ if(!SPORTS[k])return; try{localStorage.setItem('saff_sp_sport',k);}catch(e){} location.reload(); }
+function soonMsg(k){ toast(SPORTS[k].ic+' '+SPORTS[k].ar+' قريبًا'); }
+function setSport(k){ if(!SPORTS[k])return; if(SOON.indexOf(k)>=0){soonMsg(k);return;} try{localStorage.setItem('saff_sp_sport',k);}catch(e){} location.reload(); }
 /* تسجيل اللاعب في كل رياضة يدوي من مجلس الإدارة. التعديل على اللاعب (الاسم، الصورة، العمر...) ينعكس فقط على الرياضات اللي هو مسجّل فيها أصلاً.
    إضافة لاعب جديد وحذفه ما ينعكسان على أي رياضة ثانية أبداً. */
 var SHARED_F=['name','num','age','bday','pv','hidden'];
@@ -64,7 +65,7 @@ function mirrorMap(map){
 }
 document.addEventListener('DOMContentLoaded',function(){var e=document.getElementById('sportIc');if(e)e.textContent=SPORTS[SPORT].ic;});
 // أيقونة الرياضة جنب الاسم تبقى بألوانها (العنوان ملوّن بتدرّج أخضر كان يغطّيها ويخليها دائرة خضراء)
-(function(){var st=document.createElement('style');st.textContent='#sportIc{color:initial;-webkit-text-fill-color:initial;background:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}';document.head.appendChild(st);})();
+(function(){var st=document.createElement('style');st.textContent='.soon-tag{flex:none;background:var(--fill);color:var(--label2);font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px}#sportIc{color:initial;-webkit-text-fill-color:initial;background:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}';document.head.appendChild(st);})();
 
 /* ===================== المجموعات: تطبيق واحد تستخدمه عدة مجموعات =====================
    قائمة المجموعات: tm_groups/<id> = {name, created, ch: بصمة كلمة سر مجلس الإدارة}
@@ -184,3 +185,17 @@ function grpPassSave(){
   var jh=grpHash(GID,'join|'+v);
   db.ref('tm_groups/'+GID+'/jh').set(jh).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
 }
+
+/* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من الإعدادات إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
+function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:[]}:null; }
+function lateToggle(){
+  var on=!!lateBase(), os=openSession();
+  put('settings/late',on?null:{on:true,from:(os&&+os.num)||nextSessNum()});
+  toast(on?'تم إيقاف قائمة المتأخرين':'تم تشغيل قائمة المتأخرين');
+}
+function lateSettingH(){
+  var on=!!lateBase();
+  return gh('الالتزام بالوقت')+'<div class="card"><div class="cell tap ind" id="lateToggle" onclick="lateToggle()">'+tile('#FF3B30','warn')+'<div class="body"><div class="t">قائمة المتأخرين</div><div class="s">تأخيران = إيقاف 3 تمارين، وحضور تمرينين في الوقت يمحو تأخيرًا. تراها الإدارة فقط</div></div><span class="switch'+(on?' on':'')+'"></span></div></div>';
+}
+
+var GROUP_PUSH=false; // خلّها true بعد ما تدعم send.js مجموعات «تمريني»

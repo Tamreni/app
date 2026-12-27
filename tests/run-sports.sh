@@ -3,7 +3,19 @@
 cd "$(dirname "$0")/.." || exit 1
 W=$PWD/tests/.work; mkdir -p "$W"
 curl -s -o /dev/null http://127.0.0.1:8765/sports.html || { python3 -m http.server 8765 >/dev/null 2>&1 & timeout 1 true; }
+python3 build-sports.py --all >/dev/null || exit 1   # نسخة اختبار فيها كل الرياضات مفتوحة (الطائرة والبادل معلّقة في المنشورة)
 fail=0
+# نفس اختبارات «تمرين ساف» والنخبة على كورة «تمريني»
+if [ ! -d "$W/fa/package" ]; then (cd "$W" && mkdir -p fa && cd fa && npm pack @vladmandic/face-api@1.7.13 --silent >/dev/null 2>&1 && tar xzf vladmandic-face-api-1.7.13.tgz && rm -f *.tgz) || echo "⚠️ ما قدرت أنزّل face-api"; fi
+foot(){ o=$(timeout 280 node tests/as-football.js "$@" 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH\|Error')
+  echo "football-full $(basename $1 .js) ${*:2} ok=$n fail=$f" | sed "s#$W ##"; echo "$o"|grep 'FAIL\|CRASH\|Error'|head -3; if [ "$f" -gt 0 ] || [ "$n" -eq 0 ]; then fail=1; fi; }
+for m in "local light" "cloud dark" "local dark" "cloud light"; do foot tests/test_training.js "$W" $m; done
+for t in potm_hidden potm_expire potm_archive attr_slider rate_input tabbar_blur; do foot tests/test_$t.js training; done
+for th in light dark; do foot tests/test_kitty_open.js training $th; done
+for m in local; do foot tests/test_myphoto.js training $m; done
+for th in light dark; do
+  o=$(timeout 150 node tests/test_soon_late.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "soon+late $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+done
 for sp in football volleyball padel; do for th in light dark; do
   o=$(timeout 200 node tests/test_sports.js "$W" $sp $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "sports $sp $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1

@@ -10,7 +10,7 @@ const SP = process.argv[2], SPORT = process.argv[3], THEME = process.argv[4]||'l
   await page.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>r.abort());
   const ok=(c,m)=>{ if(!c){ console.log('❌ FAIL: '+m); process.exitCode=1;} else console.log('✓ '+m); };
   await page.addInitScript(s=>{try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_sport',s);localStorage.setItem('saff_sp_tour','1');}catch(e){}},SPORT);
-  await page.goto('http://127.0.0.1:8765/sports.html?local');
+  await page.goto(`http://127.0.0.1:8765/${SPORT==='football'?'sports':'sports-all'}.html?local`);
   await page.waitForSelector('#pg-home.active');
   ok((await page.evaluate(()=>SPORT))===SPORT,'الرياضة: '+SPORT);
   ok((await page.evaluate(()=>ROOT))==='tm/local/'+SPORT,'قاعدة البيانات منفصلة لكل رياضة');

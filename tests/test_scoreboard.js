@@ -11,7 +11,7 @@ const SPORTS = APP==='sports', PFX = APP==='elite'?'saff_el_':SPORTS?'saff_sp_':
   await page.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>r.abort());
   await page.addInitScript(([p,sp])=>{ localStorage.setItem(p+'tour','1'); localStorage.setItem(p+'coach','1'); localStorage.setItem(p+'open','*'); if(sp)localStorage.setItem(p+'sport','volleyball'); },[PFX,SPORTS]);
   await page.clock.setFixedTime(new Date('2026-12-10T21:00:00'));
-  await page.goto(`http://127.0.0.1:8765/${APP==='sports'?'sports':APP}.html?local`);
+  await page.goto(`http://127.0.0.1:8765/${APP==='sports'?'sports-all':APP}.html?local`);
   await page.waitForSelector('#pg-home.active');
   const portrait=()=>page.setViewportSize({width:390,height:844}), land=()=>page.setViewportSize({width:844,height:390});
   const open=()=>page.evaluate(()=>document.getElementById('sbOv').classList.contains('show'));

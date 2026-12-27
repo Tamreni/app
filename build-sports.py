@@ -1,12 +1,17 @@
 # يبني تطبيق «تمريني» (sports.html) متعدد الرياضات من training.html + sports-layer.js
 # الاستخدام: python3 build-sports.py
+#   python3 build-sports.py --all  ← نسخة اختبار محلية (sports-all.html) كل الرياضات فيها مفتوحة، ما تنرفع ولا تنتشر
 import sys
-SRC='training.html'; OUT='sports.html'
+ALL='--all' in sys.argv
+SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
+# الرياضات المعلّقة: تظهر في القائمة بعبارة «قريبًا» وما تنفتح، وبياناتها باقية في قاعدة البيانات. لإرجاع رياضة احذفها من هنا.
+SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
 volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()
 
-SPORT_DECL = ('var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0?s:"football";}catch(e){return "football";}})();\n'
+SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
+              'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
               'var GID=(function(){var m=location.search.match(/[?&]g=([A-Za-z0-9_\\-]+)/),g=m&&m[1];try{if(g)localStorage.setItem("saff_sp_group",g);else g=localStorage.getItem("saff_sp_group");}catch(e){} if(/[?&]local(&|=|$)/.test(location.search))return "local"; return g||"";})();\n'
               'var ROOT = "tm/"+(GID||"none")+"/"+SPORT;')
 CHANGES=[
@@ -79,7 +84,7 @@ CHANGES=[
  ("document.getElementById('cc').value.trim()===COACH_CODE","coachOk(document.getElementById('cc').value.trim())",1),
  ('<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="sportIc"></span> تمريني</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="sportIc"></span> <span id="grpName">تمريني</span></div>',1),
  ("'saff_sp_coach'","'saff_sp_coach_'+GID",3),
- ("function lk(k){return SBX&&/^saff_sp_(me|meh|me_skip|tour)$/.test(k)?k+'_sbx':k;}","function lk(k){if(/^saff_sp_(me|meh|me_skip)$/.test(k))k=k+'_'+GID; return SBX&&/^saff_sp_(me|meh|me_skip|tour)/.test(k)?k+'_sbx':k;}",1),
+ ("function lk(k){return SBX&&/^saff_sp_(me|meh|me_skip|tour)$/.test(k)?k+'_sbx':k;}","function lk(k){if(/^saff_sp_(me|meh|me_skip|push|pushkey|pushskip)$/.test(k))k=k+'_'+GID; return SBX&&/^saff_sp_(me|meh|me_skip|tour)/.test(k)?k+'_sbx':k;}",1),
 
  # ===== الطاقات حسب الرياضة (بدل القائمة الثابتة للكورة) =====
  ("return ['pac','sho','pas','dri','def','phy'].concat(pr.indexOf('GK')>0?['gk']:[])","return ATTR_KEYS.filter(function(k){return k!=='gk';}).concat(pr.indexOf('GK')>0?['gk']:[])",1),
@@ -99,6 +104,15 @@ CHANGES=[
  ("'<div class=\"m-foot\"><button class=\"btn gray\" id=\"meSkip\"","'<div style=\"text-align:center;margin:12px 0 0\"><button type=\"button\" class=\"lnk\" id=\"selfRegLink\" style=\"background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer\" onclick=\"closeModal();setTimeout(openSelfReg,250)\">ما لقيت اسمي؟ سجّل بياناتك</button></div><div class=\"m-foot\"><button class=\"btn gray\" id=\"meSkip\"",1),
  ("<button class=\"round-btn\" id=\"addPlayer\" onclick=\"openPlayerForm()\" aria-label=\"إضافة لاعب\">'+ic('plus','s')+'</button></div>':'');","<button class=\"round-btn\" id=\"addPlayer\" onclick=\"openPlayerForm()\" aria-label=\"إضافة لاعب\">'+ic('plus','s')+'</button></div>':(myId()?'':'<button class=\"btn sm tinted\" id=\"selfRegBtn\" onclick=\"openSelfReg()\">سجّل بياناتك</button>'));",1),
  ("<button class=\"lnk\" id=\"myAgeBtn\" style=\"background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer\" onclick=\"editMyAge()\">✎ '+(p.age?'تعديل عمري':'أضف عمري')+'</button>","<button class=\"lnk\" id=\"myAgeBtn\" style=\"background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer\" onclick=\"openSelfReg(\\''+id+'\\')\">✎ تعديل بياناتي</button>",1),
+ # ===== قائمة المتأخرين: اختيارية لكل مجموعة من الإعدادات (في نخبة السبت شغّالة دايماً بقائمتها الخاصة) =====
+ ("var B=LATE_BASE||{from:1,ids:[]}","var B=lateBase()||{from:1,ids:[]}",1),
+ ("if(!isCoach||!LATE_BASE)return '';","if(!isCoach||!lateBase())return '';",1),
+ ("  h+=gh('النسخ الاحتياطي')+","  h+=lateSettingH();\n  h+=gh('النسخ الاحتياطي')+",1),
+ # ===== التذكيرات: مخفية لين تصير مهمة الإرسال (.github/push/send.js) ترسل للمجموعات، لأنها ترسل حاليًا لساف والنخبة بس =====
+ ("  if(SBX)return 'no';","  if(SBX||!GROUP_PUSH)return 'no';",1),
+ # ===== موقع الملعب: كل مجموعة تحدد ملعبها (بدون موقع ملعب ساف الافتراضي) =====
+ ("var FIELD_DEFAULT={lat:24.820861,lng:46.461139,r:2000};","var FIELD_DEFAULT=null;",1),
+ ("  if(!isDef) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"","  if(!isDef&&FIELD_DEFAULT) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"",1),
  ('تمرين ساف','تمريني',4),
 ]
 for old,new,n in CHANGES:
@@ -107,6 +121,6 @@ for old,new,n in CHANGES:
     s=s.replace(old,new)
 s=s.replace('/*SPORTLAYER*/',layer,1)
 s=s.replace('/*SPORTLATE*/',volley,1)
-for left in ['تمرين ساف','saff_tr_','saff_training_v1','var ROOT = "training";','saff.png','saff-white.png','icon-saff','الاتحاد السعودي','training.html']:
+for left in ['تمرين ساف','saff_tr_','saff_training_v1','var ROOT = "training";','saff.png','saff-white.png','icon-saff','الاتحاد السعودي','training.html','24.820861','potm-2026']:
     if left in s: sys.exit('خطأ: بقي "%s"'%left)
 open(OUT,'w',encoding='utf-8').write(s); print('تم إنشاء',OUT)

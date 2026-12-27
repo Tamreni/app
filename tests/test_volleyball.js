@@ -10,7 +10,7 @@ const SP = process.argv[2], THEME = process.argv[3]||'light';
   await page.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>r.abort());
   const ok=(c,m)=>{ if(!c){ console.log('❌ FAIL: '+m); process.exitCode=1;} else console.log('✓ '+m); };
   await page.addInitScript(()=>{try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_sport','volleyball');localStorage.setItem('saff_sp_tour','1');}catch(e){}});
-  await page.goto('http://127.0.0.1:8765/sports.html?local');
+  await page.goto('http://127.0.0.1:8765/sports-all.html?local');
   await page.waitForSelector('#pg-home.active');
   await page.click('#coachBtn'); await page.fill('#cc','062001'); await page.click('#ccBtn'); await page.waitForTimeout(100);
   // 12 لاعب
