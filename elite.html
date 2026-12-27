@@ -840,7 +840,7 @@ html{text-rendering:optimizeLegibility;}
 .totm-hd{text-align:center;margin-bottom:var(--sp-4)}
 .totm-hd .a{font-size:17px;font-weight:800;color:#fff}
 .totm-hd .b{font-size:34px;font-weight:900;line-height:1.25;background:linear-gradient(180deg,#F2FAFF,#8FD2FF);-webkit-background-clip:text;background-clip:text;color:transparent}
-.totm-hd .d{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}.totm-hd .d i{width:44px;height:1.5px;background:rgba(169,222,255,.7)}.totm-hd .d b{width:7px;height:7px;background:#6CC4F5;transform:rotate(45deg)}
+.totm-hd .c{margin-top:8px;font-size:12.5px;font-weight:600;color:rgba(227,244,255,.78)}.totm-hd .d{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}.totm-hd .d i{width:44px;height:1.5px;background:rgba(169,222,255,.7)}.totm-hd .d b{width:7px;height:7px;background:#6CC4F5;transform:rotate(45deg)}
 .totm-grid{display:grid;grid-template-columns:repeat(3,1fr);column-gap:var(--sp-3);row-gap:var(--sp-3);padding:2px 2px 6px}
 .totm-card{position:relative;aspect-ratio:224/268;border-radius:16px;overflow:hidden;cursor:pointer;border:2px solid #A9DEFF;background:linear-gradient(160deg,#2A5C94,#0A2444);box-shadow:0 12px 24px -12px rgba(0,10,30,.7);-webkit-user-select:none;user-select:none}
 .totm-card img,.totm-card .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
@@ -853,7 +853,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261227064000';
+var BUILD='20261227070338';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1726,7 +1726,7 @@ function totmPitchH(T){
   return '<div class="totm-grid">'+T.map(function(x){var p=P(x.id), xy=TOTM_XY[x.pos]||[50,50], col=xy[0]<34?3:xy[0]>66?1:2, src=photoSrc(p), face=src?'<img src="'+src+'" alt="">':'<div class="ph">'+esc(p.name.trim().charAt(0))+'</div>';
     return '<div class="totm-card totm-tok" data-id="'+x.id+'" data-pos="'+x.pos+'" style="grid-row:'+(ROW[x.pos]||3)+';grid-column:'+col+'" onclick="openPlayer(\''+x.id+'\')">'+face+'<span class="rt num" dir="ltr">'+x.avg.toFixed(1)+'</span><div class="nm">'+esc(shortName(x.id))+'</div></div>';}).join('')+'</div>';
 }
-function totmHeadH(ym){ return '<div class="totm-hd"><div class="a">فريق شهر</div><div class="b">'+ymName(ym)+'</div><div class="d"><i></i><b></b><i></i></div></div>'; }
+function totmHeadH(ym){ return '<div class="totm-hd"><div class="a">فريق شهر</div><div class="b">'+ymName(ym)+'</div><div class="d"><i></i><b></b><i></i></div><div class="c">لعبوا 50٪ على الأقل من تمارين الشهر</div></div>'; }
 function totmHomeH(){
   var ym=totmYm(); if(!ym)return ''; var T=totmTeam(ym); if(T.length<TOTM_MIN)return '';
   return '<div class="card totm-win" id="totmHome">'+totmHeadH(ym)+totmPitchH(T)+totmShareBtn(ym)+'</div>';
@@ -1757,7 +1757,7 @@ function totmShare(ym){
   });
 }
 function drawTotm(ym,T,logo,ph){
-  var W=1080, H=1950, SC=IMG_SC, cv=document.createElement('canvas'); cv.width=W*SC; cv.height=H*SC; var c=cv.getContext('2d'); c.imageSmoothingQuality='high'; c.scale(SC,SC); c.direction='rtl'; c.textBaseline='middle';
+  var W=1080, H=1966, SC=IMG_SC, cv=document.createElement('canvas'); cv.width=W*SC; cv.height=H*SC; var c=cv.getContext('2d'); c.imageSmoothingQuality='high'; c.scale(SC,SC); c.direction='rtl'; c.textBaseline='middle';
   var HF='"Changa",'+IMG_FONT, F=function(w,z,ff){return w+' '+z+'px '+(ff||IMG_FONT);};
   var txt=function(t,x,y,font,color,align){c.font=font;c.fillStyle=color;c.textAlign=align||'center';c.fillText(t,x,y);};
   var GOLD='#6CC4F5', GOLD2='#A9DEFF', GOLD3='#E3F4FF', INK='#FFFFFF';
@@ -1773,10 +1773,11 @@ function drawTotm(ym,T,logo,ph){
   var tg=c.createLinearGradient(0,290,0,390); tg.addColorStop(0,'#F2FAFF'); tg.addColorStop(1,'#8FD2FF');
   c.save(); c.shadowColor='rgba(90,190,255,.45)'; c.shadowBlur=30; c.shadowOffsetY=6; txt(ymName(ym),W/2,332,F(900,112,HF),tg); c.restore();
   // فاصل
-  c.fillStyle=GOLD; c.fillRect(W/2-200,412,150,2.5); c.fillRect(W/2+50,412,150,2.5); c.save(); c.translate(W/2,413); c.rotate(Math.PI/4); c.fillRect(-9,-9,18,18); c.restore();
+  c.fillStyle=GOLD; txt('لعبوا 50٪ على الأقل من تمارين الشهر',W/2,452,F(600,23),'rgba(227,244,255,.78)');
+  c.fillRect(W/2-200,412,150,2.5); c.fillRect(W/2+50,412,150,2.5); c.save(); c.translate(W/2,413); c.rotate(Math.PI/4); c.fillRect(-9,-9,18,18); c.restore();
   var best=T.reduce(function(a,b){return !a||b.avg>a.avg?b:a;},null);
   // البطاقات
-  var CW=224, CH=268, STEP=286, TOP=470, ROWY={ST:0,LW:1,RW:1,CM:2,LB:3,CB:3,RB:3,GK:4}, px=60, pw=W-120;
+  var CW=224, CH=268, STEP=286, TOP=488, ROWY={ST:0,LW:1,RW:1,CM:2,LB:3,CB:3,RB:3,GK:4}, px=60, pw=W-120;
   T.forEach(function(x){ var xy=TOTM_XY[x.pos]||[50,50], cx=px+pw*xy[0]/100, tp=TOP+(ROWY[x.pos]!=null?ROWY[x.pos]:2)*STEP, lf=cx-CW/2, im=ph[x.id], p=P(x.id), top=best&&x.id===best.id;
     c.save(); c.shadowColor=top?'rgba(120,205,255,.75)':'rgba(0,10,30,.55)'; c.shadowBlur=top?44:34; c.shadowOffsetY=16; rrect(c,lf,tp,CW,CH,30); c.fillStyle='#0A2444'; c.fill(); c.restore();
     c.save(); rrect(c,lf,tp,CW,CH,30); c.clip();
