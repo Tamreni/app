@@ -832,14 +832,28 @@ html{text-rendering:optimizeLegibility;}
   @keyframes tabPop{0%{transform:scale(.82)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
   .seg button{transition:background .22s var(--ease),box-shadow .22s var(--ease),color .2s;}
   .chip:active,.btn.sm:active{transform:scale(.96);}
-  .ov-bg.show{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
   .fold-rev{animation:foldIn .38s var(--ease-out);}
   @keyframes foldIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 }
+/* فريق الشهر: بطاقات اللاعبين (نفس تصميم الصورة) */
+.totm-win{padding:22px 12px 12px!important;background:radial-gradient(120% 60% at 50% 0%,rgba(90,190,255,.40),transparent 62%),linear-gradient(180deg,#14508A 0%,#0B3260 50%,#061B38 100%)!important;border:1.5px solid rgba(169,222,255,.45)!important;border-radius:var(--r-4)!important;}
+.totm-hd{text-align:center;margin-bottom:var(--sp-4)}
+.totm-hd .a{font-size:17px;font-weight:800;color:#fff}
+.totm-hd .b{font-size:34px;font-weight:900;line-height:1.25;background:linear-gradient(180deg,#F2FAFF,#8FD2FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.totm-hd .d{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}.totm-hd .d i{width:44px;height:1.5px;background:rgba(169,222,255,.7)}.totm-hd .d b{width:7px;height:7px;background:#6CC4F5;transform:rotate(45deg)}
+.totm-grid{display:grid;grid-template-columns:repeat(3,1fr);column-gap:var(--sp-3);row-gap:var(--sp-3);padding:2px 2px 6px}
+.totm-card{position:relative;aspect-ratio:224/268;border-radius:16px;overflow:hidden;cursor:pointer;border:2px solid #A9DEFF;background:linear-gradient(160deg,#2A5C94,#0A2444);box-shadow:0 12px 24px -12px rgba(0,10,30,.7);-webkit-user-select:none;user-select:none}
+.totm-card img,.totm-card .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.totm-card .ph{display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#A9DEFF}
+.totm-card:after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,rgba(4,16,38,0),rgba(4,16,38,.92));pointer-events:none}
+.totm-card .nm{position:absolute;left:4px;right:4px;bottom:9px;z-index:1;text-align:center;color:#fff;font-weight:900;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.totm-card .rt{position:absolute;top:5px;right:5px;z-index:1;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:900;color:#06223F;background:linear-gradient(145deg,#E3F4FF,#6CC4F5);border:1.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+@media(min-width:420px){.totm-card .nm{font-size:15px}.totm-card .rt{width:34px;height:34px;font-size:14px}}
+@media (prefers-reduced-motion: no-preference){.totm-card{transition:transform .22s var(--ease)}.totm-card:active{transform:scale(.96)}}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261227061422';
+var BUILD='20261227064000';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1708,13 +1722,14 @@ function totmSet(){ if(_totm.s!==S||Date.now()-_totm.t>30000){ _totm.s=S; _totm.
 function isTotm(id){return !!totmSet()[id];}
 var TOTM_XY={GK:[50,85],CB:[50,67],LB:[17,67],RB:[83,67],CM:[50,48],LW:[17,28],RW:[83,28],ST:[50,9]};
 function totmPitchH(T){
-  return '<div class="pitch totm-pitch" style="--teamA:#2A8CC9;--teamAfg:#fff"><div class="ln frame"></div><div class="ln mid"></div><div class="ln circ"></div><div class="ln boxT"></div><div class="ln boxB"></div>'+
-    T.map(function(x){var p=P(x.id), xy=TOTM_XY[x.pos]||[50,50], face=photoSrc(p)?'<img src="'+photoSrc(p)+'" alt="">':esc(p.name.trim().charAt(0));
-      return '<div class="tok A click totm-tok" data-id="'+x.id+'" data-pos="'+x.pos+'" style="top:'+xy[1]+'%;left:'+xy[0]+'%" onclick="openPlayer(\''+x.id+'\')"><div class="sh">'+face+'<span class="ov num">'+x.avg.toFixed(1)+'</span></div><div class="nm">'+esc(shortName(x.id))+'</div><div class="ps">'+POS[x.pos].ar+'</div></div>';}).join('')+'</div>';
+  var ROW={ST:1,LW:2,RW:2,CM:3,LB:4,CB:4,RB:4,GK:5};
+  return '<div class="totm-grid">'+T.map(function(x){var p=P(x.id), xy=TOTM_XY[x.pos]||[50,50], col=xy[0]<34?3:xy[0]>66?1:2, src=photoSrc(p), face=src?'<img src="'+src+'" alt="">':'<div class="ph">'+esc(p.name.trim().charAt(0))+'</div>';
+    return '<div class="totm-card totm-tok" data-id="'+x.id+'" data-pos="'+x.pos+'" style="grid-row:'+(ROW[x.pos]||3)+';grid-column:'+col+'" onclick="openPlayer(\''+x.id+'\')">'+face+'<span class="rt num" dir="ltr">'+x.avg.toFixed(1)+'</span><div class="nm">'+esc(shortName(x.id))+'</div></div>';}).join('')+'</div>';
 }
+function totmHeadH(ym){ return '<div class="totm-hd"><div class="a">فريق شهر</div><div class="b">'+ymName(ym)+'</div><div class="d"><i></i><b></b><i></i></div></div>'; }
 function totmHomeH(){
   var ym=totmYm(); if(!ym)return ''; var T=totmTeam(ym); if(T.length<TOTM_MIN)return '';
-  return '<div class="card totm-win" id="totmHome"><div class="totm-k">'+ic('star','s f')+' فريق شهر '+ymName(ym)+'</div><div class="totm-s">الأعلى تقييماً في كل مركز، ممن حضروا 50٪ من تمارين الشهر فأكثر · الرقم متوسط تقييمه في الشهر</div>'+totmPitchH(T)+totmShareBtn(ym)+'</div>';
+  return '<div class="card totm-win" id="totmHome">'+totmHeadH(ym)+totmPitchH(T)+totmShareBtn(ym)+'</div>';
 }
 /* ---------- أرشيف فريق الشهر + صورة المشاركة ---------- */
 function totmArchMonths(){ var out=[], cur=ymOf(new Date()), now=Date.now();
@@ -1727,7 +1742,7 @@ function openTotmArchive(){
   var h=mh('فريق الشهر'), L=totmArchMonths();
   if(!L.length) h+='<div class="foot" style="text-align:center;padding:28px 12px">ما فيه فريق شهر بعد. يطلع بعد آخر تمرين في كل شهر.</div>';
   L.forEach(function(ym){ var T=totmTeam(ym);
-    h+='<div class="gh"><h2>'+ymName(ym)+' '+ym.slice(0,4)+'</h2></div><div class="card totm-win" data-ym="'+ym+'"><div class="totm-s">الأعلى تقييماً في كل مركز · الرقم متوسط تقييمه في الشهر</div>'+totmPitchH(T)+totmShareBtn(ym)+'</div>'; });
+    h+='<div class="card totm-win" style="margin-top:14px" data-ym="'+ym+'">'+totmHeadH(ym)+totmPitchH(T)+totmShareBtn(ym)+'</div>'; });
   openModal(h);
 }
 function totmShare(ym){
@@ -1742,7 +1757,7 @@ function totmShare(ym){
   });
 }
 function drawTotm(ym,T,logo,ph){
-  var W=1080, H=1950, SC=imgSc(W,H), cv=document.createElement('canvas'); cv.width=W*SC; cv.height=H*SC; var c=cv.getContext('2d'); c.imageSmoothingQuality='high'; c.scale(SC,SC); c.direction='rtl'; c.textBaseline='middle';
+  var W=1080, H=1950, SC=IMG_SC, cv=document.createElement('canvas'); cv.width=W*SC; cv.height=H*SC; var c=cv.getContext('2d'); c.imageSmoothingQuality='high'; c.scale(SC,SC); c.direction='rtl'; c.textBaseline='middle';
   var HF='"Changa",'+IMG_FONT, F=function(w,z,ff){return w+' '+z+'px '+(ff||IMG_FONT);};
   var txt=function(t,x,y,font,color,align){c.font=font;c.fillStyle=color;c.textAlign=align||'center';c.fillText(t,x,y);};
   var GOLD='#6CC4F5', GOLD2='#A9DEFF', GOLD3='#E3F4FF', INK='#FFFFFF';
@@ -4062,7 +4077,7 @@ var PST_PASS=null;
 var PST_DARK=null;
 function setPosterTheme(t){ if(!PST_DARK){PST_DARK={};for(var k in PST)PST_DARK[k]=PST[k];} var T=t==='light'?{ink:'#13221A',up:'#0E9A62',dn:'#D93A3A',vig:'rgba(0,0,0,.05)',wa:function(a){return 'rgba(19,34,26,'+(a*.9)+')';},deep:'#EEF1EC',green:'#F7F8F5',glow:'#FFFFFF',gold:'#A8801C',goldDeep:'#8C6A12',mute:'rgba(19,34,26,.62)',faint:'rgba(19,34,26,.40)',line:'rgba(19,34,26,.14)',row:'rgba(19,34,26,.04)',rowEdge:'rgba(19,34,26,.10)'}:PST_DARK; for(var k in T)PST[k]=T[k]; }
 function drawPoster(kind,s,logo,ph){
-  PST_PASS={sc:1,h:0}; try{ drawPoster0(kind,s,logo,ph); var h2=PST_PASS.h; PST_PASS={sc:imgSc(1080,h2),h:h2}; return drawPoster0(kind,s,logo,ph); } finally { PST_PASS=null; }
+  PST_PASS={sc:1,h:0}; try{ drawPoster0(kind,s,logo,ph); var h2=PST_PASS.h; PST_PASS={sc:IMG_SC,h:h2}; return drawPoster0(kind,s,logo,ph); } finally { PST_PASS=null; }
 }
 function drawPoster0(kind,s,logo,ph){
   var W=1080, H=3600, P0=72, R=W-P0, PILLW=150; // عرض موحّد لدوائر الأرقام
