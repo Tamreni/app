@@ -862,7 +862,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261227200726';
+var BUILD='20261227202128';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -898,7 +898,7 @@ document.addEventListener('DOMContentLoaded',function(){applyTheme();});
 <header class="nav" id="nav">
   <div class="wrap">
     <img class="logo" src="icon-sports-192.png" alt="" onclick="sportMenu()" style="cursor:pointer">
-    <div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="sportIc"></span> <span id="grpName">تمريني</span></div>
+    <div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="grpName">تمريني</span></div>
     <div class="ntitle" id="navTitle">تمريني</div>
     <button class="theme-btn" id="themeBtn" onclick="openTheme()" aria-label="المظهر"><svg class="i s" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
     <button class="coach-btn" id="coachBtn" onclick="coachClick()" aria-label="صلاحيات مجلس الإدارة">صلاحيات مجلس الإدارة</button>
@@ -1082,7 +1082,6 @@ function mirrorMap(map){
     });
   });
 }
-document.addEventListener('DOMContentLoaded',function(){var e=document.getElementById('sportIc');if(e)e.textContent=SPORTS[SPORT].ic;});
 // أيقونة الرياضة جنب الاسم تبقى بألوانها (العنوان ملوّن بتدرّج أخضر كان يغطّيها ويخليها دائرة خضراء)
 (function(){var st=document.createElement('style');st.textContent='.sm-gh{margin-top:20px}.sm-gh h2{font-size:17px}.sp-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:23px}.sp-tag{flex:none;background:var(--fill);color:var(--label2);font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px}.sp-tag.on{background:none;color:var(--green);padding:4px 0}.sp-row.soon .sp-ic{opacity:.45}.sp-row.soon .t{color:var(--label2)}#sportIc{color:initial;-webkit-text-fill-color:initial;background:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}';document.head.appendChild(st);})();
 
