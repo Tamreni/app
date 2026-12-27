@@ -20,6 +20,8 @@ def secret(k):
         " || (!data.exists() && !root.child('tm_groups/"+G+"').exists() && newData.parent().parent().parent().child('tm_groups/"+G+"/name').exists()))"}  # مجموعة جديدة
 def oldhash(k): # البصمة القديمة المكشوفة: تنحذف فقط بعد ما تنتقل، وما تنكتب أبداً
     return {".write": A+" && !newData.exists() && data.val() === "+(SEC%k)+".val()", ".validate": False}
+# حذف المجموعة: لمجلس إدارتها فقط، والأقسام الثلاثة (الاسم وكلمات السر والبيانات) لازم تنحذف بنفس الدفعة
+def gone(*ps): return " && ".join([C,"!newData.exists()"]+["!newData.parent().parent().child('"+p+"/"+G+"').exists()" for p in ps])
 def member(k):
     return {".write": A+" && auth.uid === $uid && (!newData.exists() || (newData.val() === "+(SEC%(k+'h'))+".val() && "+(TRY%'k')+".val() === '"+k+"' && "+(TRY%'h')+".val() === newData.val()))"}
 ATTRS=['pac','sho','pas','dri','def','phy','gk','dv','hn','kc','rf','ps']
@@ -56,17 +58,17 @@ sport={
 tm={
  "tm_rules":{".read":A},   # علامة يعرف منها التطبيق أن قواعد الحماية منشورة
  "tm_groups":{".read":A,"$gid":{
-   ".write":A+" && !data.exists() && newData.child('name').isString() && newData.child('lk').val() === true && newData.parent().parent().child('tm_secrets/"+G+"/ch').exists() && newData.parent().parent().child('tm_secrets/"+G+"/jh').exists()",
+   ".write":"("+gone('tm_secrets','tm')+") || ("+A+" && !data.exists() && newData.child('name').isString() && newData.child('lk').val() === true && newData.parent().parent().child('tm_secrets/"+G+"/ch').exists() && newData.parent().parent().child('tm_secrets/"+G+"/jh').exists())",
    "name":{".write":C,".validate":"newData.isString() && newData.val().length > 0 && newData.val().length <= 30"},
    "created":{".validate":"newData.isNumber()"},
    "lk":{".write":A+" && newData.val() === true && "+(SEC%'jh')+".exists()"},
    "ch":oldhash('ch'),"jh":oldhash('jh'),"$other":{".validate":False}}},
- "tm_secrets":{"$gid":{".read":C,"ch":secret('ch'),"jh":secret('jh')}},
+ "tm_secrets":{"$gid":{".read":C,".write":gone('tm_groups','tm'),"ch":secret('ch'),"jh":secret('jh')}},
  "tm_try":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid",
    ".write":A+" && auth.uid === $uid && newData.child('t').val() === now && newData.child('h').isString() && newData.child('h').val().length <= 40 && (newData.child('k').val() === 'j' || newData.child('k').val() === 'c')"
      " && ((newData.child('n').val() === 1 && (!data.exists() || now - data.child('t').val() > 3600000)) || (data.exists() && newData.child('n').val() === data.child('n').val() + 1 && newData.child('n').val() <= 10))"}}},
  "tm_members":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid","j":member('j'),"c":member('c')}}},
- "tm":{"$gid":{"$sport":{**sport,".write":C+" && $sport.matches(/^(football|volleyball|padel)$/)"}}},
+ "tm":{"$gid":{".write":gone('tm_groups','tm_secrets'),"$sport":{**sport,".write":C+" && $sport.matches(/^(football|volleyball|padel)$/)"}}},
 }
 d=json.load(open(F,encoding='utf-8'))
 for k in list(d['rules']):

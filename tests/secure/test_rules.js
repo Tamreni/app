@@ -46,6 +46,16 @@ const L=require('./lib.js'),{req,ok,hash,admin,anon}=L, TS={'.sv':'timestamp'};
   const mk=(id,o,s)=>req('PATCH','',{['tm_groups/'+id]:o,...(s?{['tm_secrets/'+id+'/ch']:'a.1',['tm_secrets/'+id+'/jh']:'b.2'}:{})},x.idToken);
   ok((await mk('gn1',{name:'جديدة',created:5,lk:true},true)).ok,'مسموح: إنشاء مجموعة'); ok(!(await mk('gn1',{name:'سرقة',created:5,lk:true},true)).ok,'مرفوض: الكتابة فوق مجموعة موجودة'); ok(!(await mk('gn2',{name:'بلا',created:5,lk:true},false)).ok,'مرفوض: مجموعة بدون كلمات سر'); ok(!(await mk('gn3',{name:'x',lk:true,evil:1},true)).ok,'مرفوض: حقول غريبة');
   await admin('tm_groups/go',{name:'مفتوحة',ch:'q.1'}); await admin('tm/go/football/players/p1',{name:'س'}); await can('GET','tm/go/football/players',undefined,x.idToken,'مجموعة قديمة بدون كلمة دخول تبقى تفتح'); await no('GET','tm/go/football/phones',undefined,x.idToken,'أرقام المجموعة المفتوحة'); await no('DELETE','tm/go/football/players/p1',undefined,x.idToken,'حذف في المجموعة المفتوحة');
+  // حذف المجموعة: لمجلس إدارتها فقط، وبدفعة وحدة
+  { const D=(...k)=>Object.fromEntries(k.map(p=>[p+'/'+g,null])), all=D('tm_groups','tm_secrets','tm');
+    let c2=await anon(), p2=await anon(); await admin('tm_groups/g2x',{name:'ثانية',lk:true}); await admin('tm_secrets/g2x',{ch:hash('g2x','1111'),jh:'z.1'});
+    ok((await attempt(c2,'c',hash('g2x','1111'),1,'g2x')).ok&&(await member(c2,'c',hash('g2x','1111'),'g2x')).ok,'إدارة مجموعة ثانية جاهزة'); await member(p2,'j',''); ok(await claim(p2,'j',H('join|new99'),1),'لاعب جاهز');
+    await no('PATCH','',all,x.idToken,'غريب يحذف المجموعة'); await no('PATCH','',all,p2.idToken,'لاعب يحذف المجموعة'); await no('PATCH','',all,c2.idToken,'إدارة مجموعة ثانية تحذف المجموعة'); await no('PATCH','',all,null,'حذف بدون تسجيل');
+    const K2=c.idToken; for(const ks of [['tm_groups'],['tm_secrets'],['tm'],['tm_groups','tm'],['tm_secrets','tm'],['tm_groups','tm_secrets']]) await no('PATCH','',D(...ks),K2,'الإدارة تحذف '+ks.join('+')+' فقط');
+    await no('PATCH','',{...all,['tm_groups/'+g]:{name:'بديل',lk:true}},K2,'استبدال المجموعة بدل حذفها'); await no('PATCH','',{...all,'tm_groups/g2x':null},K2,'حذف مجموعة أخرى مع مجموعته');
+    ok(!!(await admin('tm/'+g+'/football/players')),'البيانات باقية بعد كل المحاولات المرفوضة');
+    await can('PATCH','',all,K2,'الإدارة تحذف مجموعتها كاملة'); ok(!(await admin('tm_groups/'+g))&&!(await admin('tm_secrets/'+g))&&!(await admin('tm/'+g)),'انحذفت الأقسام الثلاثة'); ok(!!(await admin('tm_groups/g2x')),'المجموعة الثانية باقية');
+    await no('GET',F+'players',undefined,K2,'قراءة مجموعة محذوفة'); }
   // باقي التطبيقات ما تغيّرت
   const o=JSON.parse(require('fs').readFileSync(L.OLD)).rules, w=JSON.parse(require('fs').readFileSync(L.NEW)).rules; ok(Object.keys(o).filter(k=>!/^tm/.test(k)).every(k=>JSON.stringify(o[k])===JSON.stringify(w[k])),'قواعد التطبيقات الأخرى كما هي حرفياً');
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});

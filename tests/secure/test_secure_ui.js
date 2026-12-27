@@ -50,6 +50,16 @@ const FB=process.env.FBDIR, BASE='http://127.0.0.1:8765/sports.html';
   const mk=await dev(); await mk.goto(BASE); await mk.waitForSelector('#grpNew'); await mk.click('#grpNew'); await mk.fill('#gn','مجموعة ثانية'); await mk.fill('#gj','abcd'); await mk.fill('#gc','246810'); await mk.click('#gSave'); await home(mk); await w(mk); s=await st(mk); const gid=await mk.evaluate(()=>GID); ok(s.coach&&s.sec,'إنشاء مجموعة جديدة والدخول كإدارة'); t=await admin('tm_groups/'+gid); ok(t.lk&&!t.ch&&!t.jh,'بدون بصمات مكشوفة');
   await mk.evaluate(()=>{closeModal();put('players/z1',{name:'أ',age:20,pos:'CM',attrs:{}});}); await w(mk); ok((await st(mk)).n===1,'وإضافة لاعب فيها');
   await mk.evaluate(()=>{localStorage.setItem('saff_sp_sport','padel');}); await mk.reload(); await home(mk); ok((await st(mk)).coach,'والتبديل بين الرياضات');
+  // 7) حذف مجموعة: من القائمة، ومن صفحة المجموعة
+  const dl=await dev(); await dl.goto(BASE); await dl.waitForSelector('.grprow'); ok((await dl.$$('.grprow')).length===2&&await dl.isVisible('#grpQ'),'القائمة فيها بحث ومجموعتان');
+  await dl.fill('#grpQ','ثانيه'); ok((await dl.$$('.grprow')).length===1,'البحث يصفّي المجموعات'); await dl.fill('#grpQ','');
+  await dl.click('#grpDelMode'); await dl.click('.grprow[data-id='+g+']'); await dl.fill('#gdc','1111'); await dl.click('#gdGo'); await dl.waitForSelector('#gErr:visible'); ok((await dl.textContent('#gErr')).includes('غير صحيحة')&&!!(await admin('tm_groups/'+g)),'كلمة إدارة غلط ما تحذف');
+  await L.rules(path.join(__dirname,'before_delete.rules.json')); await dl.fill('#gdc','135790'); await dl.click('#gdGo'); await dl.waitForFunction(()=>/قواعد الحماية الجديدة/.test(document.getElementById('gErr').textContent)); ok(!!(await admin('tm/'+g)),'قبل نشر القواعد الجديدة: رسالة واضحة ولا ينحذف شيء'); await L.rules(L.NEW);
+  await dl.click('#gdGo'); await dl.waitForFunction(()=>document.querySelectorAll('.grprow').length===1&&!document.getElementById('gdGo')); ok(!(await admin('tm_groups/'+g))&&!(await admin('tm_secrets/'+g))&&!(await admin('tm/'+g)),'كلمة الإدارة الصحيحة تحذف المجموعة من القائمة'); ok((await dl.textContent('#grpOv')).includes('تم حذف المجموعة'),'وتظهر رسالة التأكيد');
+  await nu.reload(); await nu.waitForSelector('#grpNew'); ok(true,'لاعب المجموعة المحذوفة يرجع للقائمة');
+  await mk.evaluate(()=>{closeModal();sportMenu();}); await mk.click('#grpDel'); await mk.click('#gdBack'); ok(!(await mk.$('#grpOv')),'«إلغاء» يرجع للمجموعة'); await mk.evaluate(()=>grpDelForm(GID)); await mk.fill('#gdc','246810'); await mk.click('#gdGo'); await mk.waitForSelector('#grpNew'); await w(mk,800);
+  ok(!(await admin('tm/'+gid))&&!(await admin('tm_groups/'+gid))&&await mk.evaluate(i=>!Object.keys(localStorage).some(k=>k.includes(i))&&!localStorage.getItem('saff_sp_group'),gid),'الحذف من صفحة المجموعة، والجوال نسيها');
+  ok((await mk.textContent('#grpList')).includes('ما فيه مجموعات بعد')&&!(await mk.isVisible('#grpDelMode')),'بعد حذف الكل القائمة فاضية بدون زر حذف');
   for(const [n,p] of [['الإدارة',mk],['اللاعب',nu]]) ok(!(await err(p)),'بدون رسالة خطأ عند '+n);
   ok(!errs.length,'بدون أخطاء في الصفحة '+errs.slice(0,3).join(' | ')); await br.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});
