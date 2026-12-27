@@ -850,10 +850,15 @@ html{text-rendering:optimizeLegibility;}
 .totm-card .rt{position:absolute;top:5px;right:5px;z-index:1;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:900;color:#06223F;background:linear-gradient(145deg,#E3F4FF,#6CC4F5);border:1.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.4)}
 @media(min-width:420px){.totm-card .nm{font-size:15px}.totm-card .rt{width:34px;height:34px;font-size:14px}}
 @media (prefers-reduced-motion: no-preference){.totm-card{transition:transform .22s var(--ease)}.totm-card:active{transform:scale(.96)}}
+.pvt{display:flex;align-items:center;gap:var(--sp-3);margin-top:8px}
+.pvbar{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.pvbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--tint),#34C783);min-width:0}
+.pvt b{font-size:15px;font-weight:800;color:var(--tint);white-space:nowrap}
+.pvt.z b{color:var(--label3);font-weight:700}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261227070338';
+var BUILD='20261227162002';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1802,9 +1807,9 @@ function potmHomeH(){
   var st=monthStats(ym), me=myId(), mine=(potmRec(ym).v||{})[me];
   if(now>=potmOpenTs(ym)&&now<potmCloseTs(ym)&&!potmReady(ym)) return ''; // ننتظر إنهاء آخر تمرين في الشهر
   if(now>=potmOpenTs(ym)&&now<potmCloseTs(ym)){
-    var n=potmTally(ym), h='<div class="card potm-card" id="potmVote" style="margin-top:10px"><div class="cell ind">'+tile('#D4A93C','trophy')+'<div class="body"><div class="t">صوّت للاعب شهر '+ymName(ym)+'</div><div class="s">'+(me?'اختر واحد من أعلى '+c.length+' تقييم (لعبوا ثلثين تمارين الشهر على الأقل)':'سجّل اسمك في التطبيق عشان تصوّت')+' · ينتهي التصويت '+potmEndDay(ym)+'</div></div></div>';
+    var n=potmTally(ym), vmax=Math.max.apply(null,[1].concat(Object.keys(n).map(function(k){return n[k];}))), h='<div class="card potm-card" id="potmVote" style="margin-top:10px"><div class="cell ind">'+tile('#D4A93C','trophy')+'<div class="body"><div class="t">صوّت للاعب شهر '+ymName(ym)+'</div><div class="s">'+(me?'اختر واحد من أعلى '+c.length+' تقييم (لعبوا ثلثين تمارين الشهر على الأقل)':'سجّل اسمك في التطبيق عشان تصوّت')+' · ينتهي التصويت '+potmEndDay(ym)+'</div></div></div>';
     c.forEach(function(id){var x=st[id]||{goals:0,assists:0,mvp:0,apps:0}, on=mine===id, self=me===id;
-      h+='<div class="cell ind">'+avatar(id,true)+'<div class="body tap" onclick="openPlayer(\''+id+'\')"><div class="t">'+esc(pname(id))+'</div><div class="s">'+potmLine(x)+(isCoach?' · <b>'+cnt(n[id],'صوت')+'</b>':'')+'</div></div>'+
+      h+='<div class="cell ind">'+avatar(id,true)+'<div class="body tap" onclick="openPlayer(\''+id+'\')"><div class="t">'+esc(pname(id))+'</div><div class="s">'+potmLine(x)+'</div>'+(isCoach?'<div class="pvt'+(n[id]?'':' z')+'"><div class="pvbar"><i style="width:'+Math.round((n[id]||0)/vmax*100)+'%"></i></div><b class="num">'+cnt(n[id],'صوت')+'</b></div>':'')+'</div>'+
         (me?('<button class="btn sm'+(on?'':' tinted')+'" id="potm-'+id+'" onclick="potmVote(\''+ym+'\',\''+id+'\')">'+(on?ic('check','xs')+'صوتك':'صوّت')+'</button>'):'')+'</div>';});
     return h+'</div>';
   }
