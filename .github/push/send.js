@@ -3,7 +3,7 @@
 // المفتاح السري VAPID_PRIVATE_KEY محفوظ في إعدادات GitHub (Secrets) — لا تحطه هنا أبداً.
 const DB = 'https://wc-2026-predictions---saff-default-rtdb.firebaseio.com';
 const API_KEY = 'AIzaSyBlRu52dh7N58H9j1HebKwI1OSttWyX5ZA'; // مفتاح Firebase العام (نفس اللي في التطبيق)
-const SITE = 'https://tamreni.github.io/SAFF/';
+const SITE = 'https://tamreni.github.io/app/';
 const VAPID_PUB = 'BNVKWLcEbGEPg8UbotgKEw2Y1SlLraw_78p4pziF_YIApU_GHQqdcKnS4KFT5BGs6pTEsuXhaXDzVaj2CR13GVQ';
 const APPS = [
   { root: 'training', name: 'تمرين ساف', page: 'training.html', icon: 'icon-saff-192.png' },
