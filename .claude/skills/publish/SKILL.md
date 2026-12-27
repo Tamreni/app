@@ -19,5 +19,5 @@ description: ينشر تطبيقي «تمرين ساف» و«تمرين نخبة
    git add training.html elite.html && git commit -q -m "تحديث: <وصف>" && git push -q origin HEAD:claude/weekly-volleyball-app-jsjjbd
    ```
    لا تلمس ملفات التطبيقات الثانية في هذا الفرع.
-4. تأكد من النشر: `mcp__github__actions_list` (method list_workflow_runs, owner saff2026, repo SAFF, perPage 1) لين يصير `completed` + `success` لنفس الـ head_sha. الحالة أحياناً تتأخر بالتحديث؛ انتظر بـ `timeout 90 true` بين كل فحص.
+4. تأكد من النشر: `mcp__github__actions_list` (method list_workflow_runs, owner Tamreni, repo SAFF, perPage 1) لين يصير `completed` + `success` لنفس الـ head_sha. الحالة أحياناً تتأخر بالتحديث؛ انتظر بـ `timeout 90 true` بين كل فحص.
 5. قل للمستخدم: انتشر، ويسكّر التطبيق ويفتحه من جديد.
