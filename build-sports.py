@@ -20,7 +20,7 @@ CHANGES=[
  ("'saff_training_v1'","'saff_sports_v1'",1),
  ('saff_tr_','saff_sp_',10),
  ('<picture><source srcset="saff-white.png" media="(prefers-color-scheme: dark)"><img class="logo" src="saff.png" alt="الاتحاد السعودي لكرة القدم"></picture>',
-  '<img class="logo" src="icon-sports-192.png" alt="" onclick="sportMenu()" style="cursor:pointer">',1),
+  '<img class="logo" src="icon-sports-192.png" alt="" onclick="sportMenu()" style="cursor:pointer;border-radius:8px">',1),
  ('icon-saff-192.png','icon-sports-192.png',2),
  ("loadImg('saff-white.png')","loadImg('icon-sports-192.png')",2),
  # كلمة سر اللاعب مشتركة بين الرياضات
