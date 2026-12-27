@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
@@ -107,12 +107,19 @@ CHANGES=[
  # ===== قائمة المتأخرين: اختيارية لكل مجموعة من الإعدادات (في نخبة السبت شغّالة دايماً بقائمتها الخاصة) =====
  ("var B=LATE_BASE||{from:1,ids:[]}","var B=lateBase()||{from:1,ids:[]}",1),
  ("if(!isCoach||!LATE_BASE)return '';","if(!isCoach||!lateBase())return '';",1),
- ("  h+=gh('النسخ الاحتياطي')+","  h+=lateSettingH();\n  h+=gh('النسخ الاحتياطي')+",1),
  # ===== التذكيرات: مخفية لين تصير مهمة الإرسال (.github/push/send.js) ترسل للمجموعات، لأنها ترسل حاليًا لساف والنخبة بس =====
  ("  if(SBX)return 'no';","  if(SBX||!GROUP_PUSH)return 'no';",1),
  # ===== موقع الملعب: كل مجموعة تحدد ملعبها (بدون موقع ملعب ساف الافتراضي) =====
  ("var FIELD_DEFAULT={lat:24.820861,lng:46.461139,r:2000};","var FIELD_DEFAULT=null;",1),
  ("  if(!isDef) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"","  if(!isDef&&FIELD_DEFAULT) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"",1),
+ # ===== رسالة رفض الحفظ (قواعد الحماية) =====
+ ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
+ # ===== طلبات المستخدم (27 ديسمبر): بدون «الإعدادات والنسخ الاحتياطي»، والعمر والجوال اختياريان، وبدون رمز القرد =====
+ ('  if(isCoach) h+=\'<div class="card" style="margin-top:26px"><div class="cell tap ind" onclick="openSettings()">\'+tile(\'#8E8E93\',\'gear\')+\'<div class="body"><div class="t">الإعدادات والنسخ الاحتياطي</div></div>\'+chev()+\'</div></div>\';\n','',1),
+ ('🙈 ','',4),
+ ('رقم الجوال (للواتساب، يشوفه مجلس الإدارة بس)','رقم الجوال (اختياري، للواتساب ويشوفه مجلس الإدارة بس)',1),
+ ('\'<span class="lbl">العمر</span><input class="field num" id="f_age"','\'<span class="lbl">العمر (اختياري)</span><input class="field num" id="f_age"',1),
+ ("  if(!p.age)m.push('العمر');\n",'',1),
  ('تمرين ساف','تمريني',4),
 ]
 for old,new,n in CHANGES:
@@ -121,6 +128,6 @@ for old,new,n in CHANGES:
     s=s.replace(old,new)
 s=s.replace('/*SPORTLAYER*/',layer,1)
 s=s.replace('/*SPORTLATE*/',volley,1)
-for left in ['تمرين ساف','saff_tr_','saff_training_v1','var ROOT = "training";','saff.png','saff-white.png','icon-saff','الاتحاد السعودي','training.html','24.820861','potm-2026']:
+for left in ['تمرين ساف','saff_tr_','saff_training_v1','var ROOT = "training";','saff.png','saff-white.png','icon-saff','الاتحاد السعودي','training.html','24.820861','potm-2026','🙈']:
     if left in s: sys.exit('خطأ: بقي "%s"'%left)
 open(OUT,'w',encoding='utf-8').write(s); print('تم إنشاء',OUT)

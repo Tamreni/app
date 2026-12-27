@@ -52,7 +52,7 @@ function openSelfReg(id){
   if(!edit)h+='<div class="foot" style="margin:0 4px 6px">أضف بياناتك، وطاقاتك (الأرقام) يحدّدها مجلس الإدارة.</div>';
   h+='<div class="photo-edit"><div id="f_pv">'+pfPhotoBox()+'</div><div class="hstack"><label class="btn sm tinted" id="sr_pick" style="cursor:pointer">'+ic('cam','xs')+'اختيار صورة<input type="file" accept="image/*" id="f_file" style="display:none" onchange="pickPhoto(this)"></label><button type="button" class="btn sm gray" id="f_adjphoto" onclick="adjustPhoto()">ضبط</button><button type="button" class="btn sm gray" id="f_rmphoto" onclick="pf.p.photo=\'\';document.getElementById(\'f_pv\').innerHTML=pfPhotoBox()">إزالة</button></div></div>';
   h+='<span class="lbl">الاسم</span><input class="field" id="sr_name" maxlength="30" oninput="pf.p.name=this.value" value="'+esc(p.name)+'" placeholder="مثال: سالم الدوسري">';
-  h+='<span class="lbl">العمر</span><input class="field num" id="sr_age" type="number" inputmode="numeric" min="5" max="70" value="'+esc(p.age)+'">';
+  h+='<span class="lbl">العمر (اختياري)</span><input class="field num" id="sr_age" type="number" inputmode="numeric" min="5" max="70" value="'+esc(p.age||'')+'">';
   h+='<span class="lbl">يوم الميلاد (اختياري)</span><div style="display:flex;gap:8px"><select class="field" id="sr_bd" style="flex:1"><option value="">اليوم</option>'+Array.from({length:31},function(_,i){var v=('0'+(i+1)).slice(-2);return '<option value="'+v+'"'+(bdp[1]===v?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select><select class="field" id="sr_bm" style="flex:2"><option value="">الشهر</option>'+Array.from({length:12},function(_,i){var v=('0'+(i+1)).slice(-2);return '<option value="'+v+'"'+(bdp[0]===v?' selected':'')+'>'+ymName('2026-'+v)+'</option>';}).join('')+'</select></div>';
   h+='<span class="lbl">'+(SETS_SPORT?'اليد المفضلة':'القدم المفضلة')+'</span><div class="seg" id="sr_foot">'+['R','L','B'].map(function(k){return '<button type="button" data-k="'+k+'" class="'+(sr.foot===k?'on':'')+'" onclick="sr.foot=\''+k+'\';this.parentNode.querySelectorAll(\'button\').forEach(function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')">'+FOOT[k]+'</button>';}).join('')+'</div>';
   h+='<span class="lbl">مراكزك بالترتيب <span style="opacity:.7">(الأول هو الأساسي)</span> '+infoBtn()+'</span><div class="card prefs">'+
@@ -72,8 +72,8 @@ function _srOk(){ if(myId()){toast('أنت مسجّل: '+pname(myId())+'. عدّ
 function saveSelfReg(){
   var name=(document.getElementById('sr_name').value||'').trim().replace(/\s+/g,' ');
   if(name.length<2){toast('⚠️ اكتب اسمك');return;}
-  var age=parseInt(arNum(document.getElementById('sr_age').value),10);
-  if(!(age>=5&&age<=70)){toast('⚠️ اكتب عمر صحيح');return;}
+  var ageT=arNum(document.getElementById('sr_age').value).trim(), age=ageT===''?null:parseInt(ageT,10);
+  if(age!==null&&!(age>=5&&age<=70)){toast('⚠️ اكتب عمر صحيح');return;}
   var o=[]; ['sr_pos','sr_pos2','sr_pos3','sr_pos4'].forEach(function(k){var v=document.getElementById(k).value; if(v&&o.indexOf(v)<0)o.push(v);});
   if(!o.length){toast('⚠️ اختر مركزك الأول');return;}
   var dup=playersArr().filter(function(x){return x.id!==sr.id&&x.name===name;});
@@ -90,7 +90,8 @@ function saveSelfReg(){
   if(!/^\d{4}$/.test(pin)){toast('⚠️ كلمة السر 4 أرقام');return;}
   if(pin!==pin2){toast('⚠️ كلمتا السر غير متطابقتين');return;}
   var id=uid('p'), attrs={}; ATTR_KEYS.forEach(function(k){attrs[k]=k==='gk'?25:60;});
-  var rec={name:name,age:age,foot:sr.foot,sm:3,wf:3,pos:o[0],pos2:o[1]||'',pos3:o[2]||'',pos4:o[3]||'',never:{},attrs:attrs,created:Date.now(),selfReg:true};
+  var rec={name:name,foot:sr.foot,sm:3,wf:3,pos:o[0],pos2:o[1]||'',pos3:o[2]||'',pos4:o[3]||'',never:{},attrs:attrs,created:Date.now(),selfReg:true};
+  if(age!==null)rec.age=age;
   if(bday)rec.bday=bday;
   var h=pinHash(id,pin);
   var nu=photoSrc(pf.p); if(nu)rec.pv=Date.now();
@@ -105,3 +106,10 @@ function saveSelfReg(){
   st.textContent='.info-i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--tint);background:none;color:var(--tint);font:italic 800 14px/1 Georgia,serif;margin-inline-start:6px;cursor:pointer;vertical-align:middle;padding:0}';
   document.head.appendChild(st);
 })();
+
+/* ---------- نافذة مجلس الإدارة: بدل «الإعدادات والنسخ الاحتياطي» (انشالت بطلب المستخدم) ---------- */
+openSettingsInner=function(first){
+  var h=mh('مجلس الإدارة')+lateSettingH()+
+    '<div class="card" style="margin-top:26px"><div class="cell tap" id="logoutBtn" onclick="coachLogout()"><div class="body" style="text-align:center"><div class="t" style="color:var(--red)">الخروج من صلاحيات مجلس الإدارة</div></div></div></div>';
+  if(first)openModal(h); else setModal(h);
+};

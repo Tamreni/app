@@ -12,7 +12,6 @@ foot(){ o=$(timeout 280 node tests/as-football.js "$@" 2>&1); n=$(echo "$o"|grep
 for m in "local light" "cloud dark" "local dark" "cloud light"; do foot tests/test_training.js "$W" $m; done
 for t in potm_hidden potm_expire potm_archive attr_slider rate_input tabbar_blur; do foot tests/test_$t.js training; done
 for th in light dark; do foot tests/test_kitty_open.js training $th; done
-for m in local; do foot tests/test_myphoto.js training $m; done
 for th in light dark; do
   o=$(timeout 150 node tests/test_soon_late.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "soon+late $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done

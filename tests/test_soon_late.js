@@ -36,6 +36,17 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   await page.click('#lateCard'); await page.waitForSelector('#lateBanned'); ok((await page.textContent('#lateBanned')).includes('سالم'),'القائمة تفتح وفيها الموقوف');
   await page.evaluate(()=>{closeModal();isCoach=false;render();}); ok(!(await page.$('#lateCard')),'اللاعب ما يشوف قائمة المتأخرين'); await page.evaluate(()=>{isCoach=true;render();});
   await page.evaluate(()=>lateToggle()); await page.waitForTimeout(200); ok(!(await page.$('#lateCard')),'إيقافها يخفي البطاقة');
+  // نافذة مجلس الإدارة بدون الإعدادات والنسخ، والعمر والجوال اختياريان، وبدون القرد
+  await page.evaluate(()=>go('home')); await page.waitForTimeout(150);
+  ok(!(await page.textContent('#pg-home')).includes('النسخ الاحتياطي'),'الرئيسية بدون «الإعدادات والنسخ الاحتياطي»');
+  await page.click('#coachBtn'); await page.waitForSelector('#logoutBtn'); const bd=await page.textContent('#ov.show'); ok(!/النسخ|الإعدادات|التصميم/.test(bd)&&bd.includes('قائمة المتأخرين'),'زر مجلس الإدارة: الخروج وقائمة المتأخرين فقط');
+  await page.evaluate(()=>{closeModal();openPlayerForm();}); await page.waitForSelector('#f_name'); const pf=await page.textContent('#ov.show'); ok(pf.includes('العمر (اختياري)')&&pf.includes('رقم الجوال (اختياري'),'نموذج اللاعب: العمر والجوال اختياريان');
+  await page.fill('#f_name','بدون عمر'); await page.click('#f_save'); await page.waitForTimeout(250);
+  ok(await page.evaluate(()=>{const p=playersArr().find(x=>x.name==='بدون عمر');return !!p&&!p.age&&!missingOf(p).includes('العمر');}),'الإدارة تضيف لاعب بدون عمر ولا جوال، وما ينحسب ناقص');
+  await page.evaluate(()=>{isCoach=false;openSelfReg();}); await page.waitForSelector('#sr_name'); await page.fill('#sr_name','لاعب جديد'); await page.fill('#sr_pin','1234'); await page.fill('#sr_pin2','1234'); await page.click('#sr_save'); await page.waitForTimeout(500);
+  ok(await page.evaluate(()=>{const p=playersArr().find(x=>x.name==='لاعب جديد');return !!p&&p.age===undefined;}),'اللاعب يسجّل نفسه بدون عمر');
+  await page.evaluate(()=>{isCoach=true;closeModal();render();setHidden('p1',true);}); await page.click('#cfYes'); await page.waitForTimeout(250); await page.evaluate(()=>openPlayer('p1')); await page.waitForSelector('#profHide');
+  ok(!(await page.evaluate(()=>document.body.textContent)).includes('🙈')&&(await page.textContent('#profHide')).includes('إظهار'),'الإخفاء يعمل وبدون رمز القرد'); await page.evaluate(()=>{setHidden('p1',false);closeModal();}); await page.waitForTimeout(200);
   // موقع الملعب
   ok(await page.evaluate(()=>fieldLoc()===null),'ما فيه موقع ملعب جاهز من تطبيق ثاني');
   await page.evaluate(()=>openFieldLoc()); await page.waitForSelector('#fieldHere'); ok((await page.textContent('#fieldNow')).includes('لم يُحدَّد')&&!(await page.$('#fieldDefault')),'المجموعة تحدد ملعبها بنفسها');

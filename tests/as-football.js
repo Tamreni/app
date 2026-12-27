@@ -6,6 +6,7 @@ function grpHash(gid,code){let x='tm-coach|'+gid+'|'+code+'|saff',h1=0x811c9dc5,
 const gid=cloud?GID:'local', q=cloud?'?g='+GID:'?local', seed={tm_groups:{[GID]:{name:'تمريني',created:1,ch:grpHash(GID,'062001')}}};
 let s=fs.readFileSync(file,'utf8');
 s=s.replace(/saff_tr_(coach|meh|me_skip|me)(?![a-z_])/g,(m,k)=>'saff_sp_'+k+'_'+gid).replace(/saff_tr_/g,'saff_sp_').replace(/تمرين ساف/g,'تمريني');
+s=s.replace(/\bp\+'(me|meh|coach)'/g,(m,k)=>"p+'"+k+'_'+gid+"'");
 s=s.replace(/(\$\{APP\}|training)\.html(\$\{MODE==='local'\?'\?local':''\}|\?local)?/g,'sports.html'+q);
 if(cloud){ if(!s.includes('await page.route('))throw new Error('ما فيه page.route'); s=s.replace('await page.route(','await page.addInitScript(x=>{window.__SEED=window.__SEED||x;},'+JSON.stringify(seed)+');\n  await page.route('); }
 process.argv=[process.argv[0],file].concat(args);
