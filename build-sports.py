@@ -112,6 +112,13 @@ CHANGES=[
  # ===== موقع الملعب: كل مجموعة تحدد ملعبها (بدون موقع ملعب ساف الافتراضي) =====
  ("var FIELD_DEFAULT={lat:24.820861,lng:46.461139,r:2000};","var FIELD_DEFAULT=null;",1),
  ("  if(!isDef) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"","  if(!isDef&&FIELD_DEFAULT) h+='<div class=\"m-foot\" style=\"margin-top:10px\"><button class=\"btn tinted block\" id=\"fieldDefault\"",1),
+ # ===== «ادعُ لاعبيك» في رئيسية مجلس الإدارة =====
+ ("  h+=bdayHomeH(); h+=kittyMeH();","  h+=inviteHomeH(); h+=bdayHomeH(); h+=kittyMeH();",1),
+ (".sim-hero .sh-ic{",'''.gs-card{padding:16px;margin-bottom:14px}.gs-t{font-size:17px;font-weight:800}.gs-s{font-size:14px;color:var(--label2);line-height:1.6;margin:4px 0 12px}
+.gs-url{background:var(--fill);border-radius:11px;padding:11px 12px;font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.gs-img{display:block;width:100%;height:220px;object-fit:cover;object-position:top;border-radius:12px}.gs-vid{display:block;width:100%;height:300px;border-radius:12px;background:#06231B}
+.gs-b{display:flex;gap:10px;margin-top:12px}.gs-b .btn{flex:1}.gs-b .btn.gray{flex:0 0 92px}
+.sim-hero .sh-ic{''',1),
  # ===== رسالة رفض الحفظ (قواعد الحماية) =====
  ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
  # ===== طلبات المستخدم (27 ديسمبر): بدون «الإعدادات والنسخ الاحتياطي»، والعمر والجوال اختياريان، وبدون رمز القرد =====

@@ -16,7 +16,7 @@ const fs=require('fs');
   await page.addInitScript(()=>{window.__PERSIST=true;try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_news','["totm2","sim1"]');}catch(e){}});
   const base='http://127.0.0.1:8765/sports.html';
   await page.goto(base); await page.waitForSelector('#grpNew');
-  await page.click('#grpNew'); await page.fill('#gn','مجموعة الصور'); await page.fill('#gj','play77'); await page.fill('#gc','4321'); await page.click('#gSave');
+  await page.click('#grpNew'); await page.fill('#gn','مجموعة الصور'); await page.fill('#gj','play77'); await page.fill('#gc','4321'); await page.click('#gSave'); await page.click('#gsEnter');
   await page.waitForSelector('#pg-home.active',{timeout:8000}); await page.waitForTimeout(300);
   const gid=await page.evaluate(()=>GID);
   // نخرج من الإدارة: لاعب عادي

@@ -17,7 +17,7 @@ const fs=require('fs'), SP=process.argv[2], THEME=process.argv[3]||'light';
   const base='http://127.0.0.1:8765/sports.html';
   const tree=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('__fb')||'{}'));
   const createGroup=async(name,code)=>{
-    await page.click('#grpNew'); await page.fill('#gn',name); await page.fill('#gj',name==='شباب الحي'?'play1':'play2'); await page.fill('#gc',code); await page.click('#gSave');
+    await page.click('#grpNew'); await page.fill('#gn',name); await page.fill('#gj',name==='شباب الحي'?'play1':'play2'); await page.fill('#gc',code); await page.click('#gSave'); await page.click('#gsEnter');
     await page.waitForSelector('#pg-home.active',{timeout:8000}); await page.waitForTimeout(300);
   };
   // 1) بدون مجموعة: قائمة المجموعات فاضية
@@ -32,7 +32,15 @@ const fs=require('fs'), SP=process.argv[2], THEME=process.argv[3]||'light';
   await page.fill('#gj','2468'); await page.click('#gSave'); ok((await page.textContent('#gErr')).includes('مختلفتين'),'كلمة الدخول لازم تختلف عن كلمة الإدارة');
   await page.fill('#gj','play1');
   // 2) إنشاء مجموعة
-  await page.fill('#gc','2468'); await page.click('#gSave');
+  await page.fill('#gc','2468'); await page.click('#gSave'); await page.waitForSelector('#gsEnter');
+  { const u=await page.textContent('#gsUrl'), gid=await page.evaluate(()=>localStorage.getItem('saff_sp_group')); ok(u===base+'?g='+gid,'بعد الإنشاء يظهر رابط المجموعة: '+u);
+    ok((await page.textContent('#gsCode'))==='play1','ومعه كلمة الدخول'); ok(!(await page.textContent('#grpOv')).includes('2468'),'وكلمة الإدارة لا تظهر أبداً');
+    await page.waitForFunction(()=>SHARE_READY.img&&SHARE_READY.vid); ok(await page.evaluate(()=>SHARE_READY.img.size>50000&&SHARE_READY.vid.type==='video/mp4'&&document.querySelector('.gs-img').naturalWidth>500),'صورة التثبيت والمقطع جاهزان');
+    const sh=await page.evaluate(async()=>{ const c=[]; Object.defineProperty(navigator,'share',{configurable:true,value:d=>{c.push(d.files?d.files[0].name:d.text);return Promise.resolve();}}); Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true}); gsLink();gsFile('img');gsFile('vid'); return c; });
+    ok(sh.length===3&&sh[0].includes(u)&&sh[0].includes('play1')&&!sh[0].includes('2468')&&/jpg$/.test(sh[1])&&/mp4$/.test(sh[2]),'أزرار المشاركة ترسل الرابط والصورة والمقطع');
+    const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});gsFile('img');})]); ok(/jpg$/.test(dl.suggestedFilename()),'بدون قائمة مشاركة: تنحفظ الصورة');
+    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'صفحة الدعوة بعرض الشاشة'); if(SP)await page.screenshot({path:`${SP}/invite-${THEME}.png`}); await page.evaluate(()=>{document.getElementById('grpOv').scrollTop=9999;}); await page.waitForTimeout(200); if(SP)await page.screenshot({path:`${SP}/invite2-${THEME}.png`}); }
+  await page.click('#gsEnter');
   await page.waitForSelector('#pg-home.active',{timeout:8000}); await page.waitForTimeout(300);
   const g1=await page.evaluate(()=>({gid:GID,root:ROOT,name:GROUP.name,coach:isCoach,title:document.title,hdr:document.getElementById('grpName').textContent}));
   ok(/^g[a-z0-9]+$/.test(g1.gid)&&g1.root==='tm/'+g1.gid+'/football','الجذر خاص بالمجموعة: '+g1.root);
@@ -40,6 +48,7 @@ const fs=require('fs'), SP=process.argv[2], THEME=process.argv[3]||'light';
   ok(g1.coach===true,'منشئ المجموعة صار مجلس إدارتها');
   let t=await tree(); ok(t.tm_groups&&t.tm_groups[g1.gid]&&t.tm_groups[g1.gid].name==='شباب الحي','المجموعة انحفظت في قائمة المجموعات');
   ok(!JSON.stringify(t.tm_groups).includes('2468')&&!JSON.stringify(t.tm_groups).includes('play1'),'كلمتا السر ما تنحفظان كنص صريح');
+  ok(await page.isVisible('#inviteHome'),'بطاقة «ادعُ لاعبيك» في رئيسية الإدارة'); await page.screenshot({path:`${SP||'/tmp'}/invite-home-${THEME}.png`}); await page.click('#inviteHome'); ok((await page.textContent('#gsTitle')).includes('ادعُ')&&!(await page.$('#gsCode')),'تفتح صفحة الدعوة بدون كلمة الدخول (غير محفوظة)'); await page.click('#gsEnter'); ok(!(await page.$('#grpOv')),'رجوع إلى المجموعة');
   // 3) لاعب في المجموعة الأولى
   await page.click('[data-t=players]'); await page.click('#addPlayer'); await page.fill('#f_name','سالم'); await page.fill('#f_age','25'); await page.click('#f_save'); await page.waitForTimeout(300);
   t=await tree(); ok(t.tm&&t.tm[g1.gid]&&t.tm[g1.gid].football&&Object.keys(t.tm[g1.gid].football.players||{}).length===1,'اللاعب انحفظ داخل مجموعته فقط');

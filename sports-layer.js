@@ -38,7 +38,7 @@ function sportMenu(){
       (soon?'<span class="sp-tag">قريبًا</span>':on?'<span class="sp-tag on">✓ مفتوحة الآن</span>':chev())+'</div>';}).join('')+'</div>';
   if(GID!=='local'){
     h+='<div class="gh sm-gh"><h2 id="grpTitle">مجموعة «'+esc(GROUP.name)+'»</h2></div><div class="card">'+
-      row('grpShare','#34C759','upl','نسخ رابط المجموعة','أرسله للاعبين ليدخلوا مباشرة','grpShare()')+
+      row('grpShare','#34C759','upl','ادعُ لاعبيك','الرابط وصورة التثبيت ومقطع الشرح','grpShare()')+
       row('grpSwitch','#0A84FF','people','الانتقال إلى مجموعة أخرى','','grpSwitch()')+'</div>';
     if(isCoach) h+='<div class="gh sm-gh"><h2>كلمات السر</h2></div><div class="card">'+
       row('grpPass','#FF9500','unlock','تغيير كلمة سر الدخول','الكلمة التي تعطيها للاعبين','closeModal();setTimeout(grpPassForm,250)')+
@@ -181,15 +181,40 @@ function grpCreate(){
       m['tm_groups/'+gid]={name:name,created:Date.now(),lk:true}; m['tm_secrets/'+gid+'/ch']=ch; m['tm_secrets/'+gid+'/jh']=jh;
       return db.ref().update(m);
     }).then(function(){
-      try{localStorage.setItem('saff_sp_coach_'+gid,'1');localStorage.setItem('saff_sp_ch_'+gid,ch);localStorage.setItem('saff_sp_join_'+gid,jh);}catch(e){}   // منشئ المجموعة يصير مجلس إدارتها ويدخلها
-      grpGo(gid);
+      try{localStorage.setItem('saff_sp_coach_'+gid,'1');localStorage.setItem('saff_sp_ch_'+gid,ch);localStorage.setItem('saff_sp_join_'+gid,jh);}catch(e){}   // منشئ المجموعة يصير مجلس إدارتها
+      try{localStorage.setItem('saff_sp_group',gid);}catch(e){} grpSharePage(gid,name,jcode);
     }).catch(function(e){ console.error(e); b.disabled=false; grpErr('تعذّر إنشاء المجموعة. تأكد أنك نشرت قواعد Firebase الجديدة.'); });
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
 }
-function grpShare(){
-  var url=location.origin+location.pathname+'?g='+encodeURIComponent(GID);
-  try{ navigator.clipboard.writeText(url).then(function(){toast('تم نسخ رابط المجموعة');},function(){toast(url);}); }catch(e){ toast(url); }
+/* ---------- «ادعُ لاعبيك»: الرابط وصورة التثبيت ومقطع الشرح. تظهر أول ما تنشأ المجموعة، ومن داخلها في أي وقت ---------- */
+var SHARE_FILES={img:['tamrini-install.jpg','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4','video/mp4','tamrini-video.mp4']}, SHARE_READY={};
+function grpUrl(gid){ return location.origin+location.pathname+'?g='+encodeURIComponent(gid); }
+function grpShare(){ closeModal(); grpSharePage(GID,GROUP.name,''); }
+function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعرفها فقط لحظة الإنشاء (المحفوظ بصمتها)
+  var o=grpOv(), url=grpUrl(gid), isNew=!!jcode, card=function(t,s,body,btn){return '<div class="card gs-card"><div class="gs-t">'+t+'</div><div class="gs-s">'+s+'</div>'+body+btn+'</div>';};
+  window._gs={url:url,text:'انضم إلى مجموعة «'+name+'» في تطبيق تمريني'+(jcode?'\nكلمة سر الدخول: '+jcode:'')};
+  o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:48px">'+(isNew?'🎉':'📣')+'</div><h1 style="text-align:center;margin:6px 0 4px;font-size:26px" id="gsTitle">'+(isNew?'مجموعة «'+esc(name)+'» جاهزة':'ادعُ لاعبيك')+'</h1>'+
+    '<p class="foot" style="text-align:center;margin:0 0 16px">'+(isNew?'أرسل هذه الثلاثة إلى فريقك ليبدؤوا.':'كل ما يحتاجه اللاعب ليدخل مجموعة «'+esc(name)+'».')+'</p>'+
+    card('1. رابط المجموعة',jcode?'تُرسل معه كلمة سر الدخول: <b dir="ltr" id="gsCode">'+esc(jcode)+'</b>':'أرسل معه كلمة سر الدخول، فاللاعب الجديد يحتاجها.','<div class="gs-url" id="gsUrl" dir="ltr">'+esc(url)+'</div>',
+      '<div class="gs-b"><button class="btn" id="gsLink" onclick="gsLink()">مشاركة الرابط</button><button class="btn gray" id="gsCopy" onclick="gsCopy()">نسخ</button></div>')+
+    card('2. صورة التثبيت','ست خطوات لتثبيت التطبيق على الآيفون.','<img class="gs-img" src="'+SHARE_FILES.img[0]+'" alt="خطوات تثبيت تمريني على الآيفون">','<div class="gs-b"><button class="btn tinted" id="gsImg" onclick="gsFile(\'img\')">مشاركة الصورة</button></div>')+
+    card('3. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
+    '<button class="btn '+(isNew?'':'gray ')+'block" id="gsEnter" style="margin-top:18px" onclick="'+(isNew?'grpGo(\''+esc(gid)+'\')':'document.getElementById(\'grpOv\').remove()')+'">'+(isNew?'ادخل مجموعتك':'رجوع')+'</button></div>';
+  o.scrollTop=0; gsLoad();
 }
+// الملفات تتحمّل مسبقاً: الآيفون ما يفتح قائمة المشاركة إذا انتظرنا التحميل بعد الضغط
+function gsLoad(){ ['img','vid'].forEach(function(k){ if(SHARE_READY[k])return; var f=SHARE_FILES[k];
+  fetch(f[0]).then(function(r){if(!r.ok)throw Error(r.status);return r.blob();}).then(function(b){SHARE_READY[k]=new File([b],f[2],{type:f[1]});}).catch(function(e){console.warn(e);}); }); }
+function gsShare(d,fallback){ if(!navigator.share||(d.files&&!(navigator.canShare&&navigator.canShare(d)))){fallback();return;}
+  navigator.share(d).catch(function(e){ if(!e||e.name!=='AbortError')fallback(); }); }
+function gsCopy(){ var t=_gs.text+'\n'+_gs.url, bad=function(){toast('⚠️ اضغط على الرابط مطولاً لنسخه');}; try{ navigator.clipboard.writeText(t).then(function(){toast('تم النسخ');},bad); }catch(e){ bad(); } }
+function gsLink(){ gsShare({text:_gs.text+'\n'+_gs.url},gsCopy); }
+function gsFile(k){ var f=SHARE_FILES[k], save=function(){ var a=document.createElement('a'); a.href=f[0]; a.download=f[2]; document.body.appendChild(a); a.click(); a.remove(); toast('جارِ حفظ الملف، ثم أرسله لفريقك'); };
+  if(!SHARE_READY[k]&&navigator.share){ toast('لحظة، الملف يتحمّل. اضغط مرة ثانية'); gsLoad(); return; }
+  if(!SHARE_READY[k]){ save(); return; } gsShare({files:[SHARE_READY[k]]},save); }
+// بطاقة في رئيسية مجلس الإدارة إلى أن يكتمل عدد يكفي لتمرين
+function inviteHomeH(){ if(!isCoach||GID==='local'||SBX||playersArr().length>=14)return '';
+  return '<div class="sim-hero" id="inviteHome" style="background:linear-gradient(135deg,#0A7D4F,#17A36B);box-shadow:0 8px 20px rgba(10,125,79,.24)" onclick="grpShare()"><div class="sh-ic">📣</div><div class="sh-b"><div class="sh-t">ادعُ لاعبيك</div><div class="sh-s">أرسل لهم الرابط وصورة التثبيت ومقطع الشرح</div></div><span class="sh-go" style="color:#0A7D4F">أرسل</span></div>'; }
 function grpSwitch(){ try{localStorage.removeItem('saff_sp_group');}catch(e){} location.href=location.pathname; }
 function grpBoot(){
   grpDb(function(){
