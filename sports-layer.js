@@ -74,7 +74,6 @@ function mirrorMap(map){
     });
   });
 }
-document.addEventListener('DOMContentLoaded',function(){var e=document.getElementById('sportIc');if(e)e.textContent=SPORTS[SPORT].ic;});
 // أيقونة الرياضة جنب الاسم تبقى بألوانها (العنوان ملوّن بتدرّج أخضر كان يغطّيها ويخليها دائرة خضراء)
 (function(){var st=document.createElement('style');st.textContent='.sm-gh{margin-top:20px}.sm-gh h2{font-size:17px}.sp-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:23px}.sp-tag{flex:none;background:var(--fill);color:var(--label2);font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px}.sp-tag.on{background:none;color:var(--green);padding:4px 0}.sp-row.soon .sp-ic{opacity:.45}.sp-row.soon .t{color:var(--label2)}#sportIc{color:initial;-webkit-text-fill-color:initial;background:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}';document.head.appendChild(st);})();
 

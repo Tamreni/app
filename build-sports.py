@@ -31,7 +31,7 @@ CHANGES=[
  ("sm:3,wf:3,pos:'CM',pos2:''","sm:3,wf:3,pos:DEFPOS,pos2:''",1),
  ("pos:['GK','CB','CM','ST','LW','RB','CM','ST','CB','RW'][i%10]","pos:SBX_POS[i%10]",1),
  # زر الرياضة: الشعار يفتح قائمة الرياضات، واسم الرياضة بجنب العنوان
- ('<div class="org">تمرين ساف</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="sportIc"></span> تمريني</div>',1),
+ ('<div class="org">تمرين ساف</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer">تمريني</div>',1),
  # الكتابة في قاعدة البيانات تنعكس على الرياضات الثانية للاعبين المشتركين
  ("function putMany(map){\n  if(!isCoach){toast('⚠️ هذا الإجراء لمجلس الإدارة فقط');return;}\n  if(mode==='cloud'){",
   "function putMany(map){\n  if(!isCoach){toast('⚠️ هذا الإجراء لمجلس الإدارة فقط');return;}\n  if(mode==='cloud'){ mirrorMap(map);",1),
@@ -82,7 +82,7 @@ CHANGES=[
  ("if(typeof firebase!=='undefined' && !('local' in QS)) startCloud(); else startLocal();",
   "if(typeof firebase!=='undefined' && !('local' in QS)){ if(!GID) showGroups(); else grpBoot(); } else startLocal();",1),
  ("document.getElementById('cc').value.trim()===COACH_CODE","coachOk(document.getElementById('cc').value.trim())",1),
- ('<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="sportIc"></span> تمريني</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="sportIc"></span> <span id="grpName">تمريني</span></div>',1),
+ ('<div class="org" onclick="sportMenu()" style="cursor:pointer">تمريني</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="grpName">تمريني</span></div>',1),
  ("'saff_sp_coach'","'saff_sp_coach_'+GID",3),
  ("function lk(k){return SBX&&/^saff_sp_(me|meh|me_skip|tour)$/.test(k)?k+'_sbx':k;}","function lk(k){if(/^saff_sp_(me|meh|me_skip|push|pushkey|pushskip)$/.test(k))k=k+'_'+GID; return SBX&&/^saff_sp_(me|meh|me_skip|tour)/.test(k)?k+'_sbx':k;}",1),
 
