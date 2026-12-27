@@ -864,7 +864,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261227210710';
+var BUILD='20261227211254';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -5833,6 +5833,7 @@ function potmSetCands(ym,c){ putVote('potm/'+ym+'/c',c); putVote('potm/'+ym+'/r'
 /* ===== «مدير التطبيق»: صلاحية صاحب التطبيق على كل المجموعات =====
    tm_admin/h = بصمة كلمة سر المدير (ما يقرأها أحد)، tm_admin/dev/<الجهاز> = جهاز أثبتها، tm_admin/on = علامة أنها مضبوطة.
    أول ضبط (أو نسيان الكلمة): الصفحة تنسخ القواعد وفيها رمز هذا الجهاز مكان __OWNER__، وصاحب مشروع Firebase وحده يقدر ينشرها.
+   نسيان الكلمة: صفحة الإعداد تُفتح بالرابط sports.html?admin=setup فقط (المستخدم طلب إزالة زر «نسيت الكلمة»).
    بعدها الكلمة تكفي في أي جهاز، ولو انتشرت القواعد من جديد بدون الرمز ما يتأثر شيء. */
 var ADM_LS='saff_sp_admin', ADM_RULES='', ADM_CONSOLE='https://console.firebase.google.com/project/wc-2026-predictions---saff/database/wc-2026-predictions---saff-default-rtdb/rules';
 function isAdmin(){ return !!secLs(ADM_LS); }
@@ -5850,12 +5851,11 @@ function admOpen(){
   var bad=function(e){ console.error(e); grpErr('تعذّر الاتصال. تأكد من الإنترنت.'); };
   grpDb(function(){ secInit().then(function(){return admCheck();}).then(function(ok){
     if(ok){ admPage('أنت مدير التطبيق','<p class="foot" style="text-align:center">تدخل أي مجموعة بصلاحية مجلس إدارتها، بدون كلمة سرها.</p><button class="btn danger block" id="admOut" onclick="admLogout()">إيقاف صلاحية المدير على هذا الجهاز</button>'); return; }
-    return db.ref('tm_admin/on').once('value').then(function(sn){return sn.val()===true;},function(e){ if(!secDenied(e))throw e; return false; }).then(function(on){ if(on)admLogin(); else admSetup(); });
+    return db.ref('tm_admin/on').once('value').then(function(sn){return sn.val()===true;},function(e){ if(!secDenied(e))throw e; return false; }).then(function(on){ if(on&&QS.admin!=='setup')admLogin(); else admSetup(); });
   }).catch(bad); },bad);
 }
 function admLogin(){
-  admPage('مدير التطبيق','<p class="foot" style="text-align:center">هذه الصفحة لصاحب التطبيق فقط.</p><span class="lbl">كلمة سر المدير</span><input class="field" id="ap" type="password" maxlength="40" dir="ltr" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')admEnter()"><button class="btn block" id="apGo" style="margin-top:14px" onclick="admEnter()">دخول</button>'+
-    '<div style="text-align:center;margin-top:14px"><button type="button" class="lnk" id="apForgot" style="background:none;border:none;color:var(--tint);font-size:15px;font-weight:700" onclick="admSetup()">نسيت الكلمة</button></div>');
+  admPage('مدير التطبيق','<p class="foot" style="text-align:center">هذه الصفحة لصاحب التطبيق فقط.</p><span class="lbl">كلمة سر المدير</span><input class="field" id="ap" type="password" maxlength="40" dir="ltr" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')admEnter()"><button class="btn block" id="apGo" style="margin-top:14px" onclick="admEnter()">دخول</button>');
 }
 function admEnter(){
   var h=admHash((document.getElementById('ap').value||'').trim()), b=document.getElementById('apGo'); b.disabled=true;
