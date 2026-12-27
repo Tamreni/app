@@ -945,7 +945,7 @@ var DEFSIZE=SPORTS[SPORT].defSize||7, DEFPOS=SPORTS[SPORT].defPos, SBX_POS=SPORT
 function sportMenu(){
   var h=mh('الرياضة');
   h+='<div class="card">'+Object.keys(SPORTS).map(function(k){var s=SPORTS[k];return '<div class="cell tap" onclick="setSport(\''+k+'\')"><span style="font-size:24px">'+s.ic+'</span><div class="body"><div class="t">'+s.ar+'</div></div>'+(k===SPORT?'<span class="v" style="color:var(--green)">✓</span>':'')+'</div>';}).join('')+'</div>';
-  if(GID!=='local') h+='<div class="gh"><h2>المجموعة</h2></div><div class="card"><div class="cell"><div class="body"><div class="t">'+esc(GROUP.name)+'</div></div></div><div class="cell tap" id="grpShare" onclick="grpShare()"><div class="body"><div class="t">نسخ رابط المجموعة</div><div class="s">أرسله للاعبين ليفتحوا مجموعتك مباشرة</div></div></div>'+(isCoach?'<div class="cell tap" id="grpPass" onclick="closeModal();setTimeout(grpPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر الدخول</div><div class="s">الكلمة اللي تعطيها للاعبين</div></div></div>':'')+'<div class="cell tap" id="grpSwitch" onclick="grpSwitch()"><div class="body"><div class="t">تغيير المجموعة</div></div></div></div>';
+  if(GID!=='local') h+='<div class="gh"><h2>المجموعة</h2></div><div class="card"><div class="cell"><div class="body"><div class="t">'+esc(GROUP.name)+'</div></div></div><div class="cell tap" id="grpShare" onclick="grpShare()"><div class="body"><div class="t">نسخ رابط المجموعة</div><div class="s">أرسله للاعبين ليفتحوا مجموعتك مباشرة</div></div></div>'+(isCoach?'<div class="cell tap" id="grpPass" onclick="closeModal();setTimeout(grpPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر الدخول</div><div class="s">الكلمة اللي تعطيها للاعبين</div></div></div><div class="cell tap" id="grpCPass" onclick="closeModal();setTimeout(grpCoachPassForm,250)"><div class="body"><div class="t">تغيير كلمة سر مجلس الإدارة</div><div class="s">تُخرج كل من يعرف الكلمة القديمة</div></div></div>':'')+'<div class="cell tap" id="grpSwitch" onclick="grpSwitch()"><div class="body"><div class="t">تغيير المجموعة</div></div></div></div>';
   h+='<div class="foot">كل رياضة لها لاعبوها وتمارينها. تسجيل اللاعب في كل رياضة يدوي، وتعديل اسمه أو صورته ينعكس على الرياضات اللي هو مسجّل فيها.</div>';
   openModal(h);
 }
@@ -1005,9 +1005,10 @@ function showGroups(msg){
     '<div id="grpList"><div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">جارِ التحميل…</div></div></div></div></div>'+
     '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button></div>';
   grpDb(function(){
-    db.ref('tm_groups').once('value').then(function(sn){
-      var v=sn.val()||{}, list=Object.keys(v).filter(function(k){return v[k]&&v[k].name;}).map(function(k){return {id:k,name:v[k].name,created:v[k].created||0,lock:!!v[k].jh};}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
+    secInit().then(function(){return db.ref('tm_groups').once('value');}).then(function(sn){
+      var v=sn.val()||{}, list=Object.keys(v).filter(function(k){return v[k]&&v[k].name;}).map(function(k){return {id:k,name:v[k].name,created:v[k].created||0,lock:!!(v[k].jh||v[k].lk)};}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
       window._grpList=list; grpRender('');
+      Object.keys(v).reduce(function(p,k){return p.then(function(){return secMigrate(k,v[k]);});},Promise.resolve()).catch(function(e){console.warn(e);});
     }).catch(function(e){ console.error(e); var g=document.getElementById('grpList'); if(g)g.innerHTML='<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center;color:var(--red)">تعذّر تحميل المجموعات. تأكد من الإنترنت وحدّث الصفحة.</div></div></div></div>'; });
   },function(e){ console.error(e); var g=document.getElementById('grpList'); if(g)g.innerHTML='<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center;color:var(--red)">تعذّر الاتصال بقاعدة البيانات.</div></div></div></div>'; });
 }
@@ -1039,8 +1040,13 @@ function grpCreate(){
   var b=document.getElementById('gSave'); b.disabled=true;
   var gid='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   grpDb(function(){
-    db.ref('tm_groups/'+gid).set({name:name,created:Date.now(),ch:grpHash(gid,code),jh:grpHash(gid,'join|'+jcode)}).then(function(){
-      try{localStorage.setItem('saff_sp_coach_'+gid,'1');localStorage.setItem('saff_sp_join_'+gid,grpHash(gid,'join|'+jcode));}catch(e){}   // منشئ المجموعة يصير مجلس إدارتها ويدخلها
+    var ch=grpHash(gid,code), jh=grpHash(gid,'join|'+jcode), m={};
+    secInit().then(function(){
+      if(!SEC.on)return db.ref('tm_groups/'+gid).set({name:name,created:Date.now(),ch:ch,jh:jh});
+      m['tm_groups/'+gid]={name:name,created:Date.now(),lk:true}; m['tm_secrets/'+gid+'/ch']=ch; m['tm_secrets/'+gid+'/jh']=jh;
+      return db.ref().update(m);
+    }).then(function(){
+      try{localStorage.setItem('saff_sp_coach_'+gid,'1');localStorage.setItem('saff_sp_ch_'+gid,ch);localStorage.setItem('saff_sp_join_'+gid,jh);}catch(e){}   // منشئ المجموعة يصير مجلس إدارتها ويدخلها
       grpGo(gid);
     }).catch(function(e){ console.error(e); b.disabled=false; grpErr('تعذّر إنشاء المجموعة. تأكد أنك نشرت قواعد Firebase الجديدة.'); });
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
@@ -1052,12 +1058,15 @@ function grpShare(){
 function grpSwitch(){ try{localStorage.removeItem('saff_sp_group');}catch(e){} location.href=location.pathname; }
 function grpBoot(){
   grpDb(function(){
-    db.ref('tm_groups/'+GID).once('value').then(function(sn){
+    secInit().then(function(){return db.ref('tm_groups/'+GID).once('value');}).then(function(sn){
       var g=sn.val();
       if(!g||!g.name){ try{localStorage.removeItem('saff_sp_group');}catch(e){} showGroups('هذي المجموعة غير موجودة. اختر مجموعتك:'); return; }
       GROUP={id:GID,name:g.name,ch:g.ch||'',jh:g.jh||''}; applyGroupName();
+      if(SEC.on) return secMigrate(GID,g).then(function(){return secBoot(g);});
+      if(g.lk&&!g.jh){ showErr('المجموعة محمية، لكن قواعد الحماية غير منشورة في Firebase.'); return; }
       var saved=null,isC=false; try{saved=localStorage.getItem('saff_sp_join_'+GID);isC=localStorage.getItem('saff_sp_coach_'+GID)==='1';}catch(e){}
       if(GROUP.jh&&saved!==GROUP.jh&&!isC){ grpJoinForm(); return; }
+      if(isC&&GROUP.ch)secLs(secKey('c'),GROUP.ch); // حتى لا يُطلب من مجلس الإدارة الدخول من جديد بعد تفعيل الحماية
       startCloud();
     }).catch(function(e){ console.error(e); showErr('تعذّر تحميل المجموعة. تأكد من الإنترنت ثم حدّث الصفحة.'); });
   },function(e){ console.error(e); showErr('تعذّر الاتصال بقاعدة البيانات.'); });
@@ -1076,7 +1085,14 @@ function grpJoinForm(msg){
 }
 function grpJoin(){
   var v=(document.getElementById('jc').value||'').trim(), h=grpHash(GID,'join|'+v);
+  if(SEC.on){ if(!v){ grpJoinForm(SEC_MSG.bad); return; }
+    document.getElementById('jGo').disabled=true;
+    secClaim('j',h).then(function(r){ if(r==='ok')grpEnter(h); else grpJoinForm(SEC_MSG[r]); }).catch(function(e){ console.error(e); grpJoinForm('تعذّر الاتصال. تأكد من الإنترنت.'); });
+    return; }
   if(!v||h!==GROUP.jh){ grpJoinForm('كلمة السر غير صحيحة.'); return; }
+  grpEnter(h);
+}
+function grpEnter(h){
   try{localStorage.setItem('saff_sp_join_'+GID,h);}catch(e){}
   var o=document.getElementById('grpOv'); if(o)o.remove();
   var l=document.getElementById('loading'); if(l)l.style.display='';
@@ -1094,7 +1110,7 @@ function grpPassSave(){
   var v=(document.getElementById('gjn').value||'').trim();
   if(v.length<4){toast('⚠️ 4 أحرف أو أكثر');return;}
   var jh=grpHash(GID,'join|'+v);
-  db.ref('tm_groups/'+GID+'/jh').set(jh).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
+  (SEC.on?db.ref('tm_secrets/'+GID+'/jh').set(jh).then(function(){return db.ref('tm_groups/'+GID+'/lk').set(true);}):db.ref('tm_groups/'+GID+'/jh').set(jh)).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
 }
 
 /* ------------------------- state ------------------------- */
@@ -1164,7 +1180,7 @@ function saveLocal(){ lsSet(LS_KEY, JSON.stringify(LOCAL)); }
 function writeErr(e){
   console.error(e);
   var msg = (e&&e.code==='PERMISSION_DENIED')||String(e).indexOf('permission')>=0
-    ? 'الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.'
+    ? 'الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.'
     : 'تعذّر الحفظ، تحقق من الاتصال بالإنترنت.';
   toast('⚠️ '+msg);
 }
@@ -5259,6 +5275,92 @@ function saveSelfReg(){
   st.textContent='.info-i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--tint);background:none;color:var(--tint);font:italic 800 14px/1 Georgia,serif;margin-inline-start:6px;cursor:pointer;vertical-align:middle;padding:0}';
   document.head.appendChild(st);
 })();
+
+/* ===== حماية «تمريني»: كلمتا السر تتحقق منهما قاعدة البيانات نفسها، مو الجوال =====
+   tm_secrets/<المجموعة> = بصمتا كلمتي السر (ما يقرأها إلا مجلس الإدارة)
+   tm_try/<المجموعة>/<الجهاز> = آخر محاولة (حد المحاولات: 10 ثم انتظار ساعة)
+   tm_members/<المجموعة>/<الجهاز> = {j: أثبت كلمة الدخول, c: أثبت كلمة الإدارة}
+   لو قواعد الحماية ما انتشرت بعد في Firebase (tm_rules ما ينقرأ) يشتغل التطبيق بالطريقة القديمة. */
+var SEC={on:false,q:Promise.resolve()};
+function secDenied(e){ return !!e&&(e.code==='PERMISSION_DENIED'||/permission.denied/i.test(String(e.message||e))); }
+function secUid(){ return firebase.auth().currentUser.uid; }
+function secInit(){ return db.ref('tm_rules').once('value').then(function(){SEC.on=true;},function(e){ if(!secDenied(e))throw e; SEC.on=false; }); }
+function secLs(k,v){ try{ if(v===undefined)return localStorage.getItem(k); if(v===null)localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} return null; }
+function secKey(kind){ return (kind==='c'?'saff_sp_ch_':'saff_sp_join_')+GID; }
+function secQuiet(p){ return p.catch(function(e){ if(!secDenied(e))throw e; }); }
+// نقل بصمات المجموعات القديمة لمكانها المحمي ثم حذفها من القائمة المكشوفة (القواعد ما تقبل إلا نفس البصمة)
+function secMigrate(gid,g){
+  if(!SEC.on||!g||(!g.ch&&!g.jh))return Promise.resolve();
+  var p=Promise.resolve(), b='tm_groups/'+gid+'/', s='tm_secrets/'+gid+'/';
+  ['ch','jh'].forEach(function(k){ if(!g[k])return;
+    p=p.then(function(){return secQuiet(db.ref(s+k).set(g[k]));});
+    if(k==='jh')p=p.then(function(){return secQuiet(db.ref(b+'lk').set(true));});
+    p=p.then(function(){return secQuiet(db.ref(b+k).set(null));}); });
+  return p;
+}
+// إثبات كلمة السر لقاعدة البيانات: 'ok' صحيحة، 'bad' غلط، 'wait' محاولات كثيرة
+function secClaim(kind,hash){
+  var run=function(){ var t=db.ref('tm_try/'+GID+'/'+secUid());
+    return t.once('value').then(function(sn){ var v=sn.val()||{}, n=(v.n&&Date.now()-v.t<=3600000)?v.n+1:1, stamp=firebase.database.ServerValue.TIMESTAMP;
+      return t.set({k:kind,h:hash,n:n,t:stamp}).catch(function(e){ // ساعة الجوال غير مضبوطة: نجرّب العدّ الآخر
+        if(!secDenied(e)||!v.n)throw e; return t.set({k:kind,h:hash,n:n===1?v.n+1:1,t:stamp}); }); })
+    .then(function(){ return db.ref('tm_members/'+GID+'/'+secUid()+'/'+kind).set(hash).then(function(){return 'ok';},function(e){ if(secDenied(e))return 'bad'; throw e; }); },
+          function(e){ if(secDenied(e))return 'wait'; throw e; }); };
+  var r=SEC.q.then(run,run); SEC.q=r.catch(function(){}); return r;
+}
+function secCan(path){ return db.ref(path).once('value').then(function(){return true;},function(e){ if(secDenied(e))return false; throw e; }); }
+var SEC_MSG={bad:'كلمة السر غير صحيحة.',wait:'محاولات كثيرة. انتظر ساعة ثم حاول من جديد.'};
+// فتح المجموعة: نتأكد من صلاحية هذا الجهاز قبل ما نحمّل البيانات
+function secBoot(g){
+  var isC=secLs('saff_sp_coach_'+GID)==='1', ch=secLs(secKey('c'))||(isC&&g.ch)||'', jh=secLs(secKey('j'))||'';
+  var coach=!isC?Promise.resolve(false):secCan('tm_secrets/'+GID+'/ch').then(function(ok){
+    if(ok||!ch)return ok;
+    return secClaim('c',ch).then(function(r){ if(r==='ok')secLs(secKey('c'),ch); if(r==='bad')secLs(secKey('c'),null); return r==='ok'; }); });
+  return coach.then(function(ok){
+    if(ok){ startCloud(); return; }
+    if(isC){ // الجهاز كان لمجلس الإدارة لكن قاعدة البيانات تحتاج كلمة السر من جديد
+      isCoach=false; secLs('saff_sp_coach_'+GID,null);
+      if(SBX){ lsDel('saff_sp_sandbox'); location.reload(); return; }
+      setTimeout(function(){toast('🔒 اكتب كلمة سر مجلس الإدارة من جديد');},1500);
+    }
+    return secCan('tm/'+GID+'/'+SPORT+'/settings').then(function(ok2){
+      if(ok2){ startCloud(); return; }
+      if(!jh){ grpJoinForm(); return; }
+      return secClaim('j',jh).then(function(r){ if(r==='ok'){startCloud();return;} if(r==='bad')secLs(secKey('j'),null); grpJoinForm(r==='wait'?SEC_MSG.wait:''); });
+    });
+  });
+}
+function secCoachOn(h){ secLs(secKey('c'),h); isCoach=true; lsSet('saff_sp_coach_'+GID,'1'); PHONES=null; closeModal(); toast('تم تفعيل صلاحيات مجلس الإدارة'); render(); }
+function secCoachBad(m){ toast('❌ '+m); var e=document.getElementById('cc'); if(e&&e.animate)e.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(-5px)'},{transform:'translateX(0)'}],{duration:350}); }
+function coachLogin(){
+  var v=document.getElementById('cc').value.trim(), h=grpHash(GID,v);
+  if(!SEC.on||GID==='local'){ if(coachOk(v))secCoachOn(h); else secCoachBad('كلمة السر غير صحيحة'); return; }
+  if(!v)return; var b=document.getElementById('ccBtn'); if(b)b.disabled=true;
+  secClaim('c',h).then(function(r){ if(b)b.disabled=false; if(r==='ok')secCoachOn(h); else secCoachBad(SEC_MSG[r]); }).catch(function(e){ if(b)b.disabled=false; writeErr(e); });
+}
+function coachLogout(){
+  isCoach=false; lsDel('saff_sp_coach_'+GID); secLs(secKey('c'),null); PHONES=null; closeModal(); render(); toast('تم الخروج من صلاحيات مجلس الإدارة');
+  if(!SEC.on)return;
+  // يبقى الجهاز لاعباً عادياً، وتنشال منه صلاحية الإدارة في قاعدة البيانات نفسها
+  db.ref('tm_secrets/'+GID+'/jh').once('value').then(function(sn){ var jh=sn.val(); if(!jh)return 'ok'; return secClaim('j',jh).then(function(r){ if(r==='ok')secLs(secKey('j'),jh); return r; }); })
+    .then(function(r){ if(r==='ok')return db.ref('tm_members/'+GID+'/'+secUid()+'/c').set(null); }).catch(function(e){console.warn(e);});
+}
+// مجلس الإدارة: تغيير كلمة سر الإدارة (تُخرج كل الأجهزة الثانية إلى أن تكتب الكلمة الجديدة)
+function grpCoachPassForm(){
+  if(!isCoach||GID==='local')return;
+  openModal(mh('كلمة سر مجلس الإدارة')+'<div class="foot" style="margin:0 4px 8px">اكتب 6 أرقام أو أكثر. بعد التغيير يحتاج كل عضو في مجلس الإدارة إلى كتابة الكلمة الجديدة في جواله. تذكّرها: ما فيه طريقة لاسترجاعها.</div>'+
+    '<input class="field num" id="gcn" type="tel" inputmode="numeric" maxlength="12" dir="ltr" placeholder="مثال: 246810">'+
+    '<div class="m-foot"><button class="btn" id="gcSave" onclick="grpCoachPassSave()">حفظ</button></div>');
+}
+function grpCoachPassSave(){
+  var v=(document.getElementById('gcn').value||'').trim(), h=grpHash(GID,v);
+  if(!/^\d{6,12}$/.test(v)){toast('⚠️ 6 أرقام أو أكثر');return;}
+  var done=function(){ GROUP.ch=SEC.on?'':h; secLs(secKey('c'),h); closeModal(); toast('تم تغيير كلمة سر مجلس الإدارة'); };
+  if(!SEC.on){ db.ref('tm_groups/'+GID+'/ch').set(h).then(done).catch(writeErr); return; }
+  db.ref('tm_secrets/'+GID+'/ch').set(h).then(function(){ secLs(secKey('c'),h); return secClaim('c',h); }).then(function(r){ if(r==='ok')done(); else toast('⚠️ '+SEC_MSG[r]); }).catch(writeErr);
+}
+// كل قيمة لحالها: القواعد ما تسمح للاعب يكتب سجل الشهر كامل
+function potmSetCands(ym,c){ putVote('potm/'+ym+'/c',c); putVote('potm/'+ym+'/r',2); }
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
