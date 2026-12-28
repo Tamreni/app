@@ -120,7 +120,7 @@ function grpRender(){
 }
 function grpRows(){ // تتغيّر الصفوف فقط، فتبقى لوحة المفاتيح مفتوحة أثناء البحث
   var g=document.getElementById('grpRows'), qi=document.getElementById('grpQ'), q=nmAr(qi?qi.value:''); if(!g)return;
-  var list=(window._grpList||[]).filter(function(x){return !q||nmAr(x.name).indexOf(q)>=0;});
+  var list=(window._grpList||[]).filter(function(x){return !q||qHit(x.name,qi.value);});
   g.innerHTML=(list.length?'<div class="card">'+list.map(function(x){return '<div class="cell tap grprow" data-id="'+esc(x.id)+'" onclick="grpGo(\''+esc(x.id)+'\')"><div class="body"><div class="t">'+(x.lock?'🔒 ':'')+esc(x.name)+'</div></div><span class="v" style="color:var(--label3)">‹</span></div>';}).join('')+'</div>':
     '<div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">'+(q?'لا توجد مجموعة بهذا الاسم':'ما فيه مجموعات بعد. أنشئ أول مجموعة!')+'</div></div></div></div>');
 }
