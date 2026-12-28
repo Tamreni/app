@@ -864,7 +864,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261228130827';
+var BUILD='20261228135630';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1618,7 +1618,10 @@ var NEWS=[
    go:'افتح عين المدرب',act:'vidHome()'},
   {id:'rules1',coach:1,ic:'🎛️',t:'جديد: إعدادات مجلس الإدارة',h:'التمرين كما تريده أنت',s:'صفحة واحدة تضبط منها قواعد مجموعتك.',
    rows:[['📅','التمرين الجديد','اليوم والوقت والعدد والقطة جاهزة مسبقًا'],['⏰','التأخير','دقائق السماح ومدة الإيقاف'],['⭐','التصويت','متى يفتح وكم يستمر'],['📈','الطاقات والجوائز','سرعة تغيّر الطاقات، ولاعب الشهر وفريقه']],
-   go:'افتح الإعدادات',act:'rulesOpen()'}
+   go:'افتح الإعدادات',act:'rulesOpen()'},
+  {id:'week1',coach:1,ic:'🗓️',t:'جديد: أكثر من تمرين في الأسبوع',h:'أسبوعك كله جاهز',s:'حدّد مواعيد الأسبوع، وافتح أكثر من تمرين معًا.',
+   rows:[['📅','مواعيد الأسبوع','لكل موعد يومه ووقته'],['🔀','التنقل بين التمارين','من الشريط أعلى صفحة التمرين'],['👤','إداري التمرين','اختره بجانب الحكم في كل تمرين']],
+   go:'حدّد المواعيد',act:"rulesOpen('new')"}
 ];
 function newsSeen(){ try{return JSON.parse(lsGet('saff_sp_news')||'[]');}catch(e){return [];} }
 function newsPending(){ var sn=newsSeen(); return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach);}); }
@@ -2016,7 +2019,7 @@ function totmDone(ym){return sessArr().filter(function(s){return String(s.date||
 function totmWin(ym){
   var L=totmDone(ym); if(!L.length||L.some(function(s){return s.status!=='done';}))return null;
   var last=L.slice().sort(function(a,b){return startTs(b)-startTs(a);})[0], fin=+last.finished||startTs(last), n1=ymAdd(ym,1);
-  var nmTs=new Date(+n1.slice(0,4),+n1.slice(5,7)-1,1).getTime(), isLast=ymOf(new Date(startTs(last)+7*86400000))!==ym;
+  var nmTs=new Date(+n1.slice(0,4),+n1.slice(5,7)-1,1).getTime(), isLast=ymOf(new Date(weekAfter(last)))!==ym;
   var from=isLast?fin:nmTs; if(!isLast&&Date.now()<nmTs)return null;
   var nx=sessArr().filter(function(x){return startTs(x)>startTs(last);}).sort(function(a,b){return startTs(a)-startTs(b);})[0];
   return {from:from,to:nx?startTs(nx):from+7*86400000};
@@ -2499,7 +2502,7 @@ function computeStats(all){ // all: مع المخفيين (لصفحة اللاع
   var st={};
   (all?vals(S.players):playersArr()).forEach(function(p){st[p.id]={id:p.id,apps:0,goals:0,assists:0,mvp:0,rSum:0,rN:0,w:0,d:0,l:0,ratings:[],late:0,lateMin:0};});
   // التمارين المنتهية + التمرين الحالي إذا ضغطت «نهاية المباراة» (الإحصائيات تتحدّث فوراً)
-  var ss=doneSessions().slice().reverse(), os=openSession(); if(os&&liveState(os)==='ended') ss.push(os);
+  var ss=doneSessions().slice().reverse(), os=null; openSessions().forEach(function(x){if(liveState(x)==='ended')ss.push(x);});
   ss.forEach(function(s){
     var fin=s.status==='done', sc=scoreOf(s), m=fin?mvpOf(s):(s.mvp||null); // أفضل لاعب يُحسب بعد قفل التصويت، أو إذا اعتمده مجلس الإدارة
     participants(s).forEach(function(id){
@@ -2856,7 +2859,7 @@ function renderHome(el){
   if(os){
     if(sessLabel(os)) h+='<div class="sesslbl" id="sessLbl">'+esc(sessLabel(os))+'</div>';
     h+='<div class="card cell tap" id="upcomingCard" style="display:block;padding:0" onclick="'+(isCoach?'go(\'session\')':'openSessionDetail(\''+os.id+'\')')+'">'+(liveState(os)?scoreCard(os,liveMeta(os)):upcomingCard(os))+'</div>'+(tmActive(os)?'<div class="tm-live" id="tmLive">'+(tmOf(os).run?'<i class="tm-dot"></i>':'⏸ ')+tmLabel(tmOf(os))+' · <span class="num" data-tm="'+os.id+'">'+tmFmt(tmElapsed(tmOf(os)))+'</span>'+(tmOf(os).run?'':' (متوقف)')+'</div>':'')+(isCoach?'':'<div class="foot" id="homeHint">'+(function(){var a=[];if(hasLineup(os))a.push('التشكيلة');if(liveState(os))a.push('الأهداف');if(os.ratingsPub)a.push('التقييمات');return a.length?'اضغط لعرض '+(a.length>1?a.slice(0,-1).join('، ')+' و'+a[a.length-1]:a[0]):'اضغط لعرض تفاصيل التمرين';})()+'</div>');
-    h+=selfCiH(os)+simHomeH(os);
+    h+=selfCiH(os)+sessOthersH(os)+simHomeH(os);
     if(vs){ h+=voteH; voteH=''; }
   }else{
     h+='<div class="card"><div class="empty"><div class="ei">'+ic('ball')+'</div><b>لا يوجد تمرين قادم</b>'+(isCoach?'<button class="btn sm" style="margin-top:12px" onclick="go(\'session\')">'+ic('plus','xs')+'إنشاء تمرين</button>':'سيظهر هنا عندما يُنشئ مجلس الإدارة تمريناً')+'</div></div>';
@@ -3352,6 +3355,7 @@ function renderSession0(el){
   var C=isCoach, att=attendees(s);
   h+=largeTitle(sessLabel(s)?esc(sessLabel(s)):'التمرين',niceDate(s.date)+' · الساعة '+fmtStart(s),C?'<div class="hstack"><button class="round-btn gray" id="shareBtn" onclick="openShare(\''+s.id+'\')" aria-label="مشاركة">'+ic('upl','s')+'</button><button class="round-btn gray" id="editSess" onclick="openNewSession(\''+s.id+'\')" aria-label="إعدادات التمرين">'+ic('pencil','s')+'</button></div>':'');
 
+  h+=sessBarH(s,C)+staffHTML(s,C);
   var head=h, ciH='', goalH=''; h='';
   if(C){
     var ciN=Object.keys(s.checkin).filter(function(id){return P(id)&&!s.absent[id];}), ciLate=ciN.filter(function(id){return isLate(s,id);}).length, ciAbs=Object.keys(s.absent).filter(function(id){return s.absent[id]&&P(id);}).length;
@@ -3371,7 +3375,6 @@ function renderSession0(el){
   h+='<div class="card pad"><div class="teams-h2"><div class="th"><div class="tn"><span class="dot A"></span>'+esc(s.teams.A.name)+'</div><div class="thr">'+formBtn(s,'A',C)+'<span class="tag on num">القوة '+(sA||'—')+'</span></div></div><div class="th B"><div class="tn">'+esc(s.teams.B.name)+'<span class="dot B"></span></div><div class="thr"><span class="tag on num">القوة '+(sB||'—')+'</span>'+formBtn(s,'B',C)+'</div></div></div>';
   h+='<div class="balance"><i style="width:'+(sA/tot*100)+'%;background:var(--teamA)"></i><i style="width:'+(sB/tot*100)+'%;background:var(--teamBbar,#C7C7CC)"></i></div>';
   h+=pitchHTML(s,C);
-  h+=refHTML(s,C);
   h+=benchHTML(s,C);
   h+=(C?'<div class="foot" style="margin:12px 2px 0">اضغط على أي مركز في الملعب لاختيار لاعب.</div>':'')+'</div>';
   if(C) h+=lineupInfoHTML(s);
@@ -4794,8 +4797,8 @@ function saveSessionSettings(editId){
     ['A','B'].forEach(function(tm){ if(!chg[tm])return; var ids=slotPlayers(old,tm).filter(function(id){return P(id);}); s.teams[tm].slots=assignSlots(ids.map(P),slotsOf(s,tm)); });
     put('sessions/'+editId,stripSess(s));
   }else{
-    if(openSession()){toast('⚠️ يوجد تمرين مفتوح بالفعل');return;}
-    var id=uid('s');
+    if(sessArr().some(function(x){return x.date===date&&x.time===time;})){toast('⚠️ يوجد تمرين في نفس اليوم والوقت');return;}
+    var id=uid('s'); SESS_NEW=id;
     put('sessions/'+id,{num:num,title:ttl,date:date,time:time,size:t.size,formation:t.fA,teams:{A:{name:an,formation:t.fA,slots:{},color:t.cA},B:{name:bn,formation:t.fB,slots:{},color:t.cB}},att:{},goals:{},ratings:{},status:'open',created:Date.now(),kitty:ruleKitty()});
     toast('تم إنشاء التمرين — اختر اللاعبين ثم وزّع الفريقين');
     closeModal(); var tries=0; (function wait(){ if(S.sessions[id]) openInvite(id); else if(++tries<30) setTimeout(wait,200); })(); // الدعوة جاهزة للإرسال
@@ -5245,9 +5248,8 @@ function deleteSession(id){
   askConfirm('<b>حذف هذا التمرين نهائياً؟</b><br><span class="small">ستُحذف نتيجته وتقييماته'+(s.upd?'، وتُلغى تغييرات الطاقات الناتجة عنه':'')+'.</span>',function(){var m={}; revertInto(s,m); m['sessions/'+id]=null; putMany(m); closeModal(); toast('تم حذف التمرين');},'حذف');
 }
 function reopenSession(id){
-  if(openSession()){toast('⚠️ أنهِ التمرين المفتوح أولاً');return;}
   var s=S.sessions[id]; if(!s)return;
-  askConfirm('<b>إعادة فتح التمرين للتعديل؟</b><br><span class="small">تُلغى تغييرات الطاقات الناتجة عنه الآن، وتُحسب من جديد عند إنهائه.</span>',function(){var m={}; revertInto(s,m); m['sessions/'+id+'/status']='open'; m['sessions/'+id+'/upd']=null; putMany(m); closeModal(); go('session');},'فتح');
+  askConfirm('<b>إعادة فتح التمرين للتعديل؟</b><br><span class="small">تُلغى تغييرات الطاقات الناتجة عنه الآن، وتُحسب من جديد عند إنهائه.</span>',function(){var m={}; revertInto(s,m); m['sessions/'+id+'/status']='open'; m['sessions/'+id+'/upd']=null; SESS_NEW=id; putMany(m); closeModal(); go('session');},'فتح');
 }
 
 /* ---------- الأرشيف ---------- */
@@ -5311,7 +5313,8 @@ function sessionDetailInner(id){
     if(cs.length) h+=gh('التصويت لأفضل لاعب','<span class="small muted">'+cnt(tot,'صوت')+'</span>')+'<div class="card" id="voteList">'+cs.map(function(c){
       return '<div class="cell tap vlrow" data-id="'+c+'" onclick="openPlayer(\''+c+'\')">'+avatar(c)+'<div class="body"><div class="t">'+(c===m?'⭐ ':'')+esc(pname(c))+'</div></div><span class="v strong num">'+vt[c]+'</span></div>';}).join('')+'</div>';
   }
-  if(hasLineup(s)) h+=gh('التشكيلة',!done&&isCoach?lnk('صورة','lineupImage(\''+s.id+'\')','lineupImg2','down'):'')+'<div class="card pad">'+pitchHTML(s,false)+'</div>'+refHTML(s,false);
+  if(hasLineup(s)) h+=gh('التشكيلة',!done&&isCoach?lnk('صورة','lineupImage(\''+s.id+'\')','lineupImg2','down'):'')+'<div class="card pad">'+pitchHTML(s,false)+'</div>';
+  h+=staffHTML(s,false);
   h+=koHTML(s,isCoach);
   if(!done&&isCoach) h+=rotationHTML(s,false);
   h+=h2HTML(s,false);
@@ -6011,8 +6014,7 @@ function lateRuleTxt(){ var r=lateRule(); return latesTxt(r.n)+' = إيقاف '+
     var d=base(), r=rulesRaw();
     if(FORMS[r.sz])d.size=+r.sz;
     if(/^\d\d:\d\d$/.test(r.tm||''))d.time=r.tm;
-    if(r.dy>=0&&r.dy<=6){ var x=parseD(today()), busy={}, g=0; sessArr().forEach(function(s){busy[s.date]=1;});
-      while((x.getDay()!==+r.dy||busy[fmtD(x)])&&g++<400)x.setDate(x.getDate()+1); d.date=fmtD(x); }
+    var w=weekNext(Date.now(),true); if(w){d.date=w.date;d.time=w.time;}
     return d;
   };
 })();
@@ -6047,7 +6049,7 @@ function rulesInner(){
   if(!RULES_PG){
     var v=ruleCfg('vo'), gr=ruleCfg('gr'), rt=ruleCfg('rt'), po=ruleM(ym,'po'), to=ruleM(ym,'to');
     h=mh('إعدادات مجلس الإدارة')+'<div class="foot" style="margin:0 4px 12px">اضبط التمرين كما يناسب مجموعتك. كل تغيير يُحفظ فورًا، والتمارين المنتهية لا تتأثر.</div>'+card(
-      link('rlp_new','#0A7D4F','cal','التمرين الجديد',(r.dy>=0?'يوم '+DAYS_AR[r.dy]:'اليوم مثل آخر تمرين')+(r.tm?' · '+ruleClock(r.tm):'')+(+r.fee>0?' · القطة '+money(+r.fee):''),"rulesGo('new')")+
+      link('rlp_new','#0A7D4F','cal','التمرين الجديد',(weekTxt()||'اليوم مثل آخر تمرين')+(weekSlots().length===1?' · '+ruleClock(weekSlots()[0].t):'')+(+r.fee>0?' · القطة '+money(+r.fee):''),"rulesGo('new')")+
       link('rlp_att','#FF9500','clock','التحضير والتأخير',(gr?'سماح '+minTxt(gr):'بدون دقائق سماح')+' · قائمة المتأخرين '+(lateBase()?'تعمل':'متوقفة'),"rulesGo('att')")+
       link('rlp_vote','#D4A93C','star','تصويت أفضل لاعب',v?'يفتح بعد '+hrsTxt(ruleCfg('va'))+' ويستمر '+hrsTxt(ruleCfg('vl')):'متوقف',"rulesGo('vote')")+
       link('rlp_rate','#5856D6','trend','الطاقات',{0:'لا تتغيّر بعد التمرين',0.5:'تتغيّر ببطء',1:'السرعة العادية',1.5:'تتغيّر بسرعة'}[rt]+' · تقييم الزملاء '+(crowdCfg().on?'مفتوح':'متوقف'),"rulesGo('rate')")+
@@ -6058,9 +6060,9 @@ function rulesInner(){
   var T={new:'التمرين الجديد',att:'التحضير والتأخير',vote:'تصويت أفضل لاعب',rate:'الطاقات',month:'جوائز الشهر'}[RULES_PG];
   h=mh(T).replace('<span class="side"></span>','<button class="rl-back" id="rlBack" onclick="rulesGo(\'\')">‹ رجوع</button>');
   if(RULES_PG==='new'){
-    h+=sec('الموعد والعدد',
-      ruleBox('يوم التمرين','','<select class="field" id="rl_dy" onchange="put(\'settings/rules/dy\',this.value===\'\'?null:+this.value)"><option value="">بعد أسبوع من آخر تمرين</option>'+DAYS_AR.map(function(d,i){return '<option value="'+i+'"'+(r.dy===i?' selected':'')+'>كل '+d+'</option>';}).join('')+'</select>')+
-      ruleBox('وقت البداية',r.tm?'':'الآن: مثل آخر تمرين','<div class="rl-time"><input class="field" type="time" id="rl_tm" value="'+esc(r.tm||'')+'" onchange="put(\'settings/rules/tm\',this.value||null)">'+(r.tm?'<button class="btn sm gray" id="rl_tmx" onclick="put(\'settings/rules/tm\',null)">مثل آخر تمرين</button>':'')+'</div>')+
+    h+=sec('مواعيد الأسبوع',weekHtml()+(r.tm&&!weekSlots().length?ruleBox('وقت البداية: '+ruleClock(r.tm),'','<button class="btn sm gray" id="rl_tmx" onclick="put(\'settings/rules/tm\',null)">مثل آخر تمرين</button>'):''),
+      weekSlots().length?'عند إنشاء تمرين جديد يختار التطبيق أقرب موعد لم تُنشئ له تمرينًا. ويمكنك فتح أكثر من تمرين معًا.':'');
+    h+=sec('العدد والمدة',
       ruleBox('عدد اللاعبين في كل فريق','','<select class="field" id="rl_sz" onchange="put(\'settings/rules/sz\',+this.value||null)"><option value="">مثل آخر تمرين</option>'+Object.keys(FORMS).map(function(n){return '<option value="'+n+'"'+(+r.sz===+n?' selected':'')+'>'+n+' ضد '+n+'</option>';}).join('')+'</select>')+
       ruleBox('مدة التمرين','تظهر في رسالة الدعوة','<div class="seg rl-seg" id="rl_dur">'+[1,1.5,2,2.5,3].map(function(x){return '<button type="button" data-v="'+x+'" class="'+(invCfg().dur===x?'on':'')+'" onclick="put(\'settings/invite/dur\','+x+')">'+String(x)+' س</button>';}).join('')+'</div>'),
       'تظهر هذه القيم جاهزة عند إنشاء تمرين جديد، ويمكنك تغييرها لأي تمرين.');
@@ -6120,6 +6122,107 @@ function rulesHomeH(){ if(!isCoach||SBX||lsGet('saff_sp_rules'))return '';
   return '<div class="sim-hero" id="rulesHome" style="background:linear-gradient(135deg,#1F4E79,#2F7FC1);box-shadow:0 8px 20px rgba(31,78,121,.24)" onclick="rulesOpen()"><div class="sh-ic">🎛️</div><div class="sh-b"><div class="sh-t">إعدادات مجلس الإدارة</div><div class="sh-s">اضبط التمرين والتصويت والتأخير كما تريد</div></div><span class="sh-go" style="color:#1F4E79">افتح</span></div>'; }
 function rulesCell(top){ return '<div class="card" style="margin-top:'+top+'px"><div class="cell tap ind" id="'+(top>20?'rulesRow':'rulesBtn')+'" onclick="rulesOpen()">'+tile('#2F7FC1','gear')+'<div class="body"><div class="t">إعدادات التمرين</div><div class="s">الموعد والتصويت والتأخير والطاقات والجوائز</div></div>'+chev()+'</div></div>'; }
 (function(){var st=document.createElement('style');st.textContent='.rl-row{padding:13px 16px;border-top:.5px solid var(--sep)}.rl-row:first-child{border-top:0}.rl-row+.cell{border-top:.5px solid var(--sep)}.rl-row>b{display:block;font-size:16px;font-weight:600}.rl-row>span{display:block;font-size:13px;color:var(--label2);line-height:1.5;margin-top:2px}.rl-row>.seg,.rl-row>.field,.rl-row>.rl-time{margin-top:10px}.rl-seg button{min-width:0;padding:0 2px;height:36px;white-space:nowrap}.rl-time{display:flex;gap:10px;align-items:center}.rl-time .field{flex:1;min-width:0}.rl-time .btn{flex:none}.rl-two{display:grid;grid-template-columns:1fr 1fr}.rl-two .rl-row{border-top:0;min-width:0}.rl-two .rl-row:first-child{padding-left:0}.rl-back{background:none;border:none;color:var(--tint);font-size:16px;font-weight:600;padding:6px 0;cursor:pointer;white-space:nowrap}';document.head.appendChild(st);})();
+
+/* ===== أكثر من تمرين في الأسبوع، وطاقم التمرين (الحكم والإداري) — «تمريني» فقط =====
+   settings/rules/sl = [{d: اليوم (0 الأحد)، t: 'HH:MM'}] مواعيد الأسبوع الثابتة.
+   يمكن فتح أكثر من تمرين معًا: openSession() ترجع التمرين «المعروض»، وكل أزرار الإدارة تعمل عليه.
+   التمرين المعروض يبقى ثابتًا حتى يبدّله المستخدم أو ينتهي، فلا تُكتب نتيجة في تمرين آخر بالخطأ. */
+var SESS_CUR='', SESS_NEW='', SESS_HID=0; // SESS_NEW: تمرين أُنشئ الآن ولم يصل من قاعدة البيانات بعد
+function openSessions(){ return sessArr().filter(function(s){return s.status!=='done';}).sort(function(a,b){return startTs(a)-startTs(b)||(a.created||0)-(b.created||0);}); }
+// الافتراضي: الجاري الآن، ثم أقرب تمرين لم يمضِ على بدايته يوم كامل، ثم آخر تمرين بدأ ولم يُنهَ
+function sessDefault(L){
+  var n=Date.now(), live=L.filter(sessLive)[0];
+  return live||L.filter(function(s){return n<startTs(s)+86400000;})[0]||L[L.length-1]||null;
+}
+openSession=function(){
+  var L=openSessions(); if(!L.length)return null;
+  if(SESS_NEW&&L.some(function(s){return s.id===SESS_NEW;})){ SESS_CUR=SESS_NEW; SESS_NEW=''; }
+  var c=L.filter(function(s){return s.id===SESS_CUR;})[0]; if(c)return c;
+  c=sessDefault(L); if(ready)SESS_CUR=c.id; return c;
+};
+function sessPick(id,tab){ SESS_CUR=id; closeModal(); if(tab)go(tab); else render(); window.scrollTo(0,0); }
+// بعد غياب طويل عن التطبيق يرجع للتمرين المناسب للوقت (إذا ما فيه نافذة مفتوحة)
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){ SESS_HID=Date.now(); return; }
+  if(SESS_HID&&Date.now()-SESS_HID>1800000&&!document.getElementById('ov').classList.contains('show')&&openSessions().length>1){ SESS_CUR=''; try{render();}catch(e){} }
+});
+function sessLive(s){ return liveState(s)==='live'&&Date.now()-startTs(s)<6*3600000; }
+function sessDay(s){ return DAYS_AR[parseD(s.date).getDay()]; }
+// شريط التنقل أعلى صفحة التمرين
+function sessBarH(s,C){
+  var L=openSessions(); if(L.length<2&&!C)return '';
+  return '<div class="ss-bar" id="sessBar">'+(L.length>1?L.map(function(x){return '<button class="cap'+(x.id===s.id?' on':'')+'" data-sid="'+x.id+'" onclick="sessPick(\''+x.id+'\')">'+sessDay(x)+' <span class="num">'+parseD(x.date).getDate()+'</span>'+(sessLive(x)?' <i class="tm-dot"></i>':'')+'</button>';}).join(''):'')+
+    (C?'<button class="cap ss-add" id="sessAdd" onclick="openNewSession()">'+ic('plus','xs')+'تمرين آخر</button>':'')+'</div>';
+}
+// الرئيسية: بقية التمارين المفتوحة
+function sessOthersH(os){
+  var L=openSessions().filter(function(s){return s.id!==os.id;}), me=myId(); if(!L.length)return '';
+  return '<div class="ss-h">تمارين أخرى</div><div class="card" id="sessOthers">'+L.map(function(s){var mine=!isCoach&&me&&s.att[me], st=liveState(s);
+    return '<div class="cell tap" data-sid="'+s.id+'" onclick="sessPick(\''+s.id+'\''+(isCoach?',\'session\'':'')+')">'+dateTile(s.date)+'<div class="body"><div class="t">'+sessDay(s)+' · '+fmtStart(s)+'</div><div class="s">'+(sessLabel(s)?esc(sessLabel(s)):'تمرين')+(sessLive(s)?' · <b style="color:var(--red)">مباشر</b>':st==='live'?' · لم يُنهَ بعد':st==='ended'?' · انتهت المباراة':'')+(mine?' · <span style="color:var(--green)">أنت في القائمة</span>':'')+'</div></div>'+chev()+'</div>';}).join('')+'</div>'+
+    (isCoach?'':L.map(selfCiH).join(''));
+}
+// التصويت: إذا كان مفتوحًا لتمرينين، يظهر أولًا التمرين الذي لعبه ولم يصوّت فيه
+voteSession=function(){
+  var me=myId(), L=sessArr().filter(voteOpen).sort(function(a,b){return voteStart(b)-voteStart(a);});
+  return L.filter(function(s){return me&&inSess(s,me)&&!s.votes[me];})[0]||L.filter(function(s){return me&&inSess(s,me);})[0]||L[0]||null;
+};
+updSessions=function(){ return openSessions().filter(function(s){return s.upd&&s.updAt;}).reverse().concat(doneSessions().filter(function(s){return s.upd;})); };
+
+/* ---------- مواعيد الأسبوع ---------- */
+function weekSlots(){
+  var r=rulesRaw(), L=r.sl?vals(r.sl):(r.dy>=0&&r.dy<=6?[{d:r.dy,t:r.tm||''}]:[]);
+  return L.filter(function(x){return x&&x.d>=0&&x.d<=6;}).map(function(x){return {d:+x.d,t:/^\d\d:\d\d$/.test(x.t||'')?x.t:'20:00'};}).sort(function(a,b){return a.d-b.d||a.t.localeCompare(b.t);});
+}
+function weekSave(L){ put('settings/rules/sl',L.length?L.sort(function(a,b){return a.d-b.d||a.t.localeCompare(b.t);}):null); if(rulesRaw().dy!=null||rulesRaw().tm!=null)putMany({'settings/rules/dy':null,'settings/rules/tm':null}); }
+function weekAdd(){ var L=weekSlots(), d=L.length?(L[L.length-1].d+2)%7:(function(){var s=sessArr().sort(function(a,b){return startTs(b)-startTs(a);})[0];return s?parseD(s.date).getDay():6;})();
+  if(L.length>=7){toast('⚠️ 7 مواعيد في الأسبوع كحد أقصى');return;} L.push({d:d,t:L.length?L[L.length-1].t:nextSessDefaults().time}); weekSave(L); }
+function weekSet(i,k,v){ var L=weekSlots(); if(!L[i]||(k==='t'&&!/^\d\d:\d\d$/.test(v)))return; L[i][k]=k==='d'?+v:v; weekSave(L); }
+function weekDel(i){ var L=weekSlots(); L.splice(i,1); weekSave(L); }
+// أول موعد بعد وقت معيّن. free: يتجاوز المواعيد التي أُنشئ لها تمرين
+function weekNext(after,free){
+  var L=weekSlots(), x=new Date(after), cnt0={}; if(!L.length)return null; x.setHours(0,0,0,0);
+  if(free)sessArr().forEach(function(s){cnt0[s.date]=(cnt0[s.date]||0)+1;});
+  for(var g=0;g<400;g++){ var ds=fmtD(x), D=L.filter(function(s){return s.d===x.getDay();});
+    for(var i=free?(cnt0[ds]||0):0;i<D.length;i++){ if(startTs({date:ds,time:D[i].t})>after)return {date:ds,time:D[i].t}; }
+    x.setDate(x.getDate()+1); }
+  return null;
+}
+function weekTxt(){ var L=weekSlots(); return L.length?L.map(function(x){return DAYS_AR[x.d];}).filter(function(x,i,a){return a.indexOf(x)===i;}).join(' و'):''; }
+function weekHtml(){
+  var L=weekSlots();
+  return L.map(function(x,i){return '<div class="rl-row ss-slot" data-i="'+i+'"><select class="field" aria-label="اليوم" onchange="weekSet('+i+',\'d\',this.value)">'+DAYS_AR.map(function(d,k){return '<option value="'+k+'"'+(k===x.d?' selected':'')+'>'+d+'</option>';}).join('')+'</select><input class="field" type="time" aria-label="الوقت" value="'+x.t+'" onchange="weekSet('+i+',\'t\',this.value)"><button class="ss-del" aria-label="حذف الموعد" onclick="weekDel('+i+')">'+ic('trash','s')+'</button></div>';}).join('')+
+    (L.length?'':'<div class="rl-row"><b>لا توجد مواعيد ثابتة</b><span>التمرين الجديد يأخذ يوم ووقت آخر تمرين.</span></div>')+
+    '<div class="cell tap" id="weekAdd" onclick="weekAdd()"><div class="body"><div class="t" style="color:var(--tint);font-weight:700">+ إضافة موعد في الأسبوع</div></div></div>';
+}
+// فريق الشهر يظهر بعد آخر تمرين في الشهر: الموعد القادم من الجدول، وبدون جدول بعد أسبوع
+function weekAfter(s){ var n=weekNext(startTs(s)); return n?startTs(n):startTs(s)+7*86400000; }
+
+/* ---------- الإداري: يختاره مجلس الإدارة لكل تمرين (اسم وصورة، بدون صلاحيات) ---------- */
+function mgrOf(s){ if(!s)return null; if(s.mgr&&P(s.mgr))return {id:s.mgr,name:pname(s.mgr)}; var n=String(s.mgrName||'').trim(); return n?{name:n}:null; }
+function staffHTML(s,C){
+  var one=function(id,r,t,icon,act){ if(!r&&!C)return '';
+    var face=r&&r.id?avatar(r.id):'<span class="avatar">'+(r?esc(r.name.charAt(0)):ic(icon,'s'))+'</span>';
+    var click=C?act:r.id?'openPlayer(\''+r.id+'\')':'';
+    return '<div class="cell'+(click?' tap':'')+'" id="'+id+'Row"'+(click?' onclick="'+click+'"':'')+'>'+face+'<div class="body"><div class="s">'+t+'</div><div class="t" id="'+id+'Name">'+(r?esc(r.name):'<span class="muted">اختر</span>')+'</div></div></div>'; };
+  var h=one('ref',refOf(s),'الحكم','whistle','openRef()')+one('mgr',mgrOf(s),'الإداري','people','openMgr()');
+  return h?'<div class="card ss-staff" id="staffCard">'+h+'</div>':'';
+}
+function openMgr(){
+  var s=openSession(); if(!s||!isCoach)return; var r=mgrOf(s), other=!!(r&&!r.id);
+  var ps=playersArr().slice().sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
+  openModal(mh('إداري التمرين')+'<div class="card pad"><select class="field" id="mgrSel" onchange="document.getElementById(\'mgrBox\').style.display=this.value===\'__other\'?\'block\':\'none\'"><option value="">بدون إداري</option>'+
+    ps.map(function(p){return '<option value="'+p.id+'"'+(r&&r.id===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('')+'<option value="__other"'+(other?' selected':'')+'>شخص من خارج اللاعبين…</option></select>'+
+    '<div id="mgrBox" style="display:'+(other?'block':'none')+';margin-top:10px"><input class="field" id="mgrOther" maxlength="30" placeholder="اسم الإداري" value="'+(other?esc(r.name):'')+'"></div>'+
+    '<div class="foot" style="margin-top:8px">يظهر اسمه للاعبين في صفحة التمرين. التعديل يبقى لمن يعرف كلمة سر مجلس الإدارة.</div></div>'+
+    '<div class="m-foot"><button class="btn" id="mgrSave" onclick="saveMgr(\''+s.id+'\')">حفظ</button></div>');
+}
+function saveMgr(sid){
+  var v=document.getElementById('mgrSel').value, m={}, b='sessions/'+sid+'/', n=v==='__other'?document.getElementById('mgrOther').value.trim():'';
+  if(v==='__other'&&!n){toast('⚠️ اكتب اسم الإداري');return;}
+  m[b+'mgr']=v&&v!=='__other'?v:null; m[b+'mgrName']=n||null;
+  putMany(m); closeModal(); toast(v?'تم حفظ الإداري':'تم إلغاء الإداري');
+}
+(function(){var st=document.createElement('style');st.textContent='.ss-bar{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none}.ss-bar::-webkit-scrollbar{display:none}.ss-bar .cap{flex:none}.ss-add{color:var(--tint);display:inline-flex;align-items:center;gap:4px}.ss-h{font-size:15px;font-weight:700;color:var(--label2);margin:16px 4px 8px}.ss-staff{display:flex;margin-bottom:12px}.ss-staff .cell{flex:1;min-width:0;padding:10px 12px}.ss-staff .cell+.cell{border-inline-start:.5px solid var(--sep)}.ss-staff .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ss-slot{display:flex;gap:10px;align-items:center}.ss-slot .field{margin-top:0!important;flex:1.35;min-width:0;padding-inline:10px}.ss-slot select.field{flex:1;padding-left:28px;background-position:10px 50%}.ss-del{flex:none;width:40px;height:40px;border:none;border-radius:50%;background:var(--fill);color:var(--red);display:inline-flex;align-items:center;justify-content:center}';document.head.appendChild(st);})();
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
