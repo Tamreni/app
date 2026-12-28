@@ -44,7 +44,7 @@ const SPORT = process.argv[2], THEME = process.argv[3]||'light';
   await page.click('#ov .m-x'); await page.waitForTimeout(300);
   // التمرين والمؤقت
   await page.click('[data-t=session]'); await page.waitForTimeout(100);
-  await page.click('text=تمرين جديد'); await page.waitForSelector('#ns_save'); await page.click('#ns_save'); await page.waitForTimeout(400);
+  await page.click('text=تمرين جديد'); await page.waitForSelector('#ns_save'); if(await page.$('#ns_pdf'))await page.click('#ns_pdf [data-v=m]'); await page.click('#ns_save'); await page.waitForTimeout(400);
   if(await page.isVisible('#ov.show')) await page.click('#ov .m-x'); await page.waitForTimeout(200);
   const pg=await page.textContent('#pg-session');
   ok(pg.includes('النتيجة (السيتات)')&&pg.includes(SPORT==='padel'?'تسجيل الجيمات':'تسجيل النقاط'),'عناوين: «تسجيل ...» و«النتيجة (السيتات)»');

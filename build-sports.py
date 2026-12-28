@@ -8,9 +8,11 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-padel.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
+              # رابط التجربة ?try=padel يفتح رياضة معلّقة على هذا الجهاز وحده
+              'try{var _t=(location.search.match(/[?&]try=(volleyball|padel)(&|$)/)||[])[1]; if(_t){localStorage.setItem("saff_sp_try",_t);localStorage.setItem("saff_sp_sport",_t);} _t=localStorage.getItem("saff_sp_try"); SOON=SOON.filter(function(k){return k!==_t;});}catch(e){}\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
               'var GID=(function(){var m=location.search.match(/[?&]g=([A-Za-z0-9_\\-]+)/),g=m&&m[1];try{if(g)localStorage.setItem("saff_sp_group",g);else g=localStorage.getItem("saff_sp_group");}catch(e){} if(/[?&]local(&|=|$)/.test(location.search))return "local"; return g||"";})();\n'
               'var ROOT = "tm/"+(GID||"none")+"/"+SPORT;')
@@ -209,6 +211,19 @@ CHANGES=[
  ("🟠 متأخر مرة:","🟠 عليهم تأخير:",1),
  ("'+x.ok+' من 2';}","'+x.ok+' من '+lateRule().c;}",1),
  ("'\\nتأخيران = حرمان 3 تمارين · حضور تمرينين في الوقت يمحو تأخيرًا'","'\\n'+lateRuleTxt()",1),
+ # ===== جولات البادل (sports-padel.js) =====
+ ("var res=plScore(s,id,sc); if(res){","var pr=pdRes(s,id), res=pr?null:plScore(s,id,sc); if(pr){x.w+=pr.w;x.l+=pr.l;x.d+=pr.d;} if(res){",1),
+ ("tm=teamOf(s,id), resT=0;\n    if(tm){","tm=teamOf(s,id), pe=pdElo(s,id), resT=pe||0;\n    if(pe===null&&tm){",1),
+ ("if(s.status!=='done')return; var ta=teamOf(s,A.id)","if(s.status!=='done')return; if(pdR(s)){var ph=pdH2H(s,A.id,B.id); both+=ph.n; wA+=ph.a; wB+=ph.b; return;} var ta=teamOf(s,A.id)",1),
+ ("  if(hasLineup(s)) h+=gh('التشكيلة',!done","  h+=pdDetailH(s);\n  if(hasLineup(s)&&!pdR(s)) h+=gh('التشكيلة',!done",1),
+ ("<div class=\"t\">'+esc(s.teams.A.name)+' <span style=\"display:inline-flex;","<div class=\"t\">'+(pdR(s)?pdTitle(s)+'</div></div>'+chev()+'</div>':esc(s.teams.A.name)+' <span style=\"display:inline-flex;",1),
+ ("</span> '+esc(s.teams.B.name)+'</div>'+\n        '</div>'+chev()+'</div>';","</span> '+esc(s.teams.B.name)+'</div>'+\n        '</div>'+chev()+'</div>');",1),
+ ("Object.keys(s.goals||{}).length>0);\n  if(ended)","Object.keys(s.goals||{}).length>0)||pdPlayed(s).length>0;\n  if(ended)",1),
+ ("  if(kind==='sum'||kind==='post'){\n","  if(kind==='post'&&pdR(s)) y=pdPoster(s,{c:c,y:y,F:F,txt:txt,R:R,P0:P0,shead:shead,rowBox:rowBox,circleImg:circleImg});\n  else if(kind==='sum'||kind==='post'){\n",1),
+ ("kitty:ruleKitty()});","kitty:ruleKitty(),vb:pdNewVb()});",1),
+ ("var LN=[['def','الدفاع'],['mid','الوسط'],['att','الهجوم']]","var LN=(SPORT==='padel'?[['def','اليسار'],['att','اليمين']]:[['def','الدفاع'],['mid','الوسط'],['att','الهجوم']])",1),
+ ("if(liveState(os))a.push('الأهداف');","if(pdR(os)){if(pdLast(os))a.push('الجولات');if(pdPlayed(os).length)a.push('الترتيب');}else if(liveState(os))a.push(SETS_SPORT?'النتيجة':'الأهداف');",1),
+ ("toast('تم إنشاء التمرين — اختر اللاعبين ثم وزّع الفريقين');","toast(SPORT==='padel'?'تم إنشاء التمرين. اختر اللاعبين':'تم إنشاء التمرين — اختر اللاعبين ثم وزّع الفريقين');",1),
  # ===== رسالة رفض الحفظ (قواعد الحماية) =====
  ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
  # ===== طلبات المستخدم (27 ديسمبر): بدون «الإعدادات والنسخ الاحتياطي»، والعمر والجوال اختياريان، وبدون رمز القرد =====

@@ -28,6 +28,10 @@ for th in light dark; do
   echo "padel-match $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done
 for th in light dark; do
+  o=$(timeout 250 node tests/test_padel_rounds.js "$W" $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "padel-rounds $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+done
+for th in light dark; do
   o=$(SHOT=$W/vbc_$th.png timeout 150 node tests/test_vb_custom.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH\|Error')
   echo "vb-custom $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH\|Error'|head -3; [ "$f" -gt 0 ] && fail=1
 done

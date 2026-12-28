@@ -19,7 +19,7 @@ const SP = process.argv[2], THEME = process.argv[3]||'light';
     await page.selectOption('#f_pos',['RT','LF'][i%2]); await page.click('#f_save'); await page.waitForTimeout(40);
   }
   await page.click('[data-t=session]'); await page.waitForTimeout(100);
-  await page.click('text=تمرين جديد'); await page.waitForSelector('#ns_save'); await page.click('#ns_save'); await page.waitForTimeout(400);
+  await page.click('text=تمرين جديد'); await page.waitForSelector('#ns_save'); await page.click('#ns_pdf [data-v=m]'); await page.click('#ns_save'); await page.waitForTimeout(400);
   if(await page.isVisible('#ov.show')) await page.click('#ov .m-x');
   await page.waitForTimeout(300);
   // حضور 4 لاعبين وتوزيعهم: كل فريق زوج

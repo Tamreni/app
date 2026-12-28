@@ -23,6 +23,14 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   for(const k of ['volleyball','padel']){ await page.click(`[data-soon=${k}]`); await page.waitForTimeout(250); ok(await page.evaluate(()=>SPORT==='football'&&/قريبًا/.test((document.getElementById('toast')||document.body).textContent)),k+': الضغط ما يفتحها ويقول قريبًا'); }
   await page.evaluate(()=>setSport('volleyball')); ok(await page.evaluate(()=>SPORT==='football'&&localStorage.getItem('saff_sp_sport')!=='padel'),'ما تنفتح من الكود');
   const t=await page.evaluate(()=>window.__fbTree().tm.g1); ok(t.volleyball.players.v1.name==='لاعب طائرة'&&t.padel.players.d1.name==='لاعب بادل','بيانات الطائرة والبادل باقية كما هي');
+  // رابط التجربة يفتح البادل على هذا الجهاز وحده، بعدة ملاعب وتحفظ في قاعدة البيانات
+  { const c2=await browser.newContext({viewport:{width:390,height:844},locale:'ar'}), p2=await c2.newPage(), e2=[]; p2.on('pageerror',e=>e2.push(e.message));
+    await p2.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>{const u=r.request().url(); return u.includes('firebase-app-compat')?r.fulfill({status:200,contentType:'application/javascript',body:mock}):u.includes('firebasejs')?r.fulfill({status:200,contentType:'application/javascript',body:'/**/'}):r.abort();});
+    await p2.addInitScript(()=>{localStorage.setItem('saff_sp_coach_g1','1');localStorage.setItem('saff_sp_news','["padel1"]');localStorage.setItem('saff_sp_crowdintro','1'); var P={},a={}; for(var i=0;i<8;i++){P['p'+i]={name:'ل'+i,age:20,pos:i%2?'LF':'RT',attrs:{pac:70,sho:70,pas:70,dri:70,def:70,phy:70},created:1};a['p'+i]=true;} window.__SEED={tm_groups:{g1:{name:'شباب الحي',created:1,ch:'x'}},tm:{g1:{padel:{players:P,sessions:{s1:{num:1,date:'2027-01-05',time:'20:00',size:2,status:'open',created:1,att:a,teams:{A:{name:'أ'},B:{name:'ب'}},vb:{f:'r',ct:2}}}}}}};});
+    await p2.goto('http://127.0.0.1:8765/sports.html?g=g1&try=padel'); await p2.waitForSelector('#pg-home.active'); await p2.waitForTimeout(400);
+    ok(await p2.evaluate(()=>SPORT==='padel'&&SOON.join()==='volleyball'),'رابط التجربة يفتح البادل وتبقى الطائرة معلّقة');
+    await p2.evaluate(()=>go('session')); await p2.click('#pdNext'); await p2.waitForTimeout(300); ok(await p2.evaluate(()=>Object.keys(window.__fbTree().tm.g1.padel.sessions.s1.vb.m).length===2&&pdM(openSession()).length===2),'الجولة تُحفظ في قاعدة البيانات');
+    await p2.goto('http://127.0.0.1:8765/sports.html?g=g1'); await p2.waitForSelector('#pg-home.active'); ok(await p2.evaluate(()=>SPORT==='padel'),'يبقى مفتوحًا على هذا الجهاز'); ok(!e2.length,'تجربة البادل بدون أخطاء '+e2.join()); await c2.close(); }
   await page.evaluate(()=>closeModal()); await page.waitForTimeout(300);
   // قائمة المتأخرين
   ok(!(await page.$('#lateCard')),'قائمة المتأخرين مطفية من البداية');

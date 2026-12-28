@@ -41,7 +41,7 @@ function vbTarget(v,idx){return idx===v.best-1?15:25;}   // السيت الأخ�
 function vbSetDoneAt(x,idx,v){ if(SPORT==='padel'){var m=Math.max(x.a,x.b),d=Math.abs(x.a-x.b);return m>=7||(m>=6&&d>=2);} return vbSetDone(x,vbTarget(v,idx)); }
 function vbSetDone(x,target){return Math.max(x.a,x.b)>=target&&Math.abs(x.a-x.b)>=2;}
 function vbCur(v){var l=v.sets[v.sets.length-1];return l&&!l.done?l:null;}
-function vbSave(s,v){var o={};v.sets.forEach(function(x,i){o['s'+(i+1)]={a:x.a,b:x.b,done:x.done};});put('sessions/'+s.id+'/vb',{best:v.best,sets:v.sets.length?o:null,pt:v.pt||null,lg:v.lg||null,gp:v.gp||null});}
+function vbSave(s,v){var o={}, r=(s.vb||{});v.sets.forEach(function(x,i){o['s'+(i+1)]={a:x.a,b:x.b,done:x.done};});put('sessions/'+s.id+'/vb',{best:v.best,sets:v.sets.length?o:null,pt:v.pt||null,lg:v.lg||null,gp:v.gp||null,f:r.f||null,ct:r.ct||null,gm:r.gm||null,m:r.m||null});}
 
 /* ===== البادل نقطة نقطة: 0 · 15 · 30 · 40 · جيم، وعند 40–40 أفضلية أو نقطة ذهبية، وعند 6–6 جيم فاصل لـ 7 نقاط ===== */
 // v.pt = نقاط الجيم الحالي بالترتيب ('a' أو 'b' لكل نقطة) · v.lg = نقاط آخر جيم انتهى (للتراجع) · v.gp = النقطة الذهبية
@@ -110,6 +110,7 @@ tmActive=function(s){if(!s||s.matchEnd)return false;var t=tmOf(s);return vbOf(s)
 h2HTML=function(){return '';};
 rotationHTML=function(){return '';};
 goalCount=function(){return {g:{},a:{}};};
+koHTML=function(){return '';}; // «دقّ الكورة» للكورة فقط
 }
 
 function vbPoint(t,d,vIn){
@@ -134,7 +135,7 @@ function vbDel(sid,k){
 // إضافة سيت كامل يدوياً (إذا نسيت تسجّل النقاط مباشرة)
 function vbSaveSet(){
   var s=openSession(); if(!s)return; var a=parseInt(document.getElementById('vb_a').value,10), b=parseInt(document.getElementById('vb_b').value,10);
-  if(!(a>=0)||!(b>=0)||a===b){toast('⚠️ اكتب نتيجة صحيحة (ما فيه تعادل في الطائرة)');return;}
+  if(!(a>=0)||!(b>=0)||a===b){toast('⚠️ اكتب نتيجة صحيحة (السيت لا ينتهي بالتعادل)');return;}
   var v=vbOf(s); if(vbCur(v))v.sets.pop(); v.pt=''; v.lg='';
   v.sets.push({k:'s'+(v.sets.length+1),a:a,b:b,done:true}); vbSave(s,v); closeModal(); toast('تم تسجيل السيت');
 }
