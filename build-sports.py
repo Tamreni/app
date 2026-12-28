@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
@@ -129,6 +129,18 @@ CHANGES=[
 .gs-img{display:block;width:100%;height:220px;object-fit:cover;object-position:top;border-radius:12px}.gs-vid{display:block;width:100%;height:300px;border-radius:12px;background:#06231B}
 .gs-b{display:flex;gap:10px;margin-top:12px}.gs-b .btn{flex:1}.gs-b .btn.gray{flex:0 0 92px}
 .sim-hero .sh-ic{''',1),
+ # ===== «عين المدرب»: إحصائيات فيديو التمرين وأثرها على الطاقات (sports-video.js) =====
+ ("Object.keys(u).forEach(function(k){su+=u[k];}); Object.keys(u).forEach(function(k){u[k]/=su;});","Object.keys(u).forEach(function(k){su+=u[k];}); Object.keys(u).forEach(function(k){u[k]/=su;}); var vd=x.vid||{}; Object.keys(vd).forEach(function(k){if(!(k in u))u[k]=0;});",1),
+ ("var want=xs*u[k]+(carry[k]||0),","var want=xs*u[k]+(vd[k]||0)+(carry[k]||0),",1),
+ ("resT:resT,late:late,apps:stats[id]?stats[id].apps:0});","resT:resT,late:late,apps:stats[id]?stats[id].apps:0,vid:vidDelta(s,id,parts)});",1),
+ ("    h+=gh('الملاحظات')+'<textarea class=\"field\" rows=\"3\"","    h+=vidSecH(s);\n    h+=gh('الملاحظات')+'<textarea class=\"field\" rows=\"3\"",1),
+ ("  if(isCoach&&s.status==='done') h+='<div class=\"m-foot\"><button class=\"btn tinted\" onclick=\"reopenSession(","  if(done||Object.keys(vidP(s)).length) h+=vidSecH(s);\n  if(isCoach&&s.status==='done') h+='<div class=\"m-foot\"><button class=\"btn tinted\" onclick=\"reopenSession(",1),
+ ("h+=guideHomeH(); h+=bdayHomeH();","h+=vidHomeH(); h+=guideHomeH(); h+=bdayHomeH();",1),
+ ("go:'شاهد الدليل',act:'guideOpen()'}\n];","""go:'شاهد الدليل',act:'guideOpen()'},
+  {id:'vid1',coach:1,ic:'🎥',t:'جديد: عين المدرب',h:'إحصائيات من فيديو التمرين',s:'صوّر التمرين بجوال ثابت، والتطبيق يحسب جري كل لاعب وسرعته.',
+   rows:[['🏃','المسافة والسرعة','تدخل في طاقتي السرعة والبدنية'],['👆','أنت تسمّي اللاعبين','يعرض لك صورة اللاعب وتختار اسمه'],['🔒','الفيديو يبقى في جهازك','ولا يُرفع إلى الإنترنت']],
+   go:'افتح عين المدرب',act:'vidHome()'}
+];""",1),
  # ===== رسالة رفض الحفظ (قواعد الحماية) =====
  ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
  # ===== طلبات المستخدم (27 ديسمبر): بدون «الإعدادات والنسخ الاحتياطي»، والعمر والجوال اختياريان، وبدون رمز القرد =====
