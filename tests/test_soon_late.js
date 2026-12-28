@@ -10,7 +10,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   await page.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>{const u=r.request().url(); if(u.includes('firebase-app-compat'))return r.fulfill({status:200,contentType:'application/javascript',body:mock}); if(u.includes('firebasejs'))return r.fulfill({status:200,contentType:'application/javascript',body:'/**/'}); return r.abort();});
   // جهاز كان آخر مرة على الطائرة، ومجموعة فيها بيانات طائرة وبادل قديمة
   await page.addInitScript(()=>{ if(!localStorage.getItem('saff_sp_sport')&&!sessionStorage.getItem('init')){localStorage.setItem('saff_sp_sport','volleyball');sessionStorage.setItem('init','1');}
-    localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_crowdintro','1');localStorage.setItem('saff_sp_coach_g1','1');localStorage.setItem('saff_sp_news',JSON.stringify(['totm2','sim1','guide1','vid2']));
+    localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_crowdintro','1');localStorage.setItem('saff_sp_coach_g1','1');localStorage.setItem('saff_sp_news',JSON.stringify(['totm2','sim1','guide1','vid2','rules1']));
     var A={pac:70,sho:70,pas:70,dri:70,def:70,phy:70,gk:25}, P={}; ['سالم','فهد','ناصر','علي'].forEach(function(n,i){P['p'+i]={name:n,age:25,pos:'CM',attrs:A,created:1};});
     var ses=function(num,late){var d='2026-01-0'+num,ci={},ls={}; Object.keys(P).forEach(function(k){ci[k]=1;ls[k]=k===late;}); return {num:num,date:d,time:'20:00',size:5,status:'done',created:num,finished:num,att:{p0:true,p1:true,p2:true,p3:true},checkin:ci,lateSet:ls,teams:{A:{name:'أ',slots:{}},B:{name:'ب',slots:{}}},ratings:{},goals:{}};};
     window.__SEED={tm_groups:{g1:{name:'شباب الحي',created:1,ch:'x'}},tm:{g1:{football:{players:P,sessions:{s1:ses(1,'p0'),s2:ses(2,'p0')}},volleyball:{players:{v1:{name:'لاعب طائرة',pos:'SET',age:20}}},padel:{players:{d1:{name:'لاعب بادل',pos:'RT',age:20}}}}}}; });
@@ -26,7 +26,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   await page.evaluate(()=>closeModal()); await page.waitForTimeout(300);
   // قائمة المتأخرين
   ok(!(await page.$('#lateCard')),'قائمة المتأخرين مطفية من البداية');
-  await page.evaluate(()=>openSettings()); await page.waitForSelector('#lateToggle'); await page.waitForTimeout(350); await page.screenshot({path:`${W}/late-setting-${THEME}.png`});
+  await page.evaluate(()=>rulesOpen('att')); await page.waitForSelector('#lateToggle'); await page.waitForTimeout(350); await page.screenshot({path:`${W}/late-setting-${THEME}.png`});
   await page.click('#lateToggle'); await page.waitForTimeout(250);
   ok(await page.$eval('#lateToggle .switch',e=>e.classList.contains('on')),'تشتغل من الإعدادات');
   ok(await page.evaluate(()=>S.settings.late.from===3&&lateBoard().banned.length===0&&lateBoard().once.length===0),'الحساب يبدأ من التمرين القادم وما يحاسب على القديم');
@@ -39,7 +39,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   // نافذة مجلس الإدارة بدون الإعدادات والنسخ، والعمر والجوال اختياريان، وبدون القرد
   await page.evaluate(()=>go('home')); await page.waitForTimeout(150);
   ok(!(await page.textContent('#pg-home')).includes('النسخ الاحتياطي'),'الرئيسية بدون «الإعدادات والنسخ الاحتياطي»');
-  await page.click('#coachBtn'); await page.waitForSelector('#logoutBtn'); const bd=await page.textContent('#ov.show'); ok(!/النسخ|الإعدادات|التصميم/.test(bd)&&bd.includes('قائمة المتأخرين'),'زر مجلس الإدارة: الخروج وقائمة المتأخرين فقط');
+  await page.click('#coachBtn'); await page.waitForSelector('#logoutBtn'); const bd=await page.textContent('#ov.show'); ok(!/النسخ|التصميم/.test(bd)&&bd.includes('إعدادات التمرين'),'زر مجلس الإدارة: إعدادات التمرين والخروج، بدون النسخ الاحتياطي');
   await page.evaluate(()=>{closeModal();openPlayerForm();}); await page.waitForSelector('#f_name'); const pf=await page.textContent('#ov.show'); ok(pf.includes('العمر (اختياري)')&&pf.includes('رقم الجوال (اختياري'),'نموذج اللاعب: العمر والجوال اختياريان');
   await page.fill('#f_name','بدون عمر'); await page.click('#f_save'); await page.waitForTimeout(250);
   ok(await page.evaluate(()=>{const p=playersArr().find(x=>x.name==='بدون عمر');return !!p&&!p.age&&!missingOf(p).includes('العمر');}),'الإدارة تضيف لاعب بدون عمر ولا جوال، وما ينحسب ناقص');
@@ -55,7 +55,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   ok(await page.evaluate(()=>pushState()==='no')&&!(await page.$('#pushCard,#pushLink')),'التذكيرات مخفية لين تشتغل للمجموعات');
   const src=fs.readFileSync(__dirname+'/../sports.html','utf8');
   ok(!/نخبة السبت'|training_elite|pmwg|potm-2026|24\.820861/.test(src),'بدون بيانات خاصة بنخبة السبت');
-  ok(await page.evaluate(()=>[simHomeH,totmTeam,openTotmArchive,totmShare,changeCore].every(f=>typeof f==='function')&&NEWS.length===4),'توقّع الطاقات وفريق الشهر وأرشيفه موجودة');
+  ok(await page.evaluate(()=>[simHomeH,totmTeam,openTotmArchive,totmShare,changeCore].every(f=>typeof f==='function')&&NEWS.length===5),'توقّع الطاقات وفريق الشهر وأرشيفه موجودة');
   ok(errors.length===0,'بدون أخطاء '+errors.slice(0,3).join(' | '));
   await browser.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});

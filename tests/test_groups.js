@@ -13,7 +13,7 @@ const fs=require('fs'), SP=process.argv[2], THEME=process.argv[3]||'light';
     return r.abort();});
   await page.route(/cdn\.jsdelivr/,r=>r.abort());
   const ok=(c,m)=>{ if(!c){ console.log('❌ FAIL: '+m); process.exitCode=1;} else console.log('✓ '+m); };
-  await page.addInitScript(()=>{window.__PERSIST=true;try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_news','["totm2","sim1","guide1","vid2"]');}catch(e){}});
+  await page.addInitScript(()=>{window.__PERSIST=true;try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_news','["totm2","sim1","guide1","vid2","rules1"]');}catch(e){}});
   const base='http://127.0.0.1:8765/sports.html';
   const tree=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('__fb')||'{}'));
   const createGroup=async(name,code)=>{

@@ -51,7 +51,7 @@ const FB=process.env.FBDIR, BASE='http://127.0.0.1:8765/sports.html';
   await mk.evaluate(()=>{closeModal();put('players/z1',{name:'أ',age:20,pos:'CM',attrs:{}});}); await w(mk); ok((await st(mk)).n===1,'وإضافة لاعب فيها');
   await mk.evaluate(()=>{localStorage.setItem('saff_sp_sport','padel');}); await mk.reload(); await home(mk); ok((await st(mk)).coach,'والتبديل بين الرياضات');
   // 7) حذف مجموعة: من داخل المجموعة فقط
-  const dl=await dev({saff_sp_news:'["totm2","sim1","guide1","vid2"]',saff_sp_crowdintro:'1'}); await dl.goto(BASE); await dl.waitForSelector('.grprow'); ok((await dl.$$('.grprow')).length===2&&await dl.isVisible('#grpQ'),'القائمة فيها بحث ومجموعتان');
+  const dl=await dev({saff_sp_news:'["totm2","sim1","guide1","vid2","rules1"]',saff_sp_crowdintro:'1'}); await dl.goto(BASE); await dl.waitForSelector('.grprow'); ok((await dl.$$('.grprow')).length===2&&await dl.isVisible('#grpQ'),'القائمة فيها بحث ومجموعتان');
   await dl.fill('#grpQ','ثانيه'); ok((await dl.$$('.grprow')).length===1,'البحث يصفّي المجموعات'); await dl.fill('#grpQ','');
   ok(!(await dl.textContent('#grpOv')).includes('حذف'),'القائمة الخارجية بدون أي خيار حذف');
   await dl.click('.grprow[data-id='+g+']'); await dl.waitForSelector('#jc'); await dl.fill('#jc','new99'); await dl.click('#jGo'); await home(dl); await dl.evaluate(()=>{closeModal();sportMenu();}); ok(!(await dl.$('#grpDel')),'اللاعب ما يشوف زر الحذف داخل المجموعة'); await dl.evaluate(()=>grpDelForm()); ok(!(await dl.$('#gdc')),'ولا يفتحه من الكود');

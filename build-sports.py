@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
@@ -141,10 +141,60 @@ CHANGES=[
    rows:[['⚽️','لقطات الكرة','تمريرات وقطع وتسديدات، وتدخل في الطاقات'],['✅','تأكيدك للمشكوك فيه','اللقطة غير الواضحة لا تُحسب حتى تؤكدها'],['🏃','المسافة والسرعة','تدخل في طاقتي السرعة والبدنية'],['👆','أنت تسمّي اللاعبين','يعرض لك صورة اللاعب وتختار اسمه'],['🔒','الفيديو يبقى في جهازك','ولا يُرفع إلى الإنترنت']],
    go:'افتح عين المدرب',act:'vidHome()'}
 ];""",1),
+ # ===== «إعدادات مجلس الإدارة» (sports-settings.js) =====
+ ("h+=vidHomeH(); h+=guideHomeH();","h+=rulesHomeH(); h+=vidHomeH(); h+=guideHomeH();",1),
+ ("act:'vidHome()'}\n];","""act:'vidHome()'},
+  {id:'rules1',coach:1,ic:'🎛️',t:'جديد: إعدادات مجلس الإدارة',h:'التمرين كما تريده أنت',s:'صفحة واحدة تضبط منها قواعد مجموعتك.',
+   rows:[['📅','التمرين الجديد','اليوم والوقت والعدد والقطة جاهزة مسبقًا'],['⏰','التأخير','دقائق السماح ومدة الإيقاف'],['⭐','التصويت','متى يفتح وكم يستمر'],['📈','الطاقات والجوائز','سرعة تغيّر الطاقات، ولاعب الشهر وفريقه']],
+   go:'افتح الإعدادات',act:'rulesOpen()'}
+];""",1),
+ ("Date.now()>=startTs(s)+VOTE_AFTER;","Date.now()>=voteStart(s);",1),
+ ("' ويستمر 12 ساعةً.'","' ويستمر '+hrsTxt(ruleOf(s,'vl'))+'.'",1),
+ ("رجع التصويت للمدة الافتراضية (12 ساعةً)'","رجع التصويت إلى مدته المعتادة ('+hrsTxt(ruleCfg('vl'))+')'",1),
+ ("يفتح بعد ساعتين من بداية التمرين. لابد","يفتح بعد التمرين. لابد",1),
+ (":'<div class=\"small muted\" style=\"margin-bottom:8px\">يفتح تصويت اللاعبين '",":!ruleOf(s,'vo')?'<div class=\"small muted\" id=\"voteOff\" style=\"margin-bottom:8px\">تصويت اللاعبين متوقف من إعدادات التمرين. اختر أفضل لاعب بنفسك.</div>':'<div class=\"small muted\" style=\"margin-bottom:8px\">يفتح تصويت اللاعبين '",1),
+ ("        '<div class=\"vend\" id=\"voteEndRow\">","        (!ruleOf(s,'vo')?'':'<div class=\"vend\" id=\"voteEndRow\">",1),
+ ("onclick=\"resetVoteEnd()\">الافتراضي</button>':'')+'</div>'+","onclick=\"resetVoteEnd()\">الافتراضي</button>':'')+'</div>')+",1),
+ ("if(s.status!=='done'&&Date.now()<voteEnd(s)){","if(s.status!=='done'&&ruleOf(s,'vo')&&Date.now()<voteEnd(s)){",1),
+ ("else if(Date.now()<voteStart(s)) msg","else if(ruleOf(s,'vo')&&Date.now()<voteStart(s)) msg",1),
+ ("mp['sessions/'+s.id+'/status']='done';","mp['sessions/'+s.id+'/status']='done'; mp['sessions/'+s.id+'/rules']=ruleSnap();",1),
+ ("st.field=clone(S.settings.field);","st.field=clone(S.settings.field); if((S.settings||{}).rules) st.rules=clone(S.settings.rules);",1),
+ ("var K=x.apps<5?.9:x.apps<15?.7:.55;","var K=(x.apps<5?.9:x.apps<15?.7:.55)*(x.rt==null?ruleCfg('rt'):x.rt);",1),
+ ("vid:vidDelta(s,id,parts)});","rt:ruleOf(s,'rt'),vid:ruleOf(s,'rt')?vidDelta(s,id,parts):{}});",1),
+ ("isLate(s,id))?-.25:0;","isLate(s,id)&&ruleOf(s,'lt'))?-.25:0;",1),
+ ("(lm>0?' · <span style=\"color:var(--orange)\">متأخر '+cnt(lm,'دقيقة')+'</span>':' · في الوقت 👏')","(lm>ruleOf(s2,'gr')?' · <span style=\"color:var(--orange)\">متأخر '+cnt(lm,'دقيقة')+'</span>':' · في الوقت 👏')",1),
+ ("من بداية يوم التمرين إلى 3 ساعات بعد بدايته، ويُحسب","من بداية يوم التمرين إلى '+hrsTxt(ruleCfg('cc'))+' بعد بدايته، ويُحسب",1),
+ ("teams:{A:{name:'الأخضر',color:lastS","teams:{A:{name:ruleTeam('A'),color:lastS",1),
+ ("B:{name:'الأبيض',color:lastS","B:{name:ruleTeam('B'),color:lastS",1),
+ ("att:{},goals:{},ratings:{},status:'open',created:Date.now()});","att:{},goals:{},ratings:{},status:'open',created:Date.now(),kitty:ruleKitty()});",1),
+ ("Math.ceil(n*2/3))","Math.ceil(n*ruleFrac(ruleM(ym,'pa'))-1e-9))",1),
+ ("تقييم (لعبوا ثلثين تمارين الشهر على الأقل)'","تقييم (لعبوا '+ruleShare(ruleM(ym,'pa'))+' تمارين الشهر على الأقل)'",1),
+ ("تقييم من اللي لعبوا ثلثين التمارين على الأقل'","تقييم من اللي لعبوا '+ruleShare(ruleM(pym,'pa'))+' التمارين على الأقل'",1),
+ ("n*TOTM_NEED-1e-9","n*ruleFrac(ruleM(ym,'tn'))-1e-9",1),
+ ("لعبوا 50٪ على الأقل من تمارين الشهر","لعبوا '+ruleM(ym,'tn')+'٪ على الأقل من تمارين الشهر",2),
+ # قائمة المتأخرين: الأرقام من الإعدادات
+ ("if(x.late>=2){x.ban=LATE_BAN;","if(x.late>=lateRule().n){x.ban=lateRule().b;",1),
+ ("if(x.ok>=2){x.late--;","if(x.ok>=lateRule().c){x.late--;",1),
+ ("{return {id:id,ok:st[id].ok};}","{return {id:id,ok:st[id].ok,late:st[id].late};}",1),
+ ("تأخيران = قائمة الحرمان · المحروم يوقف عن 3 تمارين متتالية · حضور تمرينين في الوقت يمحو تأخيرًا واحدًا. تتحدّث","'+lateRuleTxt()+'. تتحدّث",1),
+ ("'+x.ok+' من 2 · باقي '+(2-x.ok===1?'تمرين واحد':'تمرينين')+' ويُمحى</div></div><span class=\"rb r-mid num\">1/2</span>","'+x.ok+' من '+lateRule().c+' · باقي '+cnt(lateRule().c-x.ok,'تمرين',1)+' ويُمحى تأخير</div></div><span class=\"rb r-mid num\">'+x.late+'/'+lateRule().n+'</span>",1),
+ ("🟠 متأخر مرة</span>","🟠 عليهم تأخير</span>",1),
+ ("· متأخر مرة <b","· عليهم تأخير <b",1),
+ ("حضر تمرينين في الوقت وانمحى تأخيره","التزم بالوقت وانمحى تأخيره",1),
+ ("sub:'تأخّر مرة · باقي '+(x.ok?'تمرين واحد':'تمرينين')+' ويُمحى'","sub:'تأخّر '+(x.late===2?'مرتين':'مرة')+' · باقي '+cnt(lateRule().c-x.ok,'تمرين',1)+' ويُمحى'",1),
+ ("[['2','تأخيران يدخلانك قائمة الحرمان'","[[String(lateRule().n),latesTxt(lateRule().n)+' = قائمة الحرمان'",1),
+ ("['3','المحروم يوقف عن ثلاثة تمارين متتالية'","[String(lateRule().b),'المحروم يوقف عن '+cnt(lateRule().b,'تمرين',1)",1),
+ ("'حضور تمرينين في الوقت يمحو تأخيرًا واحدًا','rgba","'حضور '+cnt(lateRule().c,'تمرين',1)+' في الوقت يمحو تأخيرًا واحدًا','rgba",1),
+ ("var filled=r.k==='once'?(r.ok||0):2;","var LC=lateRule().c, filled=r.k==='once'?(r.ok||0):LC;",1),
+ ("txt(filled+'/2',","txt(filled+'/'+LC,",1),
+ ("for(var d=0;d<2;d++){ var dx=x+112","for(var d=0;d<LC;d++){ var dx=x+112",1),
+ ("🟠 متأخر مرة:","🟠 عليهم تأخير:",1),
+ ("'+x.ok+' من 2';}","'+x.ok+' من '+lateRule().c;}",1),
+ ("'\\nتأخيران = حرمان 3 تمارين · حضور تمرينين في الوقت يمحو تأخيرًا'","'\\n'+lateRuleTxt()",1),
  # ===== رسالة رفض الحفظ (قواعد الحماية) =====
  ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
  # ===== طلبات المستخدم (27 ديسمبر): بدون «الإعدادات والنسخ الاحتياطي»، والعمر والجوال اختياريان، وبدون رمز القرد =====
- ('  if(isCoach) h+=\'<div class="card" style="margin-top:26px"><div class="cell tap ind" onclick="openSettings()">\'+tile(\'#8E8E93\',\'gear\')+\'<div class="body"><div class="t">الإعدادات والنسخ الاحتياطي</div></div>\'+chev()+\'</div></div>\';\n','',1),
+ ('  if(isCoach) h+=\'<div class="card" style="margin-top:26px"><div class="cell tap ind" onclick="openSettings()">\'+tile(\'#8E8E93\',\'gear\')+\'<div class="body"><div class="t">الإعدادات والنسخ الاحتياطي</div></div>\'+chev()+\'</div></div>\';\n','  if(isCoach) h+=rulesCell(26);\n',1),
  ('🙈 ','',4),
  ('رقم الجوال (للواتساب، يشوفه مجلس الإدارة بس)','رقم الجوال (اختياري، للواتساب ويشوفه مجلس الإدارة بس)',1),
  ('\'<span class="lbl">العمر</span><input class="field num" id="f_age"','\'<span class="lbl">العمر (اختياري)</span><input class="field num" id="f_age"',1),

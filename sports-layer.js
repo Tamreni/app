@@ -294,16 +294,12 @@ function grpPassSave(){
   (SEC.on?db.ref('tm_secrets/'+GID+'/jh').set(jh).then(function(){return db.ref('tm_groups/'+GID+'/lk').set(true);}):db.ref('tm_groups/'+GID+'/jh').set(jh)).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
 }
 
-/* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من زر «مجلس الإدارة» إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
+/* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من «إعدادات التمرين» إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
 function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:[]}:null; }
 function lateToggle(){
   var on=!!lateBase(), os=openSession();
   put('settings/late',on?null:{on:true,from:(os&&+os.num)||nextSessNum()});
   toast(on?'تم إيقاف قائمة المتأخرين':'تم تشغيل قائمة المتأخرين');
-}
-function lateSettingH(){
-  var on=!!lateBase();
-  return gh('الالتزام بالوقت')+'<div class="card"><div class="cell tap ind" id="lateToggle" onclick="lateToggle()">'+tile('#FF3B30','warn')+'<div class="body"><div class="t">قائمة المتأخرين</div><div class="s">تأخيران = إيقاف 3 تمارين، وحضور تمرينين في الوقت يمحو تأخيرًا. تراها الإدارة فقط</div></div><span class="switch'+(on?' on':'')+'"></span></div></div>';
 }
 
 var GROUP_PUSH=false; // خلّها true بعد ما تدعم send.js مجموعات «تمريني»

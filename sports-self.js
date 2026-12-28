@@ -109,7 +109,7 @@ function saveSelfReg(){
 
 /* ---------- نافذة مجلس الإدارة: بدل «الإعدادات والنسخ الاحتياطي» (انشالت بطلب المستخدم) ---------- */
 openSettingsInner=function(first){
-  var h=mh('مجلس الإدارة')+lateSettingH()+
+  var h=mh('مجلس الإدارة')+rulesCell(0)+
     '<div class="card" style="margin-top:26px"><div class="cell tap" id="logoutBtn" onclick="coachLogout()"><div class="body" style="text-align:center"><div class="t" style="color:var(--red)">الخروج من صلاحيات مجلس الإدارة</div></div></div></div>';
   if(first)openModal(h); else setModal(h);
 };
