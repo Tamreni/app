@@ -3,6 +3,7 @@
    البيانات: sessions/<id>/vid = {at, p:{اللاعب:{m دقائق الرصد, d أمتار, ts أعلى سرعة كم/س, sp انطلاقات, hi نسبة الجري السريع, ev:{sh,kp,dr,tk,sv}}}} */
 var VID_MIN=5, VID_NEED=6; // أقل دقائق رصد للاعب، وأقل عدد لاعبين حتى تكون المقارنة عادلة
 var VID_EV={sh:['تسديدة على المرمى','sho'],kp:['تمريرة مفتاحية','pas'],dr:['مراوغة ناجحة','dri'],tk:['قطع كرة','def'],sv:['تصدٍّ','rf']};
+NOUN['انطلاقة']=['انطلاقة','انطلاقتان','انطلاقتين','انطلاقات','انطلاقةً','واحدة'];
 NOUN['مقطع']=['مقطع','مقطعان','مقطعين','مقاطع','مقطعًا','واحد'];
 function vidP(s){return (s&&s.vid&&s.vid.p)||{};}
 function vidField(s){var v=vidP(s);return Object.keys(v).filter(function(id){return P(id)&&P(id).pos!=='GK'&&(v[id].m||0)>=VID_MIN;});}
@@ -30,7 +31,7 @@ function vidRowsH(s){
   var v=vidP(s), ids=Object.keys(v).filter(function(id){return P(id);}).sort(function(a,b){return (v[b].m>=VID_MIN)-(v[a].m>=VID_MIN)||v[b].d/Math.max(v[b].m,.1)-v[a].d/Math.max(v[a].m,.1);});
   return ids.map(function(id){var x=v[id],few=!(x.m>=VID_MIN),e=vidEvTxt(x.ev);
     return '<div class="cell tap vidrow" data-id="'+id+'" onclick="openPlayer(\''+id+'\')">'+avatar(id)+'<div class="body"><div class="t">'+esc(pname(id))+'</div>'+
-      (few?'<div class="s">'+(x.m?'رُصد '+x.m+' دقيقة فقط، ولا تكفي للمقارنة':'لم تُرصد حركته')+'</div>':'<div class="s">أعلى سرعة '+x.ts+' كم/س · '+(x.sp||0)+' انطلاقة · رُصد '+x.m+' دقيقة</div>')+
+      (few?'<div class="s">'+(x.m?'رُصد أقل من '+VID_MIN+' دقائق، ولا تكفي للمقارنة':'لم تُرصد حركته')+'</div>':'<div class="s">أعلى سرعة '+x.ts+' كم/س'+(x.sp?' · '+cnt(x.sp,'انطلاقة'):'')+'</div><div class="s">رُصد '+cnt(x.m,'دقيقة')+'</div>')+
       (e?'<div class="s">'+e+'</div>':'')+'</div>'+(few?'':'<span style="text-align:center"><b class="num" style="font-size:19px">'+Math.round(x.d/x.m)+'</b><span class="small muted" style="display:block">متر/دقيقة</span></span>')+'</div>';}).join('');
 }
 function vidSecH(s){
@@ -45,7 +46,7 @@ function vidOpen(sid){
   if(!isCoach||!S.sessions[sid])return;
   lsSet('saff_sp_vidseen','1');
   if(!vidLd) vidLd=['video-core.js','video-ui.js'].reduce(function(p,f){return p.then(function(){return new Promise(function(ok,no){var e=document.createElement('script');e.src=f+'?v='+BUILD;e.onload=ok;e.onerror=function(){no(new Error(f));};document.head.appendChild(e);});});},Promise.resolve());
-  toast('لحظة، تُفتح «عين المدرب»'); vidLd.then(function(){closeModal();VU.open(sid);}).catch(function(){vidLd=null;toast('⚠️ تعذّر الفتح، تحقق من الإنترنت');});
+  vidLd.then(function(){closeModal();VU.open(sid);}).catch(function(){vidLd=null;toast('⚠️ تعذّر الفتح، تحقق من الإنترنت');});
 }
 // من الرئيسية: التمرين المفتوح إذا بدأ، وإلا آخر تمرين انتهى
 function vidLast(){var o=openSession(); if(o&&participants(o).length&&Date.now()>new Date(o.date+'T'+o.time).getTime())return o; return doneSessions()[0]||o;}

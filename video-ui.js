@@ -94,7 +94,7 @@ async function detect(tiles){
   var all=[];
   for(var q=0;q<tiles.length;q++){ var t=tiles[q],sc=Math.min(S0/t.w,S0/t.h),n=S0*S0; tx.fillStyle='rgb(114,114,114)';tx.fillRect(0,0,S0,S0);tx.drawImage(vid,t.x,t.y,t.w,t.h,0,0,t.w*sc,t.h*sc);
     var d=tx.getImageData(0,0,S0,S0).data; for(var i=0,j=0;i<n;i++,j+=4){inp[i]=d[j+2];inp[n+i]=d[j+1];inp[2*n+i]=d[j];} // YOLOX: ترتيب الألوان أزرق ثم أخضر ثم أحمر
-    var f={};f[sess.inputNames[0]]=new ort.Tensor('float32',inp,[1,3,S0,S0]); var o=await sess.run(f),k=o[sess.outputNames[0]],B=VC.decode(k.data,S0,.3,sc,t.x,t.y); if(k.dispose)k.dispose();
+    var f={};f[sess.inputNames[0]]=new ort.Tensor('float32',inp,[1,3,S0,S0]); var o=await sess.run(f),k=o[sess.outputNames[0]],B=VC.decode(k.data,S0,.2,sc,t.x,t.y); if(k.dispose)k.dispose();
     B.forEach(function(b){var x=(b.x-t.x)*sc,y=(b.y-t.y)*sc,w=b.w*sc,h=b.h*sc; b.c=mean(d,x+w*.32,y+h*.2,x+w*.68,y+h*.45).concat(mean(d,x+w*.32,y+h*.52,x+w*.68,y+h*.64));}); all=all.concat(B); }
   return VC.nms(all,.5);
 }

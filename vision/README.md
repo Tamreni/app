@@ -1,0 +1,2 @@
+- `yolox_s.onnx`: YOLOX-s (Megvii), Apache License 2.0. https://github.com/Megvii-BaseDetection/YOLOX (release 0.1.1rc0)
+- `ort*`: ONNX Runtime Web 1.31.1 (Microsoft), MIT License. https://github.com/microsoft/onnxruntime
