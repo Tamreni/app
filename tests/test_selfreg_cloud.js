@@ -13,7 +13,7 @@ const fs=require('fs');
     return r.abort();});
   await page.route(/cdn\.jsdelivr/,r=>r.abort());
   const ok=(c,m)=>{ if(!c){ console.log('❌ FAIL: '+m); process.exitCode=1;} else console.log('✓ '+m); };
-  await page.addInitScript(()=>{window.__PERSIST=true;try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_news','["totm2","sim1"]');}catch(e){}});
+  await page.addInitScript(()=>{window.__PERSIST=true;try{localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_news','["totm2","sim1","tour2"]');}catch(e){}});
   const base='http://127.0.0.1:8765/sports.html';
   await page.goto(base); await page.waitForSelector('#grpNew');
   await page.click('#grpNew'); await page.fill('#gn','مجموعة الصور'); await page.fill('#gj','play77'); await page.fill('#gc','4321'); await page.click('#gSave'); await page.click('#gsEnter');

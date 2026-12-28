@@ -51,8 +51,6 @@ CHANGES=[
   "  if(!SETS_SPORT){ h+=board('الهدّافون','goals');\n  h+=board('المايسترو (صناعة الأهداف)','assists'); }",1),
  ("cmpRow('الأهداف',sa.goals||0,sb.goals||0)+cmpRow('الصناعة',sa.assists||0,sb.assists||0)+\n    cmpRow('أهداف لكل تمرين',pg(sa,'goals'),pg(sb,'goals'))+",
   "(SETS_SPORT?'':cmpRow('الأهداف',sa.goals||0,sb.goals||0)+cmpRow('الصناعة',sa.assists||0,sb.assists||0)+\n    cmpRow('أهداف لكل تمرين',pg(sa,'goals'),pg(sb,'goals')))+",1),
- ("p:'الهدّافين وصنّاع الأهداف وأفضل لاعب — تتحدّث أول ما تنتهي المباراة.'",
-  "p:(SETS_SPORT?'الأكثر فوزاً وحضوراً وأفضل لاعب — تتحدّث أول ما تنتهي المباراة.':'الهدّافين وصنّاع الأهداف وأفضل لاعب — تتحدّث أول ما تنتهي المباراة.')",1),
  ("f('ball','var(--tint)','الأهداف والصناعة حسب المركز')+","(SETS_SPORT?'':f('ball','var(--tint)','الأهداف والصناعة حسب المركز'))+",1),
  ("    // الأهداف: كل فريق في جهته\n",
   "    if(SETS_SPORT){ var vsets=vbOf(s).sets; if(vsets.length){ y=shead(y,'السيتات'); var vh=64; rowBox(y-6,vsets.length*vh+18);\n"
@@ -120,6 +118,9 @@ CHANGES=[
    rows:[['▶️','مقطع الشرح','من إضافة اللاعبين إلى إنهاء التمرين'],['🕐','متى ترسل كل صورة؟','جدول واضح ترجع إليه في أي وقت'],['🔒','لمجلس الإدارة فقط','لا تظهر هذه الصفحة للاعبين']],
    go:'شاهد الدليل',act:'guideOpen()'}
 ];""",1),
+ # ===== الجولة: التصويت قد يكون متوقفًا، واللاعب يستطيع إضافة نفسه =====
+ ("function tourVote(){return true;}","function tourVote(){return !!ruleCfg('vo');}",1),
+ ("بعدها تستطيع التصويت وتسجيل حضورك.'","وإذا لم تجد اسمك فأضف نفسك من صفحة الدخول.'",1),
  ("return NEWS.filter(function(n){return sn.indexOf(n.id)<0;});","return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach);});",1),
  ("تطلع صورة جاهزة ترسلها في القروب.</div>'","تطلع صورة جاهزة ترسلها في القروب.</div><button class=\"btn gray block\" id=\"guideLink\" style=\"margin-top:12px\" onclick=\"closeModal();guideOpen()\">متى أرسل كل صورة؟</button>'",1),
  (".sim-hero .sh-ic{",'''.gd-row{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:.5px solid var(--sep)}.gd-row>div{flex:1;min-width:0}.gd-row b{display:block;font-size:16px}.gd-row div span{display:block;font-size:14px;color:var(--label2);line-height:1.5}
@@ -168,7 +169,7 @@ CHANGES=[
  ("Date.now()>=startTs(s)+VOTE_AFTER;","Date.now()>=voteStart(s);",1),
  ("' ويستمر 12 ساعةً.'","' ويستمر '+hrsTxt(ruleOf(s,'vl'))+'.'",1),
  ("رجع التصويت للمدة الافتراضية (12 ساعةً)'","رجع التصويت إلى مدته المعتادة ('+hrsTxt(ruleCfg('vl'))+')'",1),
- ("يفتح بعد ساعتين من بداية التمرين. لابد","يفتح بعد التمرين. لابد",1),
+ ("function tourApp(){return document.title;}","function tourApp(){var g=GID!=='local'&&GROUP.name; return g?(/^تمرين(\\s|$)/.test(g)?g:'تمرين '+g):'تمريني';}",1),
  (":'<div class=\"small muted\" style=\"margin-bottom:8px\">يفتح تصويت اللاعبين '",":!ruleOf(s,'vo')?'<div class=\"small muted\" id=\"voteOff\" style=\"margin-bottom:8px\">تصويت اللاعبين متوقف من إعدادات التمرين. اختر أفضل لاعب بنفسك.</div>':'<div class=\"small muted\" style=\"margin-bottom:8px\">يفتح تصويت اللاعبين '",1),
  ("        '<div class=\"vend\" id=\"voteEndRow\">","        (!ruleOf(s,'vo')?'':'<div class=\"vend\" id=\"voteEndRow\">",1),
  ("onclick=\"resetVoteEnd()\">الافتراضي</button>':'')+'</div>'+","onclick=\"resetVoteEnd()\">الافتراضي</button>':'')+'</div>')+",1),
