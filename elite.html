@@ -517,6 +517,10 @@ html.vvfix .tabbar,html.vvfix body.v2 .tabbar{bottom:auto;top:var(--vvh);transfo
 .tour-t{font-size:19px;font-weight:900;flex:1}
 .tour-n{font-size:13px;color:var(--label2)}
 .tour-p{font-size:16px;line-height:1.65;color:var(--label2);margin:10px 2px 12px}
+.tour-bar{height:4px;border-radius:2px;background:var(--fill,rgba(120,120,128,.14));overflow:hidden;margin-top:12px}.tour-bar i{display:block;height:100%;border-radius:2px;background:var(--green)}
+.tour-demo{border:1px solid var(--sep,rgba(120,120,128,.2));border-radius:14px;padding:10px 12px;margin:0 0 14px}.tour-demo .spark{display:block;width:100%;height:80px}
+.td-sim{font-size:32px}.td-cap,.td-q{text-align:center;font-size:13px;color:var(--label2);margin-top:4px}.td-q{font-size:15px;font-weight:700;color:var(--label);margin:0 0 8px}
+.td-names{display:flex;justify-content:space-between;font-size:13px}.td-duo{display:flex;gap:10px}.td-duo span{flex:1;text-align:center;padding:10px;border-radius:12px;font-size:14px;font-weight:700;background:var(--fill,rgba(120,120,128,.14))}.td-duo .on{outline:2px solid var(--green);color:var(--green)}
 .tour-ft{display:flex;align-items:center;gap:8px}
 .tour-skip{background:none;border:none;color:var(--label2);font-size:15px;cursor:pointer}
 .rpub{margin:8px 4px 0;font-size:13px;color:var(--label2)} .rpub.on{color:var(--green);font-weight:700}
@@ -862,7 +866,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261228144536';
+var BUILD='20261228172738';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1299,6 +1303,9 @@ var NEWS=[
    rows:[['🎯','اختر وش بتسوي','أهداف، صناعات، تقييمك، ونتيجة فريقك'],['📊','شوف وش يتغيّر','تقييمك العام وكل طاقة، قبل وبعد'],['🧪','تجربة فقط','ما يتحفظ شيء، وطاقاتك الحقيقية ما تتغيّر']],
    go:'جرّبها الحين',act:'simOpenMine()'}
 ];
+NEWS.push({id:'tour2',ic:'🧭',t:'جديد: جولة في المزايا',h:'اعرف كل ما في التطبيق',s:'جولة أوسع تمرّ بك على المزايا واحدةً واحدة.',
+   rows:[['⚖️','المقارنات','كيف تقارن بين أي لاعبين'],['🔮','توقّع طاقاتك','كيف تعرف أثر أدائك على طاقاتك'],['🗂️','الأرشيف والإحصائيات','أين تجد النتائج السابقة والترتيب']],
+   go:'ابدأ الجولة',act:'openTour()'});
 function newsSeen(){ try{return JSON.parse(lsGet('saff_el_news')||'[]');}catch(e){return [];} }
 function newsPending(){ var sn=newsSeen(); return NEWS.filter(function(n){return sn.indexOf(n.id)<0;}); }
 function newsSeenAll(){ lsSet('saff_el_news',JSON.stringify(NEWS.map(function(n){return n.id;}))); }
@@ -1336,40 +1343,57 @@ function openCrowdIntro(){
 function crowdIntroAfter(){ if(!isCoach&&playersArr().length&&!myId()&&!meSkipped()) setTimeout(function(){askMe();},300); }
 /* ---------- جولة سريعة للزوار الجدد ---------- */
 /* ---------- جولة سريعة: تأشّر على مكان كل ميزة في الصفحة ---------- */
+// كل خطوة: sel العنصر الذي نؤشّر عليه · tab الصفحة · demo رسم توضيحي · need تظهر فقط إذا كان عنصرها موجودًا
 function tourSteps(){
-  var app=document.title;
-  return [
-   {sel:null, ic:'👋', t:'أهلاً بك في '+app, p:'جولة سريعة نوريك فيها مكان كل شي في التطبيق.'},
-   {sel:'#upcomingCard', ic:'🔴', t:'التمرين', p:'هنا موعد التمرين، وأثناءه تتابع النتيجة مباشرة. اضغط عليه وتشوف التشكيلة ومركزك والمسجّلين.'},
-   {sel:'#voteCard', ic:'⭐', t:'صوّت لأفضل لاعب', p:'يفتح بعد ساعتين من بداية التمرين. لابد من إدخال اسمك للتمكن من التصويت.'},
-   {sel:'.tab[data-t=players]', ic:'👥', t:'اللاعبون', p:'بطاقة كل لاعب: تقييمه وطاقاته'+(FEAT_JOKER?' وأوسمته مثل 🃏 الجوكر':'')+'. الطاقات تتعدّل بعد انتهاء تصويت أفضل لاعب. اضغط على أي لاعب لملفه.'},
-   {sel:'.tab[data-t=archive]', ic:'🗂️', t:'الأرشيف', p:'كل التمارين السابقة بنتائجها وتشكيلاتها وتقييماتها.'},
-   {sel:'.tab[data-t=stats]', ic:'📊', t:'الإحصائيات', p:'الهدّافين وصنّاع الأهداف وأفضل لاعب — تتحدّث أول ما تنتهي المباراة.'},
-   {sel:'#themeBtn', ic:'🌙', t:'الوضع الداكن', p:'من هنا تغيّر المظهر: فاتح أو داكن أو حسب جوالك.'},
-   {sel:null, ic:'📲', t:'ثبّته على جوالك', p:'في Safari اضغط الثلاث نقاط ⋯ ثم مشاركة ⬆︎ ثم «إضافة إلى الشاشة الرئيسية»، ويصير عندك كتطبيق.'}
-  ];
+  var k=ATTR_KEYS, two=playersArr().length>1, inst=isStandalone(), h=[];
+  var add=function(x){h.push(x);};
+  add({sel:null, ic:'👋', t:'أهلًا بك في '+tourApp(), p:'هذه جولة تعرّفك على مزايا التطبيق واحدةً واحدة. تستطيع تخطّيها الآن، والرجوع إليها متى شئت من أسفل الصفحة الرئيسية.'});
+  add({sel:'#guestLine', need:1, ic:'🔑', t:'سجّل دخولك', p:'ابحث عن اسمك أو اختره من القائمة، ثم اكتب كلمة سر من 4 أرقام. بعدها تستطيع التصويت وتسجيل حضورك.'});
+  add({sel:'#upcomingCard', ic:'🔴', t:'التمرين', p:'في الرئيسية تجد موعد التمرين، وتتابع نتيجته مباشرة وقت اللعب. اضغط على بطاقته لترى التشكيلة ومركزك وأسماء المسجّلين.'});
+  add({sel:'#selfCi', ic:'✅', t:'سجّل حضورك', p:'في يوم التمرين تظهر لك بطاقة في الرئيسية. اضغطها عند وصولك إلى الملعب ليُسجَّل حضورك.'});
+  if(tourVote()) add({sel:'#voteCard', ic:'⭐', t:'صوّت لأفضل لاعب', p:'يفتح التصويت بعد التمرين، وتختار من تراه الأفضل بين من لعبوا.'});
+  if(!SETS_TOUR()) add({sel:'#simHome', ic:'🔮', t:'توقّع طاقاتك', p:'اختر عدد أهدافك وصناعاتك وتقييمك، وترى كيف ستتغيّر طاقاتك. هذه تجربة فقط، ولا تغيّر طاقاتك الحقيقية.',
+    demo:'<div class="sim-big td-sim"><b class="num">74</b><i>→</i><b class="num up">75</b></div><div class="td-cap">مثال: سجّلت هدفين وفاز فريقك</div>'});
+  if(crowdCfg().on&&crowdPool().length>=3) add({sel:'#crowdCard', ic:'🤝', t:'قيّم زملاءك', p:'يظهر لك لاعبان وسؤال واحد، وتضغط على الأفضل. رأيك سرّي، ويدخل في حساب طاقات اللاعبين.',
+    demo:'<div class="td-q">من الأفضل في '+ATTR[k[0]]+'؟</div><div class="td-duo"><span class="on">لاعب 1 ✓</span><span>لاعب 2</span></div>'});
+  add({tab:'players', sel:'.tab[data-t=players]', ic:'👥', t:'اللاعبون', p:'لكل لاعب بطاقة فيها تقييمه وطاقاته'+(FEAT_JOKER?' وأوسمته مثل 🃏 الجوكر':'')+'. ابحث بالاسم، أو صفِّ اللاعبين حسب المركز، أو رتّبهم كما تريد.'});
+  if(two) add({tab:'players', sel:'#cmpBtn', ic:'⚖️', t:'قارن بين لاعبين', p:'اختر أي لاعبين لترى طاقاتهما وإحصائياتهما جنبًا إلى جنب، ومن فاز أكثر عندما لعبا ضد بعضهما. الأفضل يظهر بالأخضر.',
+    demo:'<div class="td-names"><b>لاعب 1</b><b>لاعب 2</b></div>'+cmpRow(ATTR[k[0]],82,74,{max:99})+cmpRow(ATTR[k[1]],69,77,{max:99})+cmpRow(ATTR[k[2]],80,71,{max:99})});
+  add({tab:'players', sel:'#pGrid .pcard', ic:'📈', t:'ملف اللاعب', p:'اضغط على أي لاعب لترى إحصائياته وآخر تقييماته، وكيف تغيّر مستواه بعد كل تمرين.', demo:sparkline([70,71,71,73,72,75])});
+  add({tab:'archive', sel:'.tab[data-t=archive]', ic:'🗂️', t:'الأرشيف', p:'هنا كل التمارين السابقة بنتائجها وتشكيلاتها وتقييماتها'+(SETS_TOUR()?'.':'، ومعها فريق كل شهر ولاعب الشهر.')});
+  add({tab:'stats', sel:'.tab[data-t=stats]', ic:'📊', t:'الإحصائيات', p:(SETS_TOUR()?'':'ترتيب الهدّافين وصنّاع الأهداف، و')+'الأعلى تقييمًا والأكثر حضورًا وفوزًا وتأخرًا. وفي أسفل الصفحة شرح طريقة حساب التقييم.'});
+  add({sel:'#injCard', ic:'💰', t:'القطة والمصابون', p:'إذا كانت على التمرين قطة، رأيت في الرئيسية المبلغ المطلوب منك وهل سُجّل دفعك. وفيها أيضًا قائمة المصابين وموعد عودتهم.'});
+  if(pushState()!=='no') add({sel:'#pushLink', ic:'🔔', t:'التذكيرات', p:'فعّلها ليصلك تنبيه على جوالك قبل التمرين، وعند فتح التصويت.'});
+  add({sel:'#themeBtn', ic:'🌙', t:'الوضع الداكن', p:'من هنا تختار شكل التطبيق: فاتح، أو داكن، أو حسب إعداد جوالك.'});
+  if(!inst) add({sel:null, ic:'📲', t:'ثبّته على جوالك', p:isIOS()?'في Safari اضغط زر المشاركة ⬆︎ (وقد تجده داخل النقاط الثلاث ⋯)، ثم «إضافة إلى الشاشة الرئيسية»، فيظهر بين تطبيقاتك.':'في Chrome اضغط النقاط الثلاث ⋮، ثم «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»، فيظهر بين تطبيقاتك.'});
+  return h;
 }
+function tourVote(){return true;}
+function tourApp(){return document.title;}
+function SETS_TOUR(){return typeof SETS_SPORT!=='undefined'&&SETS_SPORT;} // رياضات السيتات (الطائرة والبادل): بلا أهداف ولا توقّع طاقات
 var tourI=0, tourFirst=false, tourList=[];
 function openTour(first){
   tourFirst=!!first; closeModal(); go('home'); window.scrollTo(0,0);
-  // نتجاهل الخطوات اللي عنصرها مو موجود الحين (مثلاً بطاقة التصويت قبل فتحه)
-  tourList=tourSteps().filter(function(x){return !x.sel||document.querySelector(x.sel);});
+  // إذا كان العنصر غير موجود الآن (مثل بطاقة التصويت قبل فتحه) تظهر بطاقة الشرح في الوسط بلا تأشير
+  tourList=tourSteps().filter(function(x){return !x.need||document.querySelector(x.sel);});
   tourI=0; var o=document.getElementById('tourOv'); if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o);}
   o.className='on'; window.addEventListener('resize',tourPlace); window.addEventListener('scroll',tourPlace,true); tourInner();
 }
 function tourInner(){
   var o=document.getElementById('tourOv'); if(!o)return;
   var x=tourList[tourI], last=tourI===tourList.length-1, n=tourList.length;
+  if(curTab!==(x.tab||'home')) go(x.tab||'home');
   o.innerHTML='<div class="tour-hole" id="tourHole"></div><div class="tour-bub" id="tour">'+
     '<div class="tour-hd"><span class="tour-ic">'+x.ic+'</span><b class="tour-t">'+esc(x.t)+'</b><span class="tour-n num">'+(tourI+1)+'/'+n+'</span></div>'+
-    '<p class="tour-p">'+esc(x.p)+'</p>'+
+    '<div class="tour-bar"><i style="width:'+((tourI+1)/n*100)+'%"></i></div><p class="tour-p">'+esc(x.p)+'</p>'+(x.demo?'<div class="tour-demo" aria-hidden="true">'+x.demo+'</div>':'')+
     '<div class="tour-ft"><button class="lnk tour-skip" id="tourSkip" onclick="tourDone()">تخطّي</button><span style="flex:1"></span>'+
     (tourI>0?'<button class="btn gray sm" id="tourBack" onclick="tourI--;tourInner()">السابق</button>':'')+
     '<button class="btn sm" id="tourNext" onclick="'+(last?'tourDone()':'tourI++;tourInner()')+'">'+(last?'يلا نبدأ 🚀':'التالي')+'</button></div></div>';
   var el=x.sel&&document.querySelector(x.sel);
   if(el&&!el.closest('.tabbar,.nav')){ var r=el.getBoundingClientRect(); if(r.top<90||r.bottom>innerHeight-260) window.scrollTo({top:window.scrollY+r.top-110}); }
-  tourPlace();
+  tourPlace(); clearTimeout(tourT); tourT=setTimeout(tourPlace,1100); // بعد حركة دخول البطاقات يستقر المكان
 }
+var tourT=0;
 function tourPlace(){
   var o=document.getElementById('tourOv'); if(!o||!o.classList.contains('on'))return;
   var x=tourList[tourI], hole=document.getElementById('tourHole'), bub=document.getElementById('tour'); if(!x||!hole||!bub)return;
@@ -1379,10 +1403,12 @@ function tourPlace(){
   hole.style.cssText='left:'+(r.left-pad)+'px;top:'+(r.top-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px;border-radius:'+Math.min(22,r.height/2+pad)+'px';
   var below=r.top+r.height/2<H/2; bub.className='tour-bub '+(below?'below':'above');
   if(below){bub.style.top=(r.bottom+pad+14)+'px';bub.style.bottom='';} else {bub.style.bottom=(H-r.top+pad+14)+'px';bub.style.top='';}
+  // إذا لم تكفِ المساحة بجانب العنصر توضع البطاقة في أسفل الشاشة فلا يخرج منها شيء
+  if((below?H-r.bottom:r.top)-pad-14<bub.offsetHeight+10){ hole.style.cssText='left:50%;top:42%;width:0;height:0;'; bub.className='tour-bub mid'; bub.style.top=''; bub.style.bottom=''; return; }
   var ax=Math.max(26,Math.min(W-26,r.left+r.width/2)); bub.style.setProperty('--ax',(ax-12)+'px');
 }
 function tourDone(){
-  lsSet('saff_el_tour','1'); newsSeenAll(); var o=document.getElementById('tourOv'); if(o){o.className='';o.innerHTML='';}
+  lsSet('saff_el_tour','1'); clearTimeout(tourT); if(tourFirst)newsSeenAll(); if(curTab!=='home')go('home'); var o=document.getElementById('tourOv'); if(o){o.className='';o.innerHTML='';}
   window.removeEventListener('resize',tourPlace); window.removeEventListener('scroll',tourPlace,true);
   if(tourFirst&&needCrowdIntro()){ setTimeout(openCrowdIntro,350); return; }
   if(tourFirst&&!isCoach&&playersArr().length&&!myId()&&!meSkipped()) setTimeout(function(){askMe();},350);
@@ -2562,7 +2588,7 @@ function renderHome(el){
     h+='<div style="margin-top:22px">'+emptyBox('people','أهلاً بك في تمرين نخبة السبت',isCoach?'ابدأ بإضافة اللاعبين من تبويب «اللاعبون».':'اضغط «صلاحيات مجلس الإدارة» في الأعلى وأدخل كلمة السر لتبدأ.')+'</div>';
   }
   if(pushState()!=='no') h+='<div class="foot" style="text-align:center;margin-top:18px"><a href="#" id="pushLink" style="color:var(--tint);font-weight:600" onclick="event.preventDefault();openPush()">🔔 التذكيرات</a></div>';
-  if(ps.length) h+='<div class="foot" style="text-align:center;margin-top:22px"><a href="#" id="tourLink" style="color:var(--tint);font-weight:600" onclick="event.preventDefault();openTour()">🧭 جولة سريعة في التطبيق</a></div>';
+  if(ps.length) h+='<div class="foot" style="text-align:center;margin-top:22px"><a href="#" id="tourLink" style="color:var(--tint);font-weight:600" onclick="event.preventDefault();openTour()">🧭 جولة في مزايا التطبيق</a></div>';
   if(isCoach&&!SBX) h+='<div class="card" style="margin-top:14px"><div class="cell tap ind" id="sbxEnter" onclick="enterSandbox()">'+tile('#AF52DE','star',true)+'<div class="body"><div class="t">🧪 تمرين تجريبي</div><div class="s">جرّب كل شي (التحضير، التصويت، النتيجة…) بدون ما يشوفه اللاعبون</div></div>'+chev()+'</div></div>';
   h+=lateCardH(); h+=crowdAdminCardH();
   if(isCoach) h+='<div class="card" style="margin-top:26px"><div class="cell tap ind" onclick="openSettings()">'+tile('#8E8E93','gear')+'<div class="body"><div class="t">الإعدادات والنسخ الاحتياطي</div></div>'+chev()+'</div></div>';
