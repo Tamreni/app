@@ -72,29 +72,14 @@ function weekHtml(){
 // فريق الشهر يظهر بعد آخر تمرين في الشهر: الموعد القادم من الجدول، وبدون جدول بعد أسبوع
 function weekAfter(s){ var n=weekNext(startTs(s)); return n?startTs(n):startTs(s)+7*86400000; }
 
-/* ---------- الإداري: يختاره مجلس الإدارة لكل تمرين (اسم وصورة، بدون صلاحيات) ---------- */
+/* ---------- طاقم التمرين: الحكم والإداري (صلاحية الإداري في sports-mgr.js) ---------- */
 function mgrOf(s){ if(!s)return null; if(s.mgr&&P(s.mgr))return {id:s.mgr,name:pname(s.mgr)}; var n=String(s.mgrName||'').trim(); return n?{name:n}:null; }
 function staffHTML(s,C){
   var one=function(id,r,t,icon,act){ if(!r&&!C)return '';
     var face=r&&r.id?avatar(r.id):'<span class="avatar">'+(r?esc(r.name.charAt(0)):ic(icon,'s'))+'</span>';
-    var click=C?act:r.id?'openPlayer(\''+r.id+'\')':'';
+    var click=C&&!(MGR&&id==='mgr')?act:r.id?'openPlayer(\''+r.id+'\')':'';
     return '<div class="cell'+(click?' tap':'')+'" id="'+id+'Row"'+(click?' onclick="'+click+'"':'')+'>'+face+'<div class="body"><div class="s">'+t+'</div><div class="t" id="'+id+'Name">'+(r?esc(r.name):'<span class="muted">اختر</span>')+'</div></div></div>'; };
   var h=one('ref',refOf(s),'الحكم','whistle','openRef()')+one('mgr',mgrOf(s),'الإداري','people','openMgr()');
   return h?'<div class="card ss-staff" id="staffCard">'+h+'</div>':'';
-}
-function openMgr(){
-  var s=openSession(); if(!s||!isCoach)return; var r=mgrOf(s), other=!!(r&&!r.id);
-  var ps=playersArr().slice().sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
-  openModal(mh('إداري التمرين')+'<div class="card pad"><select class="field" id="mgrSel" onchange="document.getElementById(\'mgrBox\').style.display=this.value===\'__other\'?\'block\':\'none\'"><option value="">بدون إداري</option>'+
-    ps.map(function(p){return '<option value="'+p.id+'"'+(r&&r.id===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('')+'<option value="__other"'+(other?' selected':'')+'>شخص من خارج اللاعبين…</option></select>'+
-    '<div id="mgrBox" style="display:'+(other?'block':'none')+';margin-top:10px"><input class="field" id="mgrOther" maxlength="30" placeholder="اسم الإداري" value="'+(other?esc(r.name):'')+'"></div>'+
-    '<div class="foot" style="margin-top:8px">يظهر اسمه للاعبين في صفحة التمرين. التعديل يبقى لمن يعرف كلمة سر مجلس الإدارة.</div></div>'+
-    '<div class="m-foot"><button class="btn" id="mgrSave" onclick="saveMgr(\''+s.id+'\')">حفظ</button></div>');
-}
-function saveMgr(sid){
-  var v=document.getElementById('mgrSel').value, m={}, b='sessions/'+sid+'/', n=v==='__other'?document.getElementById('mgrOther').value.trim():'';
-  if(v==='__other'&&!n){toast('⚠️ اكتب اسم الإداري');return;}
-  m[b+'mgr']=v&&v!=='__other'?v:null; m[b+'mgrName']=n||null;
-  putMany(m); closeModal(); toast(v?'تم حفظ الإداري':'تم إلغاء الإداري');
 }
 (function(){var st=document.createElement('style');st.textContent='.ss-bar{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none}.ss-bar::-webkit-scrollbar{display:none}.ss-bar .cap{flex:none}.ss-add{color:var(--tint);display:inline-flex;align-items:center;gap:4px}.ss-h{font-size:15px;font-weight:700;color:var(--label2);margin:16px 4px 8px}.ss-staff{display:flex;margin-bottom:12px}.ss-staff .cell{flex:1;min-width:0;padding:10px 12px}.ss-staff .cell+.cell{border-inline-start:.5px solid var(--sep)}.ss-staff .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ss-slot{display:flex;gap:10px;align-items:center}.ss-slot .field{margin-top:0!important;flex:1.35;min-width:0;padding-inline:10px}.ss-slot select.field{flex:1;padding-left:28px;background-position:10px 50%}.ss-del{flex:none;width:40px;height:40px;border:none;border-radius:50%;background:var(--fill);color:var(--red);display:inline-flex;align-items:center;justify-content:center}';document.head.appendChild(st);})();

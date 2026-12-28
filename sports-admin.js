@@ -18,22 +18,34 @@ function admOpen(){
   admPage('مدير التطبيق','<p class="foot" style="text-align:center">جارِ التحميل…</p>');
   var bad=function(e){ console.error(e); grpErr('تعذّر الاتصال. تأكد من الإنترنت.'); };
   grpDb(function(){ secInit().then(function(){return admCheck();}).then(function(ok){
-    if(ok){ admPage('أنت مدير التطبيق','<p class="foot" style="text-align:center">تدخل أي مجموعة بصلاحية مجلس إدارتها، بدون كلمة سرها.</p><button class="btn danger block" id="admOut" onclick="admLogout()">إيقاف صلاحية المدير على هذا الجهاز</button>'); return; }
+    if(ok){ admPage('أنت مدير التطبيق','<p class="foot" style="text-align:center">تدخل أي مجموعة بصلاحية مجلس إدارتها، بدون كلمة سرها.</p>'+admUpH()+'<button class="btn danger block" id="admOut" onclick="admLogout()">إيقاف صلاحية المدير على هذا الجهاز</button>'); admUpChk(); return; }
     return db.ref('tm_admin/on').once('value').then(function(sn){return sn.val()===true;},function(e){ if(!secDenied(e))throw e; return false; }).then(function(on){ if(on&&QS.admin!=='setup')admLogin(); else admSetup(); });
   }).catch(bad); },bad);
 }
 function admLogin(){
-  admPage('مدير التطبيق','<p class="foot" style="text-align:center">هذه الصفحة لصاحب التطبيق فقط.</p><span class="lbl">كلمة سر المدير</span><input class="field" id="ap" type="password" maxlength="40" dir="ltr" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')admEnter()"><button class="btn block" id="apGo" style="margin-top:14px" onclick="admEnter()">دخول</button>');
+  admPage('مدير التطبيق','<p class="foot" style="text-align:center">هذه الصفحة لصاحب التطبيق فقط.</p><span class="lbl">كلمة سر المدير</span><input class="field" id="ap" type="password" maxlength="40" dir="ltr" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')admEnter()"><button class="btn block" id="apGo" style="margin-top:14px" onclick="admEnter()">دخول</button>'+admUpH());
+  admUpChk();
 }
 function admEnter(){
   var h=admHash((document.getElementById('ap').value||'').trim()), b=document.getElementById('apGo'); b.disabled=true;
   secClaim('a',h).then(function(r){ if(r==='ok'){ secLs(ADM_LS,h); admHome(); return; } b.disabled=false; grpErr(SEC_MSG[r]); }).catch(function(e){ console.error(e); b.disabled=false; grpErr('تعذّر الاتصال. تأكد من الإنترنت.'); });
+}
+// تحديث قواعد الحماية لاحقًا: تظهر البطاقة فقط إذا كانت القواعد المنشورة أقدم من التطبيق
+function admUpH(){ return '<div id="admUp"></div>'; }
+function admUpChk(){
+  if(!SEC.on)return;
+  secCan('tm_v2').then(function(ok){ var e=document.getElementById('admUp'); if(ok||!e)return;
+    e.innerHTML='<div class="card gs-card" style="margin-top:18px"><div class="gs-t">قواعد الحماية تحتاج إلى تحديث</div><div class="gs-s">انسخها، ثم افتح صفحة القواعد. احذف النص القديم كله، والصق الجديد، واضغط Publish.</div><div class="gs-b"><button class="btn" id="admCopy" disabled onclick="admCopy()">جارِ التحضير…</button></div><div class="gs-b"><a class="btn tinted" id="admFb" style="text-decoration:none" target="_blank" rel="noopener" href="'+ADM_CONSOLE+'">افتح صفحة القواعد</a></div></div>';
+    admRules(); }).catch(function(e){console.warn(e);});
 }
 function admSetup(){
   admPage('إعداد مدير التطبيق','<p class="foot" style="text-align:center">هذه الصفحة لصاحب التطبيق فقط، لأنها تحتاج حسابه في Firebase. أكمل الخطوات الثلاث من هذا المتصفح نفسه.</p>'+
     '<div class="card gs-card"><div class="gs-t">1. انسخ القواعد</div><div class="gs-s">فيها رمز هذا الجهاز، فلا يصير مديرًا غيره.</div><div class="gs-b"><button class="btn" id="admCopy" disabled onclick="admCopy()">جارِ التحضير…</button></div></div>'+
     '<div class="card gs-card"><div class="gs-t">2. الصقها في Firebase</div><div class="gs-s">احذف النص القديم كله، والصق الجديد، ثم اضغط Publish.</div><div class="gs-b"><a class="btn tinted" id="admFb" style="text-decoration:none" target="_blank" rel="noopener" href="'+ADM_CONSOLE+'">افتح صفحة القواعد</a></div></div>'+
     '<div class="card gs-card"><div class="gs-t">3. اختر كلمة سر المدير</div><div class="gs-s">8 أحرف أو أرقام على الأقل، ولا تعطها لأحد.</div><input class="field" id="an" type="password" maxlength="40" dir="ltr" placeholder="كلمة السر" autocomplete="new-password"><input class="field" id="an2" type="password" maxlength="40" dir="ltr" placeholder="أعد كتابتها" autocomplete="new-password" style="margin-top:8px"><div class="gs-b"><button class="btn" id="anGo" onclick="admSave()">تفعيل</button></div></div>');
+  admRules();
+}
+function admRules(){
   fetch('tamrini-rules.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok)throw Error(r.status); return r.text(); }).then(function(t){
     if(t.indexOf('__OWNER__')<0)throw Error('rules'); JSON.parse(t);
     ADM_RULES=t.split('__OWNER__').join(secUid()); var b=document.getElementById('admCopy'); if(b){b.disabled=false;b.textContent='نسخ القواعد';}

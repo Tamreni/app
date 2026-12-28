@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
@@ -149,11 +149,14 @@ CHANGES=[
    go:'افتح الإعدادات',act:'rulesOpen()'},
   {id:'week1',coach:1,ic:'🗓️',t:'جديد: أكثر من تمرين في الأسبوع',h:'أسبوعك كله جاهز',s:'حدّد مواعيد الأسبوع، وافتح أكثر من تمرين معًا.',
    rows:[['📅','مواعيد الأسبوع','لكل موعد يومه ووقته'],['🔀','التنقل بين التمارين','من الشريط أعلى صفحة التمرين'],['👤','إداري التمرين','اختره بجانب الحكم في كل تمرين']],
-   go:'حدّد المواعيد',act:"rulesOpen('new')"}
+   go:'حدّد المواعيد',act:"rulesOpen('new')"},
+  {id:'mgr1',coach:1,ic:'🧑‍💼',t:'جديد: إداري التمرين',h:'لاعب يدير التمرين معك',s:'اختر لاعبًا، فيدير تمرينًا واحدًا من جواله باسمه.',
+   rows:[['✅','ماذا يعدّل؟','القائمة والتحضير والتشكيلة والأهداف والقطة'],['🔒','تمرين واحد فقط','ولا يرى أرقام الجوالات ولا يغيّر الإعدادات'],['⭐','التقييم بإذنك','تسمح له به أو تبقيه عندك']],
+   go:'اختر الإداري',act:'mgrNews()'}
 ];""",1),
  # ===== أكثر من تمرين في الأسبوع والإداري (sports-week.js) =====
  ("os=openSession(); if(os&&liveState(os)==='ended') ss.push(os);","os=null; openSessions().forEach(function(x){if(liveState(x)==='ended')ss.push(x);});",1),
- ("    h+=selfCiH(os)+simHomeH(os);","    h+=selfCiH(os)+sessOthersH(os)+simHomeH(os);",1),
+ ("    h+=selfCiH(os)+simHomeH(os);","    h+=mgrHomeH()+selfCiH(os)+sessOthersH(os)+simHomeH(os);",1),
  ("  h+=refHTML(s,C);\n","",1),
  ("+refHTML(s,false);",";\n  h+=staffHTML(s,false);",1),
  ("  var head=h, ciH='', goalH=''; h='';","  h+=sessBarH(s,C)+staffHTML(s,C);\n  var head=h, ciH='', goalH=''; h='';",1),

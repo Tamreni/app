@@ -26,6 +26,14 @@ def oldhash(k): # البصمة القديمة المكشوفة: تنحذف فق�
 def gone(*ps): return " && ".join([C,"!newData.exists()"]+["!newData.parent().parent().child('"+p+"/"+G+"').exists()" for p in ps])
 def member(k):
     return {".write": A+" && auth.uid === $uid && (!newData.exists() || (newData.val() === "+(SEC%(k+'h'))+".val() && "+(TRY%'k')+".val() === '"+k+"' && "+(TRY%'h')+".val() === newData.val()))"}
+# الإداري: لاعب اختاره مجلس الإدارة لتمرين واحد (sessions/<id>/mgr). جهازه أثبت أنه دخل باسمه بكلمة سره (tm_members/../p)، والتمرين مفتوح
+PIN="root.child('tm/"+G+"/'+$sport+'/pins/'+%s)"
+def mgr(se):
+    m=se+".child('mgr').val()"
+    return ("("+se+".child('mgr').isString() && "+se+".child('status').val() !== 'done' && "+(PIN%m)+".exists() && root.child('tm_members/"+G+"/'+auth.uid+'/p/'+$sport+'/'+"+m+").val() === "+(PIN%m)+".val())")
+MGR_KEYS='num|title|date|time|size|formation|teams|att|conf|checkin|lateSet|lateMins|absent|goals|timer|matchEnd|notes|kitty|ref|refName|ko1|ko2|posFor|h2swap|rotDir|locks|apart|bal|balPri|noSubs|vb'
+MGR_RATE='ratings|ratingsPub|mvp|voteEndAt'   # فقط إذا سمح له مجلس الإدارة بالتقييم (mgrR)
+def mw(extra=''): return {".write":M+" && "+mgr("data.parent()")+extra}
 ATTRS=['pac','sho','pas','dri','def','phy','gk','dv','hn','kc','rf','ps']
 SELF=("!data.exists() && newData.child('selfReg').val() === true && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30"
       +''.join(" && (!newData.child('attrs/%s').exists() || newData.child('attrs/%s').val() <= 60)"%(a,a) for a in ATTRS))
@@ -44,10 +52,11 @@ sport={
  "photos":{**R,"$pid":w("!newData.exists() || (newData.isString() && newData.val().length < 3000000 && newData.val().beginsWith('data:image/'))")},
  "pins":{**R,"$pid":w("!data.exists() && newData.isString() && newData.val().length <= 40")},
  "sessions":{**R,"$sid":{
+   "$k":mw(" && ($k.matches(/^("+MGR_KEYS+")$/) || (data.parent().child('mgrR').val() === true && $k.matches(/^("+MGR_RATE+")$/)))"),
    "votes":{"$me":w(SES+".child('date').exists() && "+SES+".child('status').val() !== 'done' && newData.isString() && newData.val().length <= 40")},
-   "checkin":{"$me":w(SES+".child('date').exists() && !data.exists() && newData.isNumber()")},
+   "checkin":{**mw(),"$me":w(SES+".child('date').exists() && !data.exists() && newData.isNumber()")},
    "ciGeo":{"$me":w(SES+".child('date').exists() && newData.child('d').isNumber() && newData.child('a').isNumber()")},
-   "kitty":{"paid":{"$me":w(SES+".parent().child('date').exists() && ((!data.exists() && newData.val() === 'self') || (data.val() === 'self' && !newData.exists()))")}}}},
+   "kitty":{**mw(),"paid":{"$me":w(SES+".parent().child('date').exists() && ((!data.exists() && newData.val() === 'self') || (data.val() === 'self' && !newData.exists()))")}}}},
  "potm":{**R,"$ym":{
    "c":w("newData.exists() && (!data.exists() || data.parent().child('r').val() !== 2)"),
    "r":w("newData.val() === 2"),
@@ -59,6 +68,7 @@ sport={
 }
 tm={
  "tm_rules":{".read":A},   # علامة يعرف منها التطبيق أن قواعد الحماية منشورة
+ "tm_v2":{".read":A},      # نسخة القواعد: فيها صلاحية الإداري
  "tm_groups":{".read":A,"$gid":{
    ".write":"("+gone('tm_secrets','tm')+") || ("+A+" && !data.exists() && newData.child('name').isString() && newData.child('lk').val() === true && newData.parent().parent().child('tm_secrets/"+G+"/ch').exists() && newData.parent().parent().child('tm_secrets/"+G+"/jh').exists())",
    "name":{".write":C,".validate":"newData.isString() && newData.val().length > 0 && newData.val().length <= 30"},
@@ -75,7 +85,8 @@ tm={
   "h":{".write":A+" && newData.isString() && newData.val().length <= 40 && (auth.uid === '__OWNER__' || "+ADM+")"},
   "dev":{"$uid":{".read":A+" && auth.uid === $uid",
    ".write":A+" && auth.uid === $uid && (!newData.exists() || (newData.val() === root.child('tm_admin/h').val() && root.child('tm_try/_admin/'+auth.uid+'/k').val() === 'a' && root.child('tm_try/_admin/'+auth.uid+'/h').val() === newData.val()))"}}},
- "tm_members":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid","j":member('j'),"c":member('c')}}},
+ "tm_members":{"$gid":{"$uid":{".read":A+" && auth.uid === $uid","j":member('j'),"c":member('c'),
+   "p":{"$sport":{"$pid":{".write":A+" && auth.uid === $uid && (!newData.exists() || ("+M+" && newData.val() === "+(PIN%"$pid")+".val()))"}}}}}},
  "tm":{"$gid":{".write":gone('tm_groups','tm_secrets'),"$sport":{**sport,".write":C+" && $sport.matches(/^(football|volleyball|padel)$/)"}}},
 }
 d=json.load(open(F,encoding='utf-8'))
