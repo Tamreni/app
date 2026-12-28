@@ -43,8 +43,7 @@ function lateRuleTxt(){ var r=lateRule(); return latesTxt(r.n)+' = إيقاف '+
     var d=base(), r=rulesRaw();
     if(FORMS[r.sz])d.size=+r.sz;
     if(/^\d\d:\d\d$/.test(r.tm||''))d.time=r.tm;
-    if(r.dy>=0&&r.dy<=6){ var x=parseD(today()), busy={}, g=0; sessArr().forEach(function(s){busy[s.date]=1;});
-      while((x.getDay()!==+r.dy||busy[fmtD(x)])&&g++<400)x.setDate(x.getDate()+1); d.date=fmtD(x); }
+    var w=weekNext(Date.now(),true); if(w){d.date=w.date;d.time=w.time;}
     return d;
   };
 })();
@@ -79,7 +78,7 @@ function rulesInner(){
   if(!RULES_PG){
     var v=ruleCfg('vo'), gr=ruleCfg('gr'), rt=ruleCfg('rt'), po=ruleM(ym,'po'), to=ruleM(ym,'to');
     h=mh('إعدادات مجلس الإدارة')+'<div class="foot" style="margin:0 4px 12px">اضبط التمرين كما يناسب مجموعتك. كل تغيير يُحفظ فورًا، والتمارين المنتهية لا تتأثر.</div>'+card(
-      link('rlp_new','#0A7D4F','cal','التمرين الجديد',(r.dy>=0?'يوم '+DAYS_AR[r.dy]:'اليوم مثل آخر تمرين')+(r.tm?' · '+ruleClock(r.tm):'')+(+r.fee>0?' · القطة '+money(+r.fee):''),"rulesGo('new')")+
+      link('rlp_new','#0A7D4F','cal','التمرين الجديد',(weekTxt()||'اليوم مثل آخر تمرين')+(weekSlots().length===1?' · '+ruleClock(weekSlots()[0].t):'')+(+r.fee>0?' · القطة '+money(+r.fee):''),"rulesGo('new')")+
       link('rlp_att','#FF9500','clock','التحضير والتأخير',(gr?'سماح '+minTxt(gr):'بدون دقائق سماح')+' · قائمة المتأخرين '+(lateBase()?'تعمل':'متوقفة'),"rulesGo('att')")+
       link('rlp_vote','#D4A93C','star','تصويت أفضل لاعب',v?'يفتح بعد '+hrsTxt(ruleCfg('va'))+' ويستمر '+hrsTxt(ruleCfg('vl')):'متوقف',"rulesGo('vote')")+
       link('rlp_rate','#5856D6','trend','الطاقات',{0:'لا تتغيّر بعد التمرين',0.5:'تتغيّر ببطء',1:'السرعة العادية',1.5:'تتغيّر بسرعة'}[rt]+' · تقييم الزملاء '+(crowdCfg().on?'مفتوح':'متوقف'),"rulesGo('rate')")+
@@ -90,9 +89,9 @@ function rulesInner(){
   var T={new:'التمرين الجديد',att:'التحضير والتأخير',vote:'تصويت أفضل لاعب',rate:'الطاقات',month:'جوائز الشهر'}[RULES_PG];
   h=mh(T).replace('<span class="side"></span>','<button class="rl-back" id="rlBack" onclick="rulesGo(\'\')">‹ رجوع</button>');
   if(RULES_PG==='new'){
-    h+=sec('الموعد والعدد',
-      ruleBox('يوم التمرين','','<select class="field" id="rl_dy" onchange="put(\'settings/rules/dy\',this.value===\'\'?null:+this.value)"><option value="">بعد أسبوع من آخر تمرين</option>'+DAYS_AR.map(function(d,i){return '<option value="'+i+'"'+(r.dy===i?' selected':'')+'>كل '+d+'</option>';}).join('')+'</select>')+
-      ruleBox('وقت البداية',r.tm?'':'الآن: مثل آخر تمرين','<div class="rl-time"><input class="field" type="time" id="rl_tm" value="'+esc(r.tm||'')+'" onchange="put(\'settings/rules/tm\',this.value||null)">'+(r.tm?'<button class="btn sm gray" id="rl_tmx" onclick="put(\'settings/rules/tm\',null)">مثل آخر تمرين</button>':'')+'</div>')+
+    h+=sec('مواعيد الأسبوع',weekHtml()+(r.tm&&!weekSlots().length?ruleBox('وقت البداية: '+ruleClock(r.tm),'','<button class="btn sm gray" id="rl_tmx" onclick="put(\'settings/rules/tm\',null)">مثل آخر تمرين</button>'):''),
+      weekSlots().length?'عند إنشاء تمرين جديد يختار التطبيق أقرب موعد لم تُنشئ له تمرينًا. ويمكنك فتح أكثر من تمرين معًا.':'');
+    h+=sec('العدد والمدة',
       ruleBox('عدد اللاعبين في كل فريق','','<select class="field" id="rl_sz" onchange="put(\'settings/rules/sz\',+this.value||null)"><option value="">مثل آخر تمرين</option>'+Object.keys(FORMS).map(function(n){return '<option value="'+n+'"'+(+r.sz===+n?' selected':'')+'>'+n+' ضد '+n+'</option>';}).join('')+'</select>')+
       ruleBox('مدة التمرين','تظهر في رسالة الدعوة','<div class="seg rl-seg" id="rl_dur">'+[1,1.5,2,2.5,3].map(function(x){return '<button type="button" data-v="'+x+'" class="'+(invCfg().dur===x?'on':'')+'" onclick="put(\'settings/invite/dur\','+x+')">'+String(x)+' س</button>';}).join('')+'</div>'),
       'تظهر هذه القيم جاهزة عند إنشاء تمرين جديد، ويمكنك تغييرها لأي تمرين.');

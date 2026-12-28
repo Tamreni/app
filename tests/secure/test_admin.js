@@ -26,7 +26,7 @@ const FB=process.env.FBDIR, BASE='http://127.0.0.1:8765/sports.html', AH=v=>hash
   let n=0; for(let i=2;i<=12;i++) if((await attempt(x,'a','h'+i,i)).ok)n++; ok(n===9,'حد محاولات المدير: 10 في الساعة');
   // --- التطبيق
   const br=await chromium.launch(), errs=[];
-  const phone=async(ls={})=>{ const cx=await br.newContext({viewport:{width:390,height:844},locale:'ar',permissions:['clipboard-read','clipboard-write']}); await cx.addInitScript(o=>{ if(!localStorage.__s){localStorage.__s=1;Object.entries({saff_sp_open:'*',saff_sp_tour:'1',saff_sp_news:'["totm2","sim1","guide1","vid2","rules1"]',saff_sp_crowdintro:'1',...o}).forEach(([k,v])=>localStorage.setItem(k,v));} },ls);
+  const phone=async(ls={})=>{ const cx=await br.newContext({viewport:{width:390,height:844},locale:'ar',permissions:['clipboard-read','clipboard-write']}); await cx.addInitScript(o=>{ if(!localStorage.__s){localStorage.__s=1;Object.entries({saff_sp_open:'*',saff_sp_tour:'1',saff_sp_news:'["totm2","sim1","guide1","vid2","rules1","week1"]',saff_sp_crowdintro:'1',...o}).forEach(([k,v])=>localStorage.setItem(k,v));} },ls);
     await cx.route(/^https:/,r=>{const m=r.request().url().match(/firebasejs\/[\d.]+\/(firebase-[a-z]+-compat\.js)/); if(!m)return r.abort(); let s=fs.readFileSync(path.join(FB,m[1]),'utf8');
       if(/auth-compat/.test(m[1])) s+=`\n;(function(){var i=firebase.initializeApp;firebase.initializeApp=function(c){var a=i.call(firebase,c);firebase.database().useEmulator('127.0.0.1',9000);firebase.auth().useEmulator('http://127.0.0.1:9099',{disableWarnings:true});return a;};})();`;
       r.fulfill({contentType:'application/javascript',body:s});});

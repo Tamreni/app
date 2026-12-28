@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
@@ -146,8 +146,22 @@ CHANGES=[
  ("act:'vidHome()'}\n];","""act:'vidHome()'},
   {id:'rules1',coach:1,ic:'🎛️',t:'جديد: إعدادات مجلس الإدارة',h:'التمرين كما تريده أنت',s:'صفحة واحدة تضبط منها قواعد مجموعتك.',
    rows:[['📅','التمرين الجديد','اليوم والوقت والعدد والقطة جاهزة مسبقًا'],['⏰','التأخير','دقائق السماح ومدة الإيقاف'],['⭐','التصويت','متى يفتح وكم يستمر'],['📈','الطاقات والجوائز','سرعة تغيّر الطاقات، ولاعب الشهر وفريقه']],
-   go:'افتح الإعدادات',act:'rulesOpen()'}
+   go:'افتح الإعدادات',act:'rulesOpen()'},
+  {id:'week1',coach:1,ic:'🗓️',t:'جديد: أكثر من تمرين في الأسبوع',h:'أسبوعك كله جاهز',s:'حدّد مواعيد الأسبوع، وافتح أكثر من تمرين معًا.',
+   rows:[['📅','مواعيد الأسبوع','لكل موعد يومه ووقته'],['🔀','التنقل بين التمارين','من الشريط أعلى صفحة التمرين'],['👤','إداري التمرين','اختره بجانب الحكم في كل تمرين']],
+   go:'حدّد المواعيد',act:"rulesOpen('new')"}
 ];""",1),
+ # ===== أكثر من تمرين في الأسبوع والإداري (sports-week.js) =====
+ ("os=openSession(); if(os&&liveState(os)==='ended') ss.push(os);","os=null; openSessions().forEach(function(x){if(liveState(x)==='ended')ss.push(x);});",1),
+ ("    h+=selfCiH(os)+simHomeH(os);","    h+=selfCiH(os)+sessOthersH(os)+simHomeH(os);",1),
+ ("  h+=refHTML(s,C);\n","",1),
+ ("+refHTML(s,false);",";\n  h+=staffHTML(s,false);",1),
+ ("  var head=h, ciH='', goalH=''; h='';","  h+=sessBarH(s,C)+staffHTML(s,C);\n  var head=h, ciH='', goalH=''; h='';",1),
+ ("if(openSession()){toast('⚠️ يوجد تمرين مفتوح بالفعل');return;}","if(sessArr().some(function(x){return x.date===date&&x.time===time;})){toast('⚠️ يوجد تمرين في نفس اليوم والوقت');return;}",1),
+ ("    var id=uid('s');\n","    var id=uid('s'); SESS_NEW=id;\n",1),
+ ("  if(openSession()){toast('⚠️ أنهِ التمرين المفتوح أولاً');return;}\n","",1),
+ ("m['sessions/'+id+'/upd']=null; putMany(m); closeModal(); go('session');","m['sessions/'+id+'/upd']=null; SESS_NEW=id; putMany(m); closeModal(); go('session');",1),
+ ("new Date(startTs(last)+7*86400000)","new Date(weekAfter(last))",1),
  ("Date.now()>=startTs(s)+VOTE_AFTER;","Date.now()>=voteStart(s);",1),
  ("' ويستمر 12 ساعةً.'","' ويستمر '+hrsTxt(ruleOf(s,'vl'))+'.'",1),
  ("رجع التصويت للمدة الافتراضية (12 ساعةً)'","رجع التصويت إلى مدته المعتادة ('+hrsTxt(ruleCfg('vl'))+')'",1),

@@ -10,7 +10,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   const mock=fs.readFileSync(__dirname+'/fbmock.js','utf8');
   await page.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>{const u=r.request().url(); if(u.includes('firebase-app-compat'))return r.fulfill({status:200,contentType:'application/javascript',body:mock}); if(u.includes('firebasejs'))return r.fulfill({status:200,contentType:'application/javascript',body:'/**/'}); return r.abort();});
   await page.addInitScript(()=>{
-    localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_crowdintro','1');localStorage.setItem('saff_sp_guide','1');localStorage.setItem('saff_sp_coach_g1','1');localStorage.setItem('saff_sp_news',JSON.stringify(['totm2','sim1','guide1','vid2']));
+    localStorage.setItem('saff_sp_open','*');localStorage.setItem('saff_sp_tour','1');localStorage.setItem('saff_sp_crowdintro','1');localStorage.setItem('saff_sp_guide','1');localStorage.setItem('saff_sp_coach_g1','1');localStorage.setItem('saff_sp_news',JSON.stringify(['totm2','sim1','guide1','vid2','week1']));
     var P={}; 'سالم فهد ناصر علي خالد ماجد'.split(' ').forEach(function(n,i){P['p'+i]={name:n,age:25,pos:'CM',attrs:{pac:70,sho:70,pas:70,dri:70,def:70,phy:70,gk:25},created:1};});
     var T=function(d,h,m){return new Date('2026-'+d+'T'+h+':'+m+':00+03:00').getTime();};
     var ses=function(num,d,done){var a={},r={},ci={}; Object.keys(P).forEach(function(k,i){if(done&&num===2&&i>3)return; a[k]=true;r[k]=5+i*.7;}); ci.p0=T(d,'20','08'); ci.p1=T(d,'19','50');
@@ -68,7 +68,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   ok(await need(),'فريق الشهر يعمل'); await tap('to'); ok(!(await need()),'إيقاف فريق الشهر'); await tap('to');
 
   // التمرين الجديد
-  await pg('new'); await page.selectOption('#rl_dy','4'); await w(150); await page.fill('#rl_tm','21:30'); await page.dispatchEvent('#rl_tm','change'); await w(150); await page.selectOption('#rl_sz','6'); await w(150); await tap('dur',1.5);
+  await pg('new'); await page.click('#weekAdd'); await w(150); await page.selectOption('.ss-slot[data-i="0"] select','4'); await w(150); await page.fill('.ss-slot[data-i="0"] input','21:30'); await page.dispatchEvent('.ss-slot[data-i="0"] input','change'); await w(150); await page.selectOption('#rl_sz','6'); await w(150); await tap('dur',1.5);
   await page.fill('#rl_nA','النمور'); await page.dispatchEvent('#rl_nA','change'); await w(150); await page.fill('#rl_fee','٢٥'); await page.dispatchEvent('#rl_fee','change'); await w(150);
   await ev(()=>{document.getElementById('modal').scrollTop=0;}); await shot('new'); await ev(()=>{document.getElementById('modal').scrollTop=9999;}); await shot('new2'); await fits('التمرين الجديد');
   ok(await ev(()=>{const d=nextSessDefaults();return d.date==='2026-12-31'&&d.time==='21:30'&&d.size===6;}),'الموعد القادم: الخميس 31 ديسمبر 21:30، 6 ضد 6');
