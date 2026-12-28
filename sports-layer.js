@@ -38,7 +38,7 @@ function sportMenu(){
       (soon?'<span class="sp-tag">قريبًا</span>':on?'<span class="sp-tag on">✓ مفتوحة الآن</span>':chev())+'</div>';}).join('')+'</div>';
   if(GID!=='local'){
     h+='<div class="gh sm-gh"><h2 id="grpTitle">مجموعة «'+esc(GROUP.name)+'»</h2></div><div class="card">'+
-      row('grpShare','#34C759','upl','ادعُ لاعبيك','الرابط وصورة التثبيت ومقطع الشرح','grpShare()')+
+      row('grpShare','#34C759','upl','ادعُ لاعبيك','الرابط وصور التثبيت ومقطع الشرح','grpShare()')+
       (isCoach?row('guideRow','#5856D6','clock','دليل الإدارة','مقطع شرح، ومتى ترسل كل صورة','closeModal();guideOpen()'):'')+
       row('grpSwitch','#0A84FF','people','الانتقال إلى مجموعة أخرى','','grpSwitch()')+'</div>';
     if(isCoach) h+='<div class="gh sm-gh"><h2>كلمات السر</h2></div><div class="card">'+
@@ -189,23 +189,24 @@ function grpCreate(){
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
 }
 /* ---------- «ادعُ لاعبيك»: الرابط وصورة التثبيت ومقطع الشرح. تظهر أول ما تنشأ المجموعة، ومن داخلها في أي وقت ---------- */
-var SHARE_FILES={img:['tamrini-install.jpg?v=3','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4?v=3','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
+var SHARE_FILES={img:['tamrini-install.jpg?v=4','image/jpeg','tamrini-install.jpg'],and:['tamrini-install-android.jpg?v=4','image/jpeg','tamrini-install-android.jpg'],vid:['tamrini-video.mp4?v=3','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
 function grpUrl(gid){ return location.origin+location.pathname+'?g='+encodeURIComponent(gid); }
 function grpShare(){ closeModal(); grpSharePage(GID,GROUP.name,''); }
 function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعرفها فقط لحظة الإنشاء (المحفوظ بصمتها)
   var o=grpOv(), url=grpUrl(gid), isNew=!!jcode, card=function(t,s,body,btn){return '<div class="card gs-card"><div class="gs-t">'+t+'</div><div class="gs-s">'+s+'</div>'+body+btn+'</div>';};
   window._gs={url:url,text:'انضم إلى مجموعة «'+name+'» في تطبيق تمريني'+(jcode?'\nكلمة سر الدخول: '+jcode:'')};
   o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:48px">'+(isNew?'🎉':'📣')+'</div><h1 style="text-align:center;margin:6px 0 4px;font-size:26px" id="gsTitle">'+(isNew?'مجموعة «'+esc(name)+'» جاهزة':'ادعُ لاعبيك')+'</h1>'+
-    '<p class="foot" style="text-align:center;margin:0 0 16px">'+(isNew?'أرسل هذه الثلاثة إلى فريقك ليبدؤوا.':'كل ما يحتاجه اللاعب ليدخل مجموعة «'+esc(name)+'».')+'</p>'+
+    '<p class="foot" style="text-align:center;margin:0 0 16px">'+(isNew?'أرسلها إلى فريقك ليبدؤوا.':'كل ما يحتاجه اللاعب ليدخل مجموعة «'+esc(name)+'».')+'</p>'+
     card('1. رابط المجموعة',jcode?'تُرسل معه كلمة سر الدخول: <b dir="ltr" id="gsCode">'+esc(jcode)+'</b>':'أرسل معه كلمة سر الدخول، فاللاعب الجديد يحتاجها.','<div class="gs-url" id="gsUrl" dir="ltr">'+esc(url)+'</div>',
       '<div class="gs-b"><button class="btn" id="gsLink" onclick="gsLink()">مشاركة الرابط</button><button class="btn gray" id="gsCopy" onclick="gsCopy()">نسخ</button></div>')+
-    card('2. صورة التثبيت','ست خطوات لتثبيت التطبيق على الآيفون.','<img class="gs-img" src="'+SHARE_FILES.img[0]+'" alt="خطوات تثبيت تمريني على الآيفون">','<div class="gs-b"><button class="btn tinted" id="gsImg" onclick="gsFile(\'img\')">مشاركة الصورة</button></div>')+
-    card('3. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg?v=3" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
+    card('2. صورة التثبيت للآيفون','ست خطوات لمن جواله آيفون.','<img class="gs-img" src="'+SHARE_FILES.img[0]+'" alt="خطوات تثبيت تمريني على الآيفون">','<div class="gs-b"><button class="btn tinted" id="gsImg" onclick="gsFile(\'img\')">مشاركة الصورة</button></div>')+
+    card('3. صورة التثبيت للأندرويد','ست خطوات لمن جواله سامسونج أو أي جوال أندرويد آخر.','<img class="gs-img" id="gsAndImg" src="'+SHARE_FILES.and[0]+'" alt="خطوات تثبيت تمريني على الأندرويد">','<div class="gs-b"><button class="btn tinted" id="gsAnd" onclick="gsFile(\'and\')">مشاركة الصورة</button></div>')+
+    card('4. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg?v=3" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
     '<button class="btn '+(isNew?'':'gray ')+'block" id="gsEnter" style="margin-top:18px" onclick="'+(isNew?'grpGo(\''+esc(gid)+'\')':'document.getElementById(\'grpOv\').remove()')+'">'+(isNew?'ادخل مجموعتك':'رجوع')+'</button></div>';
   o.scrollTop=0; gsLoad();
 }
 // الملفات تتحمّل مسبقاً: الآيفون ما يفتح قائمة المشاركة إذا انتظرنا التحميل بعد الضغط
-function gsLoad(keys){ (keys||['img','vid']).forEach(function(k){ if(SHARE_READY[k])return; var f=SHARE_FILES[k];
+function gsLoad(keys){ (keys||['img','and','vid']).forEach(function(k){ if(SHARE_READY[k])return; var f=SHARE_FILES[k];
   fetch(f[0]).then(function(r){if(!r.ok)throw Error(r.status);return r.blob();}).then(function(b){SHARE_READY[k]=new File([b],f[2],{type:f[1]});}).catch(function(e){console.warn(e);}); }); }
 function gsShare(d,fallback){ if(!navigator.share||(d.files&&!(navigator.canShare&&navigator.canShare(d)))){fallback();return;}
   navigator.share(d).catch(function(e){ if(!e||e.name!=='AbortError')fallback(); }); }
@@ -216,7 +217,7 @@ function gsFile(k){ var f=SHARE_FILES[k], save=function(){ var a=document.create
   if(!SHARE_READY[k]){ save(); return; } gsShare({files:[SHARE_READY[k]]},save); }
 // بطاقة في رئيسية مجلس الإدارة إلى أن يكتمل عدد يكفي لتمرين
 function inviteHomeH(){ if(!isCoach||GID==='local'||SBX||playersArr().length>=14)return '';
-  return '<div class="sim-hero" id="inviteHome" style="background:linear-gradient(135deg,#0A7D4F,#17A36B);box-shadow:0 8px 20px rgba(10,125,79,.24)" onclick="grpShare()"><div class="sh-ic">📣</div><div class="sh-b"><div class="sh-t">ادعُ لاعبيك</div><div class="sh-s">أرسل لهم الرابط وصورة التثبيت ومقطع الشرح</div></div><span class="sh-go" style="color:#0A7D4F">أرسل</span></div>'; }
+  return '<div class="sim-hero" id="inviteHome" style="background:linear-gradient(135deg,#0A7D4F,#17A36B);box-shadow:0 8px 20px rgba(10,125,79,.24)" onclick="grpShare()"><div class="sh-ic">📣</div><div class="sh-b"><div class="sh-t">ادعُ لاعبيك</div><div class="sh-s">أرسل لهم الرابط وصور التثبيت ومقطع الشرح</div></div><span class="sh-go" style="color:#0A7D4F">أرسل</span></div>'; }
 /* ---------- «دليل الإدارة»: مقطع الشرح ومواعيد إرسال الصور (لمجلس الإدارة فقط) ---------- */
 var GUIDE_TIMES=[['رسالة الدعوة','فور إنشاء التمرين'],['التشكيلة','بعد توزيع الفريقين'],['ترتيب التبديل','قبل بداية المباراة، إذا كان هناك بدلاء'],['بعد المباراة','فور نهاية المباراة، وفيها تذكير بالتصويت'],['أفضل لاعب','بعد انتهاء التصويت'],['التقييمات والطاقات','بعد إنهاء التمرين'],['فريق الشهر','بعد إنهاء آخر تمرين في الشهر'],['مرشحو لاعب الشهر','أول يوم في الشهر الجديد']];
 function guideOpen(){ if(!isCoach)return;
