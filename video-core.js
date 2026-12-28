@@ -39,6 +39,7 @@ VC.homography=function(p,L,W){
   return A.map(function(r,i){return r[8]/r[i];}).concat([1]);
 };
 VC.map=function(H,x,y){var w=H[6]*x+H[7]*y+H[8]; return [(H[0]*x+H[1]*y+H[2])/w,(H[3]*x+H[4]*y+H[5])/w];};
+VC.unmap=function(H,X,Y){ var a=H[0]-X*H[6],b=H[1]-X*H[7],c=X*H[8]-H[2],d=H[3]-Y*H[6],e=H[4]-Y*H[7],f=Y*H[8]-H[5],D=a*e-b*d; return [(c*e-b*f)/D,(a*f-c*d)/D]; };
 // الشكل صحيح إذا كان مضلعًا محدبًا غير متقاطع
 VC.convex=function(p){var s=0; for(var i=0;i<4;i++){var a=p[i],b=p[(i+1)%4],c=p[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]); if(Math.abs(z)<1e-6)return false; if(s&&z>0!==s>0)return false; s=z;} return true;};
 
@@ -209,12 +210,64 @@ VC.touches=function(ball,at,C){
 VC.heightAt=function(B,C){
   var n=B.length,a=0,b=0,c=0,d=0; B.forEach(function(q){var y=q[1]+q[3];a+=y;b+=q[3];c+=y*y;d+=y*q[3];}); var k=(n*d-a*b)/(n*c-a*a);
   if(n>=25&&k>0&&k<1.5){var q=(b-k*a)/n; return function(y){return Math.max(12,q+k*y);};}
-  var X=(C.pts[2][0]+C.pts[3][0])/2; return function(y){ y=Math.max(y,Math.min(C.pts[0][1],C.pts[1][1])); var p=VC.map(C.H,X-20,y),r=VC.map(C.H,X+20,y); return Math.max(12,1.65*40/Math.max(.05,Math.hypot(p[0]-r[0],p[1]-r[1]))); };
+  var X=(C.pts[0][0]+C.pts[1][0]+C.pts[2][0]+C.pts[3][0])/4,top=Math.min.apply(0,C.pts.map(function(p){return p[1];})); return function(y){ y=Math.max(y,top+3); var p=VC.map(C.H,X-20,y),r=VC.map(C.H,X+20,y); return Math.max(12,1.65*40/Math.max(.05,Math.hypot(p[0]-r[0],p[1]-r[1]))); };
 };
-// هل طول الملعب المكتوب صحيح؟ نقيس به طول اللاعبين: الوسيط الصحيح نحو 1.68 متر (قيس على ثلاثة ملاعب معروفة المقاس). الناتج: الطول الأقرب للصواب، أو null إذا كان المكتوب مقبولًا
-VC.sizeHint=function(tr,C){ var v=[]; tr.forEach(function(k){k.b.forEach(function(b){ var x=b[0]+b[2]/2,y=b[1]+b[3],p=VC.map(C.H,x-10,y),q=VC.map(C.H,x+10,y),m=Math.hypot(p[0]-q[0],p[1]-q[1]); if(m>0&&b[3]>=25)v.push(b[3]*m/20); });}); if(v.length<200)return null;
-  v.sort(function(a,b){return a-b;}); var f=1.68/v[v.length>>1]; return f>.87&&f<1.15?null:Math.round(C.L*f); };
-VC.resize=function(tr,C,L){ var f=L/C.L; C.L=L; C.H=C.H.map(function(h,i){return i<3?h*f:h;}); tr.forEach(function(k){k.x=k.x.map(function(x){return Math.round(x*f*100)/100;});}); };
+/* ---------- مقاس الملعب من الصورة، بلا قياس ----------
+   شكل المضلع في الصورة يعطي نسبة العرض إلى الطول: الزوايا قائمة، والبكسل مربع، ومركز العدسة في وسط الصورة.
+   المجهول بُعد العدسة، ونرجّح عدسات الجوال المعروفة (العادية .76 والواسعة .42 من عرض الصورة) ونسبة ملاعب الكرة المعتادة.
+   ثم أطوال اللاعبين تعطي المقاس بالمتر. swap: المرميان في الجهتين الأخريين. الناتج: معايرة طولها (بين المرميين) 1 */
+VC.calib=function(p,vw,vh,swap){
+  if(!VC.convex(p))return null; var H=VC.homography(p,1,1); if(!H)return null;
+  var D=H[0]*(H[4]*H[8]-H[5]*H[7])-H[1]*(H[3]*H[8]-H[5]*H[6])+H[2]*(H[3]*H[7]-H[4]*H[6]),
+    G=[H[4]*H[8]-H[5]*H[7],H[2]*H[7]-H[1]*H[8],0,H[5]*H[6]-H[3]*H[8],H[0]*H[8]-H[2]*H[6],0,H[3]*H[7]-H[4]*H[6],H[1]*H[6]-H[0]*H[7]].map(function(v){return v/D;}),big=Math.max(vw,vh),best=null;
+  for(var q=.3;q<1.6;q*=1.02){ var f=q*big,v=[0,1].map(function(k){return [(G[k]-vw/2*G[6+k])/f,(G[3+k]-vh/2*G[6+k])/f,G[6+k]];}),n0=Math.hypot.apply(0,v[0]),n1=Math.hypot.apply(0,v[1]),cos=(v[0][0]*v[1][0]+v[0][1]*v[1][1]+v[0][2]*v[1][2])/n0/n1,r=n1/n0,
+      J=Math.pow(cos/.05,2)+Math.pow((Math.abs(Math.log(r))-.48)/.2,2)+Math.min(Math.pow(Math.log(q/.76)/.12,2),Math.pow(Math.log(q/.42)/.13,2)+.5,6);
+    if(!best||J<best.J)best={J:J,r:r}; }
+  var side=(best.r>1)!==!!swap, o=side?[p[1],p[2],p[3],p[0]]:p, w=side?1/best.r:best.r; // side: المرميان على الضلعين البعيد والقريب
+  return {pts:p,side:side,L:1,W:w,H:VC.homography(o,1,w)};
+};
+// طول الملعب بالمتر: وسيط أطوال اللاعبين الصحيح نحو 1.68 متر (قيس على ثلاثة ملاعب معروفة المقاس)
+VC.setScale=function(C,B){ var v=[]; B.forEach(function(b){ var x=b[0]+b[2]/2,y=b[1]+b[3],p=VC.map(C.H,x-10,y),q=VC.map(C.H,x+10,y),m=Math.hypot(p[0]-q[0],p[1]-q[1]); if(m>0&&b[3]>=20)v.push(b[3]*m/20); }); if(v.length<8)return false;
+  v.sort(function(a,b){return a-b;}); var f=Math.max(12,Math.min(125,C.L*1.68/v[v.length>>1]))/C.L; var L=C.L,W=C.W; C.L=Math.round(L*f*10)/10; C.W=Math.round(W*f*10)/10; C.g=C.L>75?7.3:C.L>35?5:3; C.H=C.H.map(function(h,i){return i<3?h*C.L/L:i<6?h*C.W/W:h;}); return true; };
+// هل النقطة داخل الملعب، بهامش m (جزء من وحدة المعايرة)؟ وما فوق خط الأفق ليس داخله
+VC.inside=function(C,x,y,m){ var H=C.H,w=function(a,b){return H[6]*a+H[7]*b+H[8];},cx=0,cy=0; C.pts.forEach(function(p){cx+=p[0]/4;cy+=p[1]/4;}); if(w(x,y)*w(cx,cy)<=0)return false; var q=VC.map(H,x,y); return q[0]>=-m&&q[0]<=C.L+m&&q[1]>=-m&&q[1]<=C.W+m; };
+
+/* ---------- تثبيت الصورة: الجوال المعلّق على الشبك يهتز ----------
+   رقع واضحة من صورة الملعب الفارغ نبحث عن مكانها في كل لقطة، فنعرف كم انزاحت الصورة ومالت، ثم نرسمها في مكانها الأول.
+   g: صورة رمادية Float32 بعرض w وارتفاع h. step يرجع A: مكان النقطة (x,y) من الصورة الأولى في اللقطة = (A0x+A1y+A2 ، A3x+A4y+A5) */
+function half(g,w,h){ var W=w>>1,H=h>>1,o=new Float32Array(W*H); for(var y=0;y<H;y++)for(var x=0;x<W;x++){var i=(y*2)*w+x*2;o[y*W+x]=(g[i]+g[i+1]+g[i+w]+g[i+w+1])/4;} return {g:o,w:W,h:H}; }
+function pyr(g,w,h){ var a={g:g,w:w,h:h},b=half(g,w,h); return [a,b,half(b.g,b.w,b.h)]; }
+VC.Aligner=function(){ this.A=[1,0,0,0,1,0]; this.P=null; this.lost=0; };
+VC.Aligner.prototype.ref=function(g,w,h){
+  var P=[],L=pyr(g,w,h),R=7,nx=12,ny=8,m=20; this.w=w;this.h=h;
+  for(var j=0;j<ny;j++)for(var i=0;i<nx;i++){ var b=null; for(var y=Math.round(m+(h-2*m)*j/ny);y<m+(h-2*m)*(j+1)/ny;y+=4)for(var x=Math.round(m+(w-2*m)*i/nx);x<m+(w-2*m)*(i+1)/nx;x+=4){ var a=0,c=0,d=0; for(var v=-6;v<=6;v+=2)for(var u=-6;u<=6;u+=2){var k=(y+v)*w+x+u,gx=g[k+1]-g[k-1],gy=g[k+w]-g[k-w];a+=gx*gx;c+=gx*gy;d+=gy*gy;} var e=(a+d)/2-Math.sqrt((a-d)*(a-d)/4+c*c); if(!b||e>b[2])b=[x,y,e]; } if(b&&b[2]>49*40)P.push(b); }
+  P.sort(function(a,b){return b[2]-a[2];}); P=P.slice(0,60); if(P.length<8)return false;
+  this.P=P.map(function(p){ return {x:p[0],y:p[1],T:L.map(function(l,z){ var s=1<<z,cx=(p[0]+.5)/s-.5,cy=(p[1]+.5)/s-.5,r=z===2?4:R,o=[],mean=0; if(cx<r+2||cy<r+2||cx>l.w-r-3||cy>l.h-r-3)return null; for(var v=-r;v<=r;v++)for(var u=-r;u<=r;u++){var t=smp(l,cx+u,cy+v);o.push(t);mean+=t;} mean/=o.length; return {r:r,v:o.map(function(t){return t-mean;})}; })}; }); return true;
+};
+function smp(l,x,y){ var a=x|0,b=y|0,f=x-a,e=y-b,i=b*l.w+a,g=l.g; return (g[i]*(1-f)+g[i+1]*f)*(1-e)+(g[i+l.w]*(1-f)+g[i+l.w+1]*f)*e; }
+function cut(l,t,cx,cy,o){ var r=t.r,n=0,m=0; if(cx<r+2||cy<r+2||cx>l.w-r-3||cy>l.h-r-3)return false; for(var v=-r;v<=r;v++)for(var u=-r;u<=r;u++){var q=smp(l,cx+u,cy+v);o[n++]=q;m+=q;} m/=n; for(var i=0;i<n;i++)o[i]-=m; return true; }
+VC.Aligner.prototype.step=function(g){
+  var L=pyr(g,this.w,this.h),A=this.A,l2=L[2],buf=new Float32Array(225),P=this.P,self=this;
+  // 1) إزاحة عامة على الصورة المصغّرة
+  var bx=0,by=0,bs=1e18,Q=P.filter(function(p){return p.T[2];}),cost=function(dx,dy){ var s=0,n=0; for(var i=0;i<Q.length;i++){ var p=Q[i],x=(A[0]*p.x+A[1]*p.y+A[2]+.5)/4-.5+dx,y=(A[3]*p.x+A[4]*p.y+A[5]+.5)/4-.5+dy; if(!cut(l2,p.T[2],x,y,buf))continue; var e=0,t=p.T[2].v; for(var k=0;k<81;k+=2)e+=Math.min(50,Math.abs(buf[k]-t[k])); s+=e;n++; } return n>=5?s/n+(Math.abs(dx)+Math.abs(dy))*2:1e18; };
+  var S=this.lost?16:6; for(var y=-S;y<=S;y++)for(var x=-S;x<=S;x++){var c=cost(x,y);if(c<bs){bs=c;bx=x;by=y;}}
+  if(bs>=1e18)return this.miss();
+  // 2) ضبط أدق لكل رقعة
+  var M=[]; P.forEach(function(p){ var X=A[0]*p.x+A[1]*p.y+A[2]+bx*4,Y=A[3]*p.x+A[4]*p.y+A[5]+by*4,ok=true;
+    [1,0].forEach(function(z){ var t=p.T[z],l=L[z],s=1<<z; if(!t||!ok){ok=ok&&z===1;return;} var cx=(X+.5)/s-.5,cy=(Y+.5)/s-.5,r=t.r,w=2*r+1;
+      var a=0,b=0,d=0,gx=[],gy=[]; for(var v=0;v<w;v++)for(var u=0;u<w;u++){var k=v*w+u,ex=(t.v[v*w+Math.min(w-1,u+1)]-t.v[v*w+Math.max(0,u-1)])/((u===0||u===w-1)?1:2),ey=(t.v[Math.min(w-1,v+1)*w+u]-t.v[Math.max(0,v-1)*w+u])/((v===0||v===w-1)?1:2);gx[k]=ex;gy[k]=ey;a+=ex*ex;b+=ex*ey;d+=ey*ey;}
+      var D=a*d-b*b,ox=cx,oy=cy; if(D<1e-3){ok=false;return;} for(var it=0;it<8;it++){ if(!cut(l,t,cx,cy,buf)){ok=false;return;} var p1=0,p2=0,er=0; for(var k2=0;k2<w*w;k2++){var e=t.v[k2]-buf[k2];p1+=e*gx[k2];p2+=e*gy[k2];er+=Math.abs(e);} var dx=(d*p1-b*p2)/D,dy=(a*p2-b*p1)/D; dx=Math.max(-2,Math.min(2,dx));dy=Math.max(-2,Math.min(2,dy)); cx+=dx;cy+=dy; if(Math.abs(dx)+Math.abs(dy)<.02)break; }
+      if(Math.hypot(cx-ox,cy-oy)>6){ok=false;return;} X=(cx+.5)*s-.5;Y=(cy+.5)*s-.5; });
+    if(ok)M.push([p.x,p.y,X,Y]); });
+  if(M.length<6)return this.miss();
+  // 3) إزاحة وميل ومقاس واحد للصورة كلها. الرقع التي غطّاها لاعب تخالف البقية فتسقط
+  var fit=function(ws){ var s=0,ax=0,ay=0,bx=0,by=0; M.forEach(function(m,i){var w=ws[i];s+=w;ax+=w*m[0];ay+=w*m[1];bx+=w*m[2];by+=w*m[3];}); if(!s)return null; ax/=s;ay/=s;bx/=s;by/=s; var c=0,d=0,n=0; M.forEach(function(m,i){var w=ws[i],x=m[0]-ax,y=m[1]-ay,u=m[2]-bx,v=m[3]-by;c+=w*(x*u+y*v);d+=w*(x*v-y*u);n+=w*(x*x+y*y);}); c/=n||1;d/=n||1; return [c,-d,bx-c*ax+d*ay,d,c,by-d*ax-c*ay]; };
+  var md=function(k){var v=M.map(function(m){return m[2+k]-m[k];}).sort(function(a,b){return a-b;});return v[v.length>>1];},F=[1,0,md(0),0,1,md(1)],res=function(m){return Math.hypot(F[0]*m[0]+F[1]*m[1]+F[2]-m[2],F[3]*m[0]+F[4]*m[1]+F[5]-m[3]);};
+  [8,4,2,1.2,1.2].forEach(function(T){ var ws=M.map(function(m){var r=res(m)/T;return r<1?(1-r*r)*(1-r*r):0;}),f=fit(ws); if(f&&ws.filter(function(w){return w>0;}).length>=5)F=f; });
+  var good=M.filter(function(m){return res(m)<1.2;}).length; if(good<6||good<P.length*.3||Math.abs(Math.hypot(F[0],F[3])-1)>.05)return this.miss();
+  this.lost=0; this.A=F; return {ok:true,A:F,n:good,shift:Math.max(Math.hypot(F[2],F[5]),Math.hypot(F[0]*this.w+F[1]*this.h+F[2]-this.w,F[3]*this.w+F[4]*this.h+F[5]-this.h))};
+};
+VC.Aligner.prototype.miss=function(){ this.lost++; return {ok:false,A:this.A,n:0,shift:0}; };
 // لقطات الكرة في مقطع بعد التسمية. who(id): هوية اللاعب (مقطعان لنفس اللاعب = هوية واحدة)، team(هوية)، gk(هوية)
 VC.clipEvents=function(C,tr,shift,who,team,gk){
   if(!C.ball||C.ball.length<6)return []; var at=VC.boxAt(tr,shift),span={}; tr.forEach(function(k){var w=who(k.id);(span[w]=span[w]||[]).push([k.t[0],k.t[k.t.length-1]]);});
