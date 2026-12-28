@@ -864,7 +864,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261228093611';
+var BUILD='20261228115116';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1304,16 +1304,12 @@ function grpPassSave(){
   (SEC.on?db.ref('tm_secrets/'+GID+'/jh').set(jh).then(function(){return db.ref('tm_groups/'+GID+'/lk').set(true);}):db.ref('tm_groups/'+GID+'/jh').set(jh)).then(function(){ GROUP.jh=jh; try{localStorage.setItem('saff_sp_join_'+GID,jh);}catch(e){} closeModal(); toast('تم تغيير كلمة سر الدخول'); }).catch(writeErr);
 }
 
-/* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من زر «مجلس الإدارة» إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
+/* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من «إعدادات التمرين» إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
 function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:[]}:null; }
 function lateToggle(){
   var on=!!lateBase(), os=openSession();
   put('settings/late',on?null:{on:true,from:(os&&+os.num)||nextSessNum()});
   toast(on?'تم إيقاف قائمة المتأخرين':'تم تشغيل قائمة المتأخرين');
-}
-function lateSettingH(){
-  var on=!!lateBase();
-  return gh('الالتزام بالوقت')+'<div class="card"><div class="cell tap ind" id="lateToggle" onclick="lateToggle()">'+tile('#FF3B30','warn')+'<div class="body"><div class="t">قائمة المتأخرين</div><div class="s">تأخيران = إيقاف 3 تمارين، وحضور تمرينين في الوقت يمحو تأخيرًا. تراها الإدارة فقط</div></div><span class="switch'+(on?' on':'')+'"></span></div></div>';
 }
 
 var GROUP_PUSH=false; // خلّها true بعد ما تدعم send.js مجموعات «تمريني»
@@ -1618,7 +1614,10 @@ var NEWS=[
    go:'شاهد الدليل',act:'guideOpen()'},
   {id:'vid2',coach:1,ic:'🎥',t:'جديد: عين المدرب تتابع الكرة',h:'التمريرات والقطع والتسديدات من الفيديو',s:'صوّر التمرين بجوال ثابت، والتطبيق يرصد الكرة ويحسب لقطات كل لاعب.',
    rows:[['⚽️','لقطات الكرة','تمريرات وقطع وتسديدات، وتدخل في الطاقات'],['✅','تأكيدك للمشكوك فيه','اللقطة غير الواضحة لا تُحسب حتى تؤكدها'],['🏃','المسافة والسرعة','تدخل في طاقتي السرعة والبدنية'],['👆','أنت تسمّي اللاعبين','يعرض لك صورة اللاعب وتختار اسمه'],['🔒','الفيديو يبقى في جهازك','ولا يُرفع إلى الإنترنت']],
-   go:'افتح عين المدرب',act:'vidHome()'}
+   go:'افتح عين المدرب',act:'vidHome()'},
+  {id:'rules1',coach:1,ic:'🎛️',t:'جديد: إعدادات مجلس الإدارة',h:'التمرين كما تريده أنت',s:'صفحة واحدة تضبط منها قواعد مجموعتك.',
+   rows:[['📅','التمرين الجديد','اليوم والوقت والعدد والقطة جاهزة مسبقًا'],['⏰','التأخير','دقائق السماح ومدة الإيقاف'],['⭐','التصويت','متى يفتح وكم يستمر'],['📈','الطاقات والجوائز','سرعة تغيّر الطاقات، ولاعب الشهر وفريقه']],
+   go:'افتح الإعدادات',act:'rulesOpen()'}
 ];
 function newsSeen(){ try{return JSON.parse(lsGet('saff_sp_news')||'[]');}catch(e){return [];} }
 function newsPending(){ var sn=newsSeen(); return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach);}); }
@@ -1662,7 +1661,7 @@ function tourSteps(){
   return [
    {sel:null, ic:'👋', t:'أهلاً بك في '+app, p:'جولة سريعة نوريك فيها مكان كل شي في التطبيق.'},
    {sel:'#upcomingCard', ic:'🔴', t:'التمرين', p:'هنا موعد التمرين، وأثناءه تتابع النتيجة مباشرة. اضغط عليه وتشوف التشكيلة ومركزك والمسجّلين.'},
-   {sel:'#voteCard', ic:'⭐', t:'صوّت لأفضل لاعب', p:'يفتح بعد ساعتين من بداية التمرين. لابد من إدخال اسمك للتمكن من التصويت.'},
+   {sel:'#voteCard', ic:'⭐', t:'صوّت لأفضل لاعب', p:'يفتح بعد التمرين. لابد من إدخال اسمك للتمكن من التصويت.'},
    {sel:'.tab[data-t=players]', ic:'👥', t:'اللاعبون', p:'بطاقة كل لاعب: تقييمه وطاقاته'+(FEAT_JOKER?' وأوسمته مثل 🃏 الجوكر':'')+'. الطاقات تتعدّل بعد انتهاء تصويت أفضل لاعب. اضغط على أي لاعب لملفه.'},
    {sel:'.tab[data-t=archive]', ic:'🗂️', t:'الأرشيف', p:'كل التمارين السابقة بنتائجها وتشكيلاتها وتقييماتها.'},
    {sel:'.tab[data-t=stats]', ic:'📊', t:'الإحصائيات', p:(SETS_SPORT?'الأكثر فوزاً وحضوراً وأفضل لاعب — تتحدّث أول ما تنتهي المباراة.':'الهدّافين وصنّاع الأهداف وأفضل لاعب — تتحدّث أول ما تنتهي المباراة.')},
@@ -1754,7 +1753,7 @@ function voteInner(sid){
   var parts=participants(s).filter(function(id){return P(id);}).sort(function(a,b){return pname(a).localeCompare(pname(b),'ar');});
   var me=myId(); if(me&&parts.indexOf(me)<0) me=null;
   var h=mh('أفضل لاعب في التمرين');
-  if(!voteOpen(s)){ setModal(h+'<div class="card"><div class="empty"><div class="ei">'+icF('star')+'</div><b>التصويت مغلق</b>'+(s.status==='done'?'انتهى التصويت بإنهاء التمرين.':Date.now()>=voteEnd(s)?'انتهى التصويت.':'يفتح '+fmtWhen(voteStart(s))+' ويستمر 12 ساعةً.')+'</div></div>'); return; }
+  if(!voteOpen(s)){ setModal(h+'<div class="card"><div class="empty"><div class="ei">'+icF('star')+'</div><b>التصويت مغلق</b>'+(s.status==='done'?'انتهى التصويت بإنهاء التمرين.':Date.now()>=voteEnd(s)?'انتهى التصويت.':'يفتح '+fmtWhen(voteStart(s))+' ويستمر '+hrsTxt(ruleOf(s,'vl'))+'.')+'</div></div>'); return; }
   if(!me){
     var notIn=myId()&&parts.indexOf(myId())<0;
     if(notIn){ setModal(h+'<div class="card"><div class="empty" id="noVote"><div class="ei">'+icF('star')+'</div><b>ما لك تصويت في هذا التمرين</b>التصويت للاعبي التمرين فقط.</div></div>'); return; }
@@ -1783,7 +1782,7 @@ function setVoteEnd(hm){
   var a=hm.split(':'), d=new Date(voteStart(s)); d.setHours(+a[0],+a[1],0,0); if(d.getTime()<=voteStart(s))d.setDate(d.getDate()+1);
   put('sessions/'+s.id+'/voteEndAt',d.getTime()); toast('يقفل التصويت '+fmtWhen(d.getTime()));
 }
-function resetVoteEnd(){var s=openSession(); if(!s)return; put('sessions/'+s.id+'/voteEndAt',null); toast('رجع التصويت للمدة الافتراضية (12 ساعةً)');}
+function resetVoteEnd(){var s=openSession(); if(!s)return; put('sessions/'+s.id+'/voteEndAt',null); toast('رجع التصويت إلى مدته المعتادة ('+hrsTxt(ruleCfg('vl'))+')');}
 // التصويت مفتوح 12 ساعة: يبدأ بعد ساعتين من بداية التمرين
 // التصويت مفتوح بعد ساعتين من البداية ولمدة 12 ساعة، ويُقفل فوراً عند إنهاء التمرين
 function voteOpen(s){var n=Date.now();return !!s&&s.status!=='done'&&n>=voteStart(s)&&n<voteEnd(s);}
@@ -1857,29 +1856,29 @@ function lateBoard(){
     Object.keys(st).forEach(function(id){var x=st[id];
       if(x.ban>0){x.ban--; if(came(id))warn.push(pname(id)+' حضر التمرين '+(s.num||'')+' وهو موقوف'); return;} // i18n-skip (نخبة السبت فقط)
       if(!came(id))return;
-      if(isLate(s,id)){x.late++;x.ok=0; if(x.late>=2){x.ban=LATE_BAN;x.at=s.num;x.late=0;}}
-      else if(x.late>0){x.ok++; if(x.ok>=2){x.late--;x.ok=0; if(!x.late)x.cleared=s.num;}}
+      if(isLate(s,id)){x.late++;x.ok=0; if(x.late>=lateRule().n){x.ban=lateRule().b;x.at=s.num;x.late=0;}}
+      else if(x.late>0){x.ok++; if(x.ok>=lateRule().c){x.late--;x.ok=0; if(!x.late)x.cleared=s.num;}}
     });
   });
   var last=done.length?(+done[done.length-1].num||0):B.from-1, ord=function(a,b){return pname(a).localeCompare(pname(b),'ar');};
   var banned=Object.keys(st).filter(function(id){return st[id].ban>0;}).sort(ord).map(function(id){var n=st[id].ban,a=[];for(var k=1;k<=n;k++)a.push(last+k);return {id:id,left:n,nums:a,at:st[id].at};});
-  var once=Object.keys(st).filter(function(id){return !st[id].ban&&st[id].late>0;}).sort(ord).map(function(id){return {id:id,ok:st[id].ok};});
+  var once=Object.keys(st).filter(function(id){return !st[id].ban&&st[id].late>0;}).sort(ord).map(function(id){return {id:id,ok:st[id].ok,late:st[id].late};});
   var cleared=(done.length?Object.keys(st).filter(function(id){return !st[id].ban&&!st[id].late&&st[id].cleared===last;}):(B.cleared||[]).filter(function(id){return st[id]&&!st[id].late;})).sort(ord);
   return {banned:banned,once:once,cleared:cleared,warn:warn,counted:done.map(function(s){return s.num;})};
 }
 function lateCardH(){
   if(!isCoach||!lateBase())return '';
   var L=lateBoard(), os=openSession(), inList=os?L.banned.filter(function(x){return os.att[x.id];}):[];
-  return '<div class="card" style="margin-top:14px"><div class="cell tap ind" id="lateCard" onclick="openLateBoard()">'+tile('#FF3B30','warn')+'<div class="body"><div class="t">قائمة المتأخرين</div><div class="s">موقوف <b class="num">'+L.banned.length+'</b> · متأخر مرة <b class="num">'+L.once.length+'</b>'+(inList.length?' · <span style="color:var(--red)">'+inList.length+' موقوف في قائمة التمرين</span>':'')+'</div></div>'+chev()+'</div></div>'; // i18n-skip (نخبة السبت فقط)
+  return '<div class="card" style="margin-top:14px"><div class="cell tap ind" id="lateCard" onclick="openLateBoard()">'+tile('#FF3B30','warn')+'<div class="body"><div class="t">قائمة المتأخرين</div><div class="s">موقوف <b class="num">'+L.banned.length+'</b> · عليهم تأخير <b class="num">'+L.once.length+'</b>'+(inList.length?' · <span style="color:var(--red)">'+inList.length+' موقوف في قائمة التمرين</span>':'')+'</div></div>'+chev()+'</div></div>'; // i18n-skip (نخبة السبت فقط)
 }
 function openLateBoard(){
   var L=lateBoard(), os=openSession(), h=mh('قائمة المتأخرين'); // i18n-skip (نخبة السبت فقط)
-  h+='<div class="foot" style="margin:0 4px 10px">تأخيران = قائمة الحرمان · المحروم يوقف عن 3 تمارين متتالية · حضور تمرينين في الوقت يمحو تأخيرًا واحدًا. تتحدّث تلقائياً بعد كل تمرين ينتهي.</div>'; // i18n-skip (نخبة السبت فقط)
+  h+='<div class="foot" style="margin:0 4px 10px">'+lateRuleTxt()+'. تتحدّث تلقائياً بعد كل تمرين ينتهي.</div>'; // i18n-skip (نخبة السبت فقط)
   h+=gh('<span style="font-size:17px">⛔ قائمة الحرمان</span>')+'<div class="card" id="lateBanned">'+(L.banned.length?L.banned.map(function(x){var inL=os&&os.att[x.id]; // i18n-skip (نخبة السبت فقط)
     return '<div class="cell ind">'+avatar(x.id)+'<div class="body"><div class="t">'+esc(pname(x.id))+'</div><div class="s">موقوف عن '+(x.nums.length>1?'التمارين ':'التمرين ')+x.nums.join(' و')+(inL?' · <b style="color:var(--red)">موجود في قائمة التمرين '+(os.num||'')+'</b>':'')+'</div></div><span class="rb r-lo">باقي <b class="num">'+x.left+'</b></span></div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لا يوجد أحد في قائمة الحرمان</div></div></div>')+'</div>'; // i18n-skip (نخبة السبت فقط)
-  h+=gh('<span style="font-size:17px">🟠 متأخر مرة</span>')+'<div class="card" id="lateOnce">'+(L.once.length?L.once.map(function(x){ // i18n-skip (نخبة السبت فقط)
-    return '<div class="cell ind">'+avatar(x.id)+'<div class="body"><div class="t">'+esc(pname(x.id))+'</div><div class="s">حضر في الوقت '+x.ok+' من 2 · باقي '+(2-x.ok===1?'تمرين واحد':'تمرينين')+' ويُمحى</div></div><span class="rb r-mid num">1/2</span></div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لا يوجد</div></div></div>')+'</div>'; // i18n-skip (نخبة السبت فقط)
-  if(L.cleared.length) h+=gh('<span style="font-size:17px">🟢 مبروك، مُحي التأخير</span>')+'<div class="card" id="lateCleared">'+L.cleared.map(function(id){return '<div class="cell ind">'+avatar(id)+'<div class="body"><div class="t">'+esc(pname(id))+'</div><div class="s">حضر تمرينين في الوقت وانمحى تأخيره</div></div><span class="rb r-hi">مبروك</span></div>';}).join('')+'</div>'; // i18n-skip (نخبة السبت فقط)
+  h+=gh('<span style="font-size:17px">🟠 عليهم تأخير</span>')+'<div class="card" id="lateOnce">'+(L.once.length?L.once.map(function(x){ // i18n-skip (نخبة السبت فقط)
+    return '<div class="cell ind">'+avatar(x.id)+'<div class="body"><div class="t">'+esc(pname(x.id))+'</div><div class="s">حضر في الوقت '+x.ok+' من '+lateRule().c+' · باقي '+cnt(lateRule().c-x.ok,'تمرين',1)+' ويُمحى تأخير</div></div><span class="rb r-mid num">'+x.late+'/'+lateRule().n+'</span></div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لا يوجد</div></div></div>')+'</div>'; // i18n-skip (نخبة السبت فقط)
+  if(L.cleared.length) h+=gh('<span style="font-size:17px">🟢 مبروك، مُحي التأخير</span>')+'<div class="card" id="lateCleared">'+L.cleared.map(function(id){return '<div class="cell ind">'+avatar(id)+'<div class="body"><div class="t">'+esc(pname(id))+'</div><div class="s">التزم بالوقت وانمحى تأخيره</div></div><span class="rb r-hi">مبروك</span></div>';}).join('')+'</div>'; // i18n-skip (نخبة السبت فقط)
   if(L.warn.length) h+='<div class="notice" style="margin-top:12px">'+L.warn.map(esc).join('<br>')+'</div>';
   h+='<div class="m-foot"><button class="btn" id="lateImg" onclick="lateImage()">'+ic('down','s')+'صورة القائمة</button><button class="btn tinted" id="lateCopy" onclick="lateCopy()">'+ic('upl','s')+'نسخ القائمة للقروب</button></div>'; // i18n-skip (نخبة السبت فقط)
   openModal(h);
@@ -1889,7 +1888,7 @@ function lateImage(){
   var L=lateBoard(), rows=[];
   L.banned.forEach(function(x){rows.push({id:x.id,k:'ban',sub:'محروم · باقي '+(x.left===1?'تمرين واحد':x.left===2?'تمرينين':x.left+' تمارين')+' من الإيقاف'});}); // i18n-skip (نخبة السبت فقط)
   L.cleared.forEach(function(id){rows.push({id:id,k:'clr',sub:'مبروووك، مُحي التأخير'});}); // i18n-skip (نخبة السبت فقط)
-  L.once.forEach(function(x){rows.push({id:x.id,k:'once',ok:x.ok,sub:'تأخّر مرة · باقي '+(x.ok?'تمرين واحد':'تمرينين')+' ويُمحى'});}); // i18n-skip (نخبة السبت فقط)
+  L.once.forEach(function(x){rows.push({id:x.id,k:'once',ok:x.ok,sub:'تأخّر '+(x.late===2?'مرتين':'مرة')+' · باقي '+cnt(lateRule().c-x.ok,'تمرين',1)+' ويُمحى'});}); // i18n-skip (نخبة السبت فقط)
   if(!rows.length){toast('القائمة فاضية، ما فيه أحد متأخر');return;} // i18n-skip (نخبة السبت فقط)
   toast('جارِ تجهيز الصورة…'); // i18n-skip (نخبة السبت فقط)
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['900 80px Tajawal','800 30px Tajawal','700 20px Tajawal','800 64px Changa','800 22px Changa'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
@@ -1912,7 +1911,7 @@ function drawLateImage(rows){
   // نظام التأخير
   var bx=P0, by=135, bw=W-2*P0, bh=234; rrect(c,bx,by,bw,bh,22); c.fillStyle='rgba(255,236,190,.035)'; c.fill(); c.strokeStyle='rgba(242,181,58,.22)'; c.lineWidth=1.2; c.stroke();
   txt('نظام التأخير',bx+bw-28,by+28,F(800,19),GOLD); // i18n-skip (نخبة السبت فقط)
-  [['2','تأخيران يدخلانك قائمة الحرمان','rgba(242,181,58,.14)','rgba(242,181,58,.45)',GOLD],['3','المحروم يوقف عن ثلاثة تمارين متتالية','rgba(255,105,105,.14)','rgba(255,105,105,.45)','#FF9C9C'],['-1','حضور تمرينين في الوقت يمحو تأخيرًا واحدًا','rgba(80,200,120,.14)','rgba(80,200,120,.45)','#7EE2A2']].forEach(function(r,i){ // i18n-skip (نخبة السبت فقط)
+  [[String(lateRule().n),latesTxt(lateRule().n)+' = قائمة الحرمان','rgba(242,181,58,.14)','rgba(242,181,58,.45)',GOLD],[String(lateRule().b),'المحروم يوقف عن '+cnt(lateRule().b,'تمرين',1),'rgba(255,105,105,.14)','rgba(255,105,105,.45)','#FF9C9C'],['-1','حضور '+cnt(lateRule().c,'تمرين',1)+' في الوقت يمحو تأخيرًا واحدًا','rgba(80,200,120,.14)','rgba(80,200,120,.45)','#7EE2A2']].forEach(function(r,i){ // i18n-skip (نخبة السبت فقط)
     var y=by+71+i*60, sx=bx+bw-28-44; rrect(c,sx,y-22,44,44,10); c.fillStyle=r[2]; c.fill(); c.strokeStyle=r[3]; c.lineWidth=1.2; c.stroke();
     c.save(); c.direction='ltr'; txt(r[0],sx+22,y+2,F(800,22,HF),r[4],'center'); c.restore();
     txt(r[1],sx-16,y+1,F(700,19),'#EDEDED');
@@ -1932,9 +1931,9 @@ function drawLateImage(rows){
     c.font=F(800,23); var nm=(P(r.id)||{}).name||''; while(c.measureText(nm).width>maxW&&nm.length>2)nm=nm.slice(0,-1); txt(nm,tx,ay-11,F(800,23),'#FFFFFF');
     c.font=F(700,14.5); var sb=r.sub; while(c.measureText(sb).width>maxW+20&&sb.length>2)sb=sb.slice(0,-1); txt(sb,tx,ay+15,F(700,14.5),accent);
     // النقاط (الممتلئة من جهة الاسم) والرقم
-    var filled=r.k==='once'?(r.ok||0):2;
-    c.save(); c.direction='ltr'; txt(filled+'/2',x+16,ay+2,F(800,21,HF),accent,'left'); c.restore();
-    for(var d=0;d<2;d++){ var dx=x+112-d*27; c.beginPath(); c.arc(dx,ay,9,0,Math.PI*2);
+    var LC=lateRule().c, filled=r.k==='once'?(r.ok||0):LC;
+    c.save(); c.direction='ltr'; txt(filled+'/'+LC,x+16,ay+2,F(800,21,HF),accent,'left'); c.restore();
+    for(var d=0;d<LC;d++){ var dx=x+112-d*27; c.beginPath(); c.arc(dx,ay,9,0,Math.PI*2);
       if(d<filled){c.fillStyle=accent;c.fill();} else {c.setLineDash([3.5,3]);c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1.4;c.stroke();c.setLineDash([]);} }
   });
   // التذييل
@@ -1947,9 +1946,9 @@ function drawLateImage(rows){
 function lateCopy(){
   var L=lateBoard(), t='⏰ قائمة المتأخرين — '+document.title+'\n'; // i18n-skip (نخبة السبت فقط)
   t+='\n⛔ قائمة الحرمان:\n'+(L.banned.length?L.banned.map(function(x){return '• '+pname(x.id)+' — موقوف عن '+(x.nums.length>1?'التمارين ':'التمرين ')+x.nums.join(' و');}).join('\n'):'لا يوجد')+'\n'; // i18n-skip (نخبة السبت فقط)
-  t+='\n🟠 متأخر مرة:\n'+(L.once.length?L.once.map(function(x){return '• '+pname(x.id)+' — حضر في الوقت '+x.ok+' من 2';}).join('\n'):'لا يوجد')+'\n'; // i18n-skip (نخبة السبت فقط)
+  t+='\n🟠 عليهم تأخير:\n'+(L.once.length?L.once.map(function(x){return '• '+pname(x.id)+' — حضر في الوقت '+x.ok+' من '+lateRule().c;}).join('\n'):'لا يوجد')+'\n'; // i18n-skip (نخبة السبت فقط)
   if(L.cleared.length) t+='\n🟢 مبروك، مُحي التأخير:\n'+L.cleared.map(function(id){return '• '+pname(id);}).join('\n')+'\n'; // i18n-skip (نخبة السبت فقط)
-  t+='\nتأخيران = حرمان 3 تمارين · حضور تمرينين في الوقت يمحو تأخيرًا'; // i18n-skip (نخبة السبت فقط)
+  t+='\n'+lateRuleTxt(); // i18n-skip (نخبة السبت فقط)
   var done=function(){toast('تم نسخ القائمة');}, fb=function(){openModal(mh('قائمة المتأخرين')+'<textarea class="field" id="lateText" rows="12" style="height:auto;padding:12px;line-height:1.7">'+esc(t)+'</textarea><div class="foot">انسخ النص والصقه في القروب.</div>');}; // i18n-skip (نخبة السبت فقط)
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,fb); return; } }catch(e){} fb();
 }
@@ -1983,7 +1982,7 @@ function potmRec(ym){return (S.potm||{})[ym]||{};}
 function potmCands(ym){
   var rec=potmRec(ym), c=rec.c; if(Array.isArray(c)&&rec.r===2)return c.filter(function(id){return P(id);}); // r=2: الطريقة الجديدة (القوائم القديمة تنحسب من جديد)
   // كل تمارين الشهر (المنتهية والمفتوحة)، ويسمح بغياب واحد إذا كانت 3 تمارين أو أكثر
-  var st=monthStats(ym), n=sessArr().filter(function(s){return String(s.date||'').slice(0,7)===ym;}).length, need=Math.max(1,Math.ceil(n*2/3)); // لعبوا ثلثين تمارين الشهر على الأقل
+  var st=monthStats(ym), n=sessArr().filter(function(s){return String(s.date||'').slice(0,7)===ym;}).length, need=Math.max(1,Math.ceil(n*ruleFrac(ruleM(ym,'pa'))-1e-9)); // لعبوا ثلثين تمارين الشهر على الأقل
   var avg=function(x){return x.rN?x.rSum/x.rN:-1;};
   var L=vals(st).filter(function(x){return x.apps>=need&&P(x.id)&&!P(x.id).hidden;}).sort(function(a,b){return avg(b)-avg(a)||b.mvp-a.mvp||b.goals-a.goals||b.assists-a.assists||pname(a.id).localeCompare(pname(b.id),'ar');});
   var cut=L.length>5?Math.round(avg(L[4])*100):null; // تعادل على المركز الخامس: يدخلون كلهم
@@ -2024,7 +2023,7 @@ function totmWin(ym){
 function totmYm(){ var cur=ymOf(new Date()), now=Date.now(), L=[cur,ymAdd(cur,-1)]; for(var i=0;i<L.length;i++){var ym=L[i]; if(ym<TOTM_FROM)continue; var w=totmWin(ym); if(w&&now>=w.from&&now<w.to)return ym;} return null; }
 function totmTeam(ym){
   var L=totmDone(ym).filter(function(s){return s.status==='done';}), n=L.length; if(!n)return [];
-  var need=Math.ceil(n*TOTM_NEED-1e-9), st=monthStats(ym), by={};
+  var need=Math.ceil(n*ruleFrac(ruleM(ym,'tn'))-1e-9), st=monthStats(ym), by={};
   // المركز اللي لعب فيه اللاعب في كل تمرين: مكانه في التشكيلة، وإلا مركزه المحدد لهذا التمرين، وإلا مركزه الأساسي
   L.forEach(function(s){
     var sp={}; try{['A','B'].forEach(function(t){slotsOf(s,t).forEach(function(x){var id=s.teams[t].slots[x.id]; if(id)sp[id]=x.pos;});});}catch(e){}
@@ -2056,7 +2055,7 @@ function totmPitchH(T){
   return '<div class="totm-grid">'+T.map(function(x){var p=P(x.id), xy=TOTM_XY[x.pos]||[50,50], col=xy[0]<34?3:xy[0]>66?1:2, src=photoSrc(p), face=src?'<img src="'+src+'" alt="">':'<div class="ph">'+esc(p.name.trim().charAt(0))+'</div>';
     return '<div class="totm-card totm-tok" data-id="'+x.id+'" data-pos="'+x.pos+'" style="grid-row:'+(ROW[x.pos]||3)+';grid-column:'+col+'" onclick="openPlayer(\''+x.id+'\')">'+face+'<span class="rt num" dir="ltr">'+x.avg.toFixed(1)+'</span><div class="nm">'+esc(shortName(x.id))+'</div></div>';}).join('')+'</div>';
 }
-function totmHeadH(ym){ return '<div class="totm-hd"><div class="a">فريق شهر</div><div class="b">'+ymName(ym)+'</div><div class="d"><i></i><b></b><i></i></div><div class="c">لعبوا 50٪ على الأقل من تمارين الشهر</div></div>'; }
+function totmHeadH(ym){ return '<div class="totm-hd"><div class="a">فريق شهر</div><div class="b">'+ymName(ym)+'</div><div class="d"><i></i><b></b><i></i></div><div class="c">لعبوا '+ruleM(ym,'tn')+'٪ على الأقل من تمارين الشهر</div></div>'; }
 function totmHomeH(){
   var ym=totmYm(); if(!ym)return ''; var T=totmTeam(ym); if(T.length<TOTM_MIN)return '';
   return '<div class="card totm-win" id="totmHome">'+totmHeadH(ym)+totmPitchH(T)+totmShareBtn(ym)+'</div>';
@@ -2103,7 +2102,7 @@ function drawTotm(ym,T,logo,ph){
   var tg=c.createLinearGradient(0,290,0,390); tg.addColorStop(0,'#F2FAFF'); tg.addColorStop(1,'#8FD2FF');
   c.save(); c.shadowColor='rgba(90,190,255,.45)'; c.shadowBlur=30; c.shadowOffsetY=6; txt(ymName(ym),W/2,332,F(900,112,HF),tg); c.restore();
   // فاصل
-  c.fillStyle=GOLD; txt('لعبوا 50٪ على الأقل من تمارين الشهر',W/2,452,F(600,23),'rgba(227,244,255,.78)');
+  c.fillStyle=GOLD; txt('لعبوا '+ruleM(ym,'tn')+'٪ على الأقل من تمارين الشهر',W/2,452,F(600,23),'rgba(227,244,255,.78)');
   c.fillRect(W/2-200,412,150,2.5); c.fillRect(W/2+50,412,150,2.5); c.save(); c.translate(W/2,413); c.rotate(Math.PI/4); c.fillRect(-9,-9,18,18); c.restore();
   var best=T.reduce(function(a,b){return !a||b.avg>a.avg?b:a;},null);
   // البطاقات
@@ -2132,7 +2131,7 @@ function potmHomeH(){
   var st=monthStats(ym), me=myId(), mine=(potmRec(ym).v||{})[me];
   if(now>=potmOpenTs(ym)&&now<potmCloseTs(ym)&&!potmReady(ym)) return ''; // ننتظر إنهاء آخر تمرين في الشهر
   if(now>=potmOpenTs(ym)&&now<potmCloseTs(ym)){
-    var n=potmTally(ym), vmax=Math.max.apply(null,[1].concat(Object.keys(n).map(function(k){return n[k];}))), h='<div class="card potm-card" id="potmVote" style="margin-top:10px"><div class="cell ind">'+tile('#D4A93C','trophy')+'<div class="body"><div class="t">صوّت للاعب شهر '+ymName(ym)+'</div><div class="s">'+(me?'اختر واحد من أعلى '+c.length+' تقييم (لعبوا ثلثين تمارين الشهر على الأقل)':'سجّل اسمك في التطبيق عشان تصوّت')+' · ينتهي التصويت '+potmEndDay(ym)+'</div></div></div>';
+    var n=potmTally(ym), vmax=Math.max.apply(null,[1].concat(Object.keys(n).map(function(k){return n[k];}))), h='<div class="card potm-card" id="potmVote" style="margin-top:10px"><div class="cell ind">'+tile('#D4A93C','trophy')+'<div class="body"><div class="t">صوّت للاعب شهر '+ymName(ym)+'</div><div class="s">'+(me?'اختر واحد من أعلى '+c.length+' تقييم (لعبوا '+ruleShare(ruleM(ym,'pa'))+' تمارين الشهر على الأقل)':'سجّل اسمك في التطبيق عشان تصوّت')+' · ينتهي التصويت '+potmEndDay(ym)+'</div></div></div>';
     c.forEach(function(id){var x=st[id]||{goals:0,assists:0,mvp:0,apps:0}, on=mine===id, self=me===id;
       h+='<div class="cell ind">'+avatar(id,true)+'<div class="body tap" onclick="openPlayer(\''+id+'\')"><div class="t">'+esc(pname(id))+'</div><div class="s">'+potmLine(x)+'</div>'+(isCoach?'<div class="pvt'+(n[id]?'':' z')+'"><div class="pvbar"><i style="width:'+Math.round((n[id]||0)/vmax*100)+'%"></i></div><b class="num">'+cnt(n[id],'صوت')+'</b></div>':'')+'</div>'+
         (me?('<button class="btn sm'+(on?'':' tinted')+'" id="potm-'+id+'" onclick="potmVote(\''+ym+'\',\''+id+'\')">'+(on?ic('check','xs')+'صوتك':'صوّت')+'</button>'):'')+'</div>';});
@@ -2532,7 +2531,7 @@ function changeCore(p,x){
   var exp=clamp(x.avgR+(o-x.avg)/8,3,9.5);
   var base=typeof r==='number'?r:exp;
   var perf=base+x.ev+x.resT+x.late;
-  var K=x.apps<5?.9:x.apps<15?.7:.55;
+  var K=(x.apps<5?.9:x.apps<15?.7:.55)*(x.rt==null?ruleCfg('rt'):x.rt);
   var dO=K*(perf-exp);
   dO*= dO>0?clamp((99-o)/14,.25,1):clamp((o-20)/14,.25,1); // يصعب الصعود قرب القمة والنزول قرب القاع فقط
   dO=clamp(dO,-3,3);
@@ -2572,8 +2571,8 @@ function sessionChanges(s){
     if(tm){ var t2=h2TeamOf(s,id);
       if(t2&&t2!==tm.t) resT=.5*resOf(tm.t,halfScore(s,1))+.5*resOf(t2,halfScore(s,2)); // تبدّل بين الشوطين: كل شوط بنتيجة فريقه
       else resT=resOf(tm.t,sc); }
-    var late=(s.checkin&&s.checkin[id]&&isLate(s,id))?-.25:0;
-    res[id]=changeCore(p,{r:s.ratings[id],g:gl.g[id]||0,a:gl.a[id]||0,isM:m===id,avgR:avgR,avg:avg,ev:evOf(id)-evAvg,resT:resT,late:late,apps:stats[id]?stats[id].apps:0,vid:vidDelta(s,id,parts)});
+    var late=(s.checkin&&s.checkin[id]&&isLate(s,id)&&ruleOf(s,'lt'))?-.25:0;
+    res[id]=changeCore(p,{r:s.ratings[id],g:gl.g[id]||0,a:gl.a[id]||0,isM:m===id,avgR:avgR,avg:avg,ev:evOf(id)-evAvg,resT:resT,late:late,apps:stats[id]?stats[id].apps:0,rt:ruleOf(s,'rt'),vid:ruleOf(s,'rt')?vidDelta(s,id,parts):{}});
   });
   return res;
 }
@@ -2862,7 +2861,7 @@ function renderHome(el){
     h+='<div class="card"><div class="empty"><div class="ei">'+ic('ball')+'</div><b>لا يوجد تمرين قادم</b>'+(isCoach?'<button class="btn sm" style="margin-top:12px" onclick="go(\'session\')">'+ic('plus','xs')+'إنشاء تمرين</button>':'سيظهر هنا عندما يُنشئ مجلس الإدارة تمريناً')+'</div></div>';
   }
 
-  h+=inviteHomeH(); h+=vidHomeH(); h+=guideHomeH(); h+=bdayHomeH(); h+=kittyMeH(); h+=kittyOpenH(); h+=potmHomeH(); h+=totmHomeH(); h+=pushCardH(); h+=crowdCardH(); h+=injHomeH();
+  h+=inviteHomeH(); h+=rulesHomeH(); h+=vidHomeH(); h+=guideHomeH(); h+=bdayHomeH(); h+=kittyMeH(); h+=kittyOpenH(); h+=potmHomeH(); h+=totmHomeH(); h+=pushCardH(); h+=crowdCardH(); h+=injHomeH();
   if(ds.length){
     var last=ds[0], m=mvpOf(last);
     h+=gh('التمرين السابق',lnk('التفاصيل','openSessionDetail(\''+last.id+'\')'));
@@ -2886,6 +2885,7 @@ function renderHome(el){
   if(ps.length) h+='<div class="foot" style="text-align:center;margin-top:22px"><a href="#" id="tourLink" style="color:var(--tint);font-weight:600" onclick="event.preventDefault();openTour()">🧭 جولة سريعة في التطبيق</a></div>';
   if(isCoach&&!SBX) h+='<div class="card" style="margin-top:14px"><div class="cell tap ind" id="sbxEnter" onclick="enterSandbox()">'+tile('#AF52DE','star',true)+'<div class="body"><div class="t">🧪 تمرين تجريبي</div><div class="s">جرّب كل شي (التحضير، التصويت، النتيجة…) بدون ما يشوفه اللاعبون</div></div>'+chev()+'</div></div>';
   h+=lateCardH(); h+=crowdAdminCardH();
+  if(isCoach) h+=rulesCell(26);
   el.innerHTML=h; fitValcols(el); potmFreeze();
 }
 // عمود الأرقام: بعرض أطول قيمة في نفس البطاقة (بدون فراغ، والأرقام على نفس المحاذاة)
@@ -3384,7 +3384,7 @@ function renderSession0(el){
   }
   // قبل وقت التمرين: التحضير والأهداف تحت. بعد بدايته: فوق
   var started=Date.now()>=startTs(s);
-  var mid=h; h=''; var post=Date.now()>=startTs(s)+VOTE_AFTER;
+  var mid=h; h=''; var post=Date.now()>=voteStart(s);
 
   var parts=participants(s).filter(function(id){return P(id);});
   if(C){
@@ -3400,8 +3400,8 @@ function renderSession0(el){
     var am=voteWinner(s)||autoMvp(s), vt=voteTally(s), vk=Object.keys(vt).sort(function(a,b){return vt[b]-vt[a];});
     h+=gh('أفضل لاعب في التمرين');
     if(parts.length){
-      h+='<div class="card pad">'+(voteOpen(s)?'<div class="small" style="margin-bottom:8px">تصويت اللاعبين مفتوح: '+cnt(Object.keys(s.votes).length,'صوت',0,'b class="num"')+(vk.length?' — '+vk.slice(0,3).map(function(id){return esc(shortName(id))+' ('+vt[id]+')';}).join('، '):'')+'</div>':'<div class="small muted" style="margin-bottom:8px">يفتح تصويت اللاعبين '+fmtWhen(voteStart(s))+' ويقفل '+fmtWhen(voteEnd(s))+'</div>')+
-        '<div class="vend" id="voteEndRow"><span>يقفل التصويت الساعة</span><input type="time" class="field" id="voteEndIn" value="'+(function(){var d=new Date(voteEnd(s));return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})()+'" onchange="setVoteEnd(this.value)">'+(s.voteEndAt?'<button class="lnk" id="voteEndReset" onclick="resetVoteEnd()">الافتراضي</button>':'')+'</div>'+
+      h+='<div class="card pad">'+(voteOpen(s)?'<div class="small" style="margin-bottom:8px">تصويت اللاعبين مفتوح: '+cnt(Object.keys(s.votes).length,'صوت',0,'b class="num"')+(vk.length?' — '+vk.slice(0,3).map(function(id){return esc(shortName(id))+' ('+vt[id]+')';}).join('، '):'')+'</div>':!ruleOf(s,'vo')?'<div class="small muted" id="voteOff" style="margin-bottom:8px">تصويت اللاعبين متوقف من إعدادات التمرين. اختر أفضل لاعب بنفسك.</div>':'<div class="small muted" style="margin-bottom:8px">يفتح تصويت اللاعبين '+fmtWhen(voteStart(s))+' ويقفل '+fmtWhen(voteEnd(s))+'</div>')+
+        (!ruleOf(s,'vo')?'':'<div class="vend" id="voteEndRow"><span>يقفل التصويت الساعة</span><input type="time" class="field" id="voteEndIn" value="'+(function(){var d=new Date(voteEnd(s));return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})()+'" onchange="setVoteEnd(this.value)">'+(s.voteEndAt?'<button class="lnk" id="voteEndReset" onclick="resetVoteEnd()">الافتراضي</button>':'')+'</div>')+
         '<div class="small muted" style="margin-bottom:10px">'+(s.mvp?'تم اختياره يدوياً.':(vk.length&&am===voteWinner(s))?'الاختيار الحالي حسب تصويت اللاعبين: <b style="color:var(--label)">'+esc(pname(am))+'</b>':am?'الاقتراح التلقائي حسب أعلى تقييم: <b style="color:var(--label)">'+esc(pname(am))+'</b>':'يُقترح تلقائياً بعد التقييم، أو اختره بنفسك.')+'</div>';
       var vlist=Object.keys(s.votes||{}).filter(function(v){return s.votes[v];}).sort(function(x,y){return pname(s.votes[x]).localeCompare(pname(s.votes[y]),'ar')||pname(x).localeCompare(pname(y),'ar');});
       h+='<div class="vwho" id="voteWho"><div class="vwho-h"><b>من صوّت لمين</b><span class="num">'+vlist.length+'</span>'+(vlist.length?'<span style="flex:1"></span><button class="lnk red" id="voteClearAll" onclick="clearVotes()">مسح كل التصويت</button>':'')+'</div>'+
@@ -3622,7 +3622,7 @@ function sbxData(){
   var d=new Date(Date.now()+10*60000), f=Object.keys(FORMS[size])[0];
   var sess={title:'تمرين تجريبي',date:fmtD(d),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),size:size,formation:f,
     teams:{A:{name:'الأخضر',formation:f,slots:{}},B:{name:'الأبيض',formation:f,slots:{}}},att:att,goals:{},ratings:{},status:'open',created:Date.now()};
-  var st={}; if((S.settings||{}).field) st.field=clone(S.settings.field);
+  var st={}; if((S.settings||{}).field) st.field=clone(S.settings.field); if((S.settings||{}).rules) st.rules=clone(S.settings.rules);
   return {players:pl,sessions:{sbx1:sess},settings:st};
 }
 function sbxWrite(data,cb){
@@ -3700,7 +3700,7 @@ function selfCheckin(sid){
     if(s2.checkin[me]){closeModal();return;}
     var now=Date.now(); putVote('sessions/'+sid+'/checkin/'+me,now); putVote('sessions/'+sid+'/ciGeo/'+me,{d:Math.round(d),a:Math.round(acc)});
     var lm=lateMin(s2,now);
-    box('geoOk',icF('star'),'تم تحضيرك ✓','وصلت '+fmtClock(now)+(lm>0?' · <span style="color:var(--orange)">متأخر '+cnt(lm,'دقيقة')+'</span>':' · في الوقت 👏'),'<div class="m-foot"><button class="btn" onclick="closeModal()">تم</button></div>');
+    box('geoOk',icF('star'),'تم تحضيرك ✓','وصلت '+fmtClock(now)+(lm>ruleOf(s2,'gr')?' · <span style="color:var(--orange)">متأخر '+cnt(lm,'دقيقة')+'</span>':' · في الوقت 👏'),'<div class="m-foot"><button class="btn" onclick="closeModal()">تم</button></div>');
   },function(e){ if(!document.getElementById('geoWait'))return; setModal(mh('سجّل حضورك')+'<div class="card"><div class="empty" id="geoErr"><div class="ei">'+ic('warn')+'</div>'+geoErrMsg(e)+'</div></div><div class="m-foot"><button class="btn" onclick="selfCheckin(\''+sid+'\')">حاول مرة ثانية</button></div>'); },
   {enableHighAccuracy:true,timeout:20000,maximumAge:0});
 }
@@ -3719,7 +3719,7 @@ function fieldLocInner(){
   h+='<div class="m-foot" style="margin-top:12px"><button class="btn block" id="fieldHere" onclick="fieldHere()">'+ic('check','s')+'استخدم موقعي الحالي (وأنا في الملعب)</button></div>';
   h+=gh('<span style="font-size:16px">أو الصق رابط خرائط قوقل أو الإحداثيات</span>')+'<input class="field" id="fieldTxt" dir="ltr" placeholder="24.7136, 46.6753"><div class="small muted" id="fieldHint" style="margin:8px 4px 0">'+FIELD_HOWTO+'</div><div class="m-foot" style="margin-top:8px"><button class="btn gray" id="fieldSave" onclick="fieldSaveTxt()">حفظ</button></div>';
   h+=gh('<span style="font-size:16px">نطاق التحضير حول الملعب</span>')+'<div class="seg" id="fieldR" style="display:flex">'+[250,500,1000,2000].map(function(x){return '<button type="button" class="'+(r===x?'on':'')+'" onclick="fieldSetR('+x+')">'+fmtDist(x)+'</button>';}).join('')+'</div>';
-  h+='<div class="foot">اللاعب يحضّر نفسه من بداية يوم التمرين إلى 3 ساعات بعد بدايته، ويُحسب تأخيره تلقائياً.</div>';
+  h+='<div class="foot">اللاعب يحضّر نفسه من بداية يوم التمرين إلى '+hrsTxt(ruleCfg('cc'))+' بعد بدايته، ويُحسب تأخيره تلقائياً.</div>';
   if(!isDef&&FIELD_DEFAULT) h+='<div class="m-foot" style="margin-top:10px"><button class="btn tinted block" id="fieldDefault" onclick="put(\'settings/field\',null);toast(\'رجع موقع الملعب الافتراضي\')">📍 رجوع لموقع الملعب الافتراضي</button></div>';
   if(f) h+='<div style="text-align:center;margin-top:10px"><button class="lnk" style="background:none;border:none;color:#FF3B30;font-size:15px;cursor:pointer" id="fieldDel" onclick="askConfirm(\'إلغاء موقع الملعب؟ يتوقف تحضير اللاعبين لأنفسهم.\',function(){put(\'settings/field\',{off:true});},\'حذف\')">إلغاء موقع الملعب</button></div>';
   setModal(h);
@@ -4504,7 +4504,7 @@ function drawPoster0(kind,s,logo,ph){
     if(abs.length){ c.font=F(700,26); txt(fitTxt(c,'الغائبون: '+abs.map(function(id){return pname(id);}).join('، '),W-2*P0),R,y+24,F(700,26),'#FF8A8A'); y+=56; }
     y+=40;
     // تذكير التصويت
-    if(s.status!=='done'&&Date.now()<voteEnd(s)){
+    if(s.status!=='done'&&ruleOf(s,'vo')&&Date.now()<voteEnd(s)){
       var vb=225; rrect(c,P0,y,W-2*P0,vb,26); var vg=c.createLinearGradient(P0,y,W-P0,y+vb); vg.addColorStop(0,'rgba(230,204,120,.26)'); vg.addColorStop(1,'rgba(230,204,120,.06)'); c.fillStyle=vg; c.fill(); c.strokeStyle='rgba(230,204,120,.7)'; c.lineWidth=2.5; c.stroke();
       var scx=R-40-62, scy=y+vb/2; var sg=c.createRadialGradient(scx-20,scy-22,6,scx,scy,62); sg.addColorStop(0,'#F7E7B0'); sg.addColorStop(1,PST.goldDeep); c.beginPath(); c.arc(scx,scy,62,0,Math.PI*2); c.fillStyle=sg; c.fill();
       c.beginPath(); for(var q=0;q<10;q++){var an=-Math.PI/2+q*Math.PI/5, rq=q%2?14:32; c.lineTo(scx+rq*Math.cos(an),scy+2+rq*Math.sin(an));} c.closePath(); c.fillStyle='#0A2C20'; c.fill();
@@ -4595,7 +4595,7 @@ function drawPoster0(kind,s,logo,ph){
   }
   if(kind==='potm'){
     var pym=potmCurYm(), pc=potmCands(pym), pst=monthStats(pym);
-    txt('شهر '+ymName(pym)+' · أعلى '+pc.length+' تقييم من اللي لعبوا ثلثين التمارين على الأقل',R,y-14,F(700,26),PST.mute); y+=40;
+    txt('شهر '+ymName(pym)+' · أعلى '+pc.length+' تقييم من اللي لعبوا '+ruleShare(ruleM(pym,'pa'))+' التمارين على الأقل',R,y-14,F(700,26),PST.mute); y+=40;
     pc.forEach(function(id,i){ var x=pst[id]||{apps:0,goals:0,assists:0,mvp:0,rN:0,rSum:0}, rh=170, cy=y+rh/2, av=x.rN?Math.round(x.rSum/x.rN*10)/10:null;
       rrect(c,P0,y,W-2*P0,rh,26); c.fillStyle=PST.row; c.fill(); c.strokeStyle=PST.rowEdge; c.lineWidth=1.5; c.stroke();
       txt(String(i+1),R-34,cy+2,F(900,40),PST.faint,'center');
@@ -4762,7 +4762,7 @@ function openNewSession(editId){
   if(!isCoach)return;
   var nd=nextSessDefaults();
   var lastS=sessArr().slice().sort(function(a,b){return startTs(b)-startTs(a);})[0];
-  var s=editId?S.sessions[editId]:{date:nd.date,time:nd.time,size:nd.size,formation:FORMS[nd.size]?Object.keys(FORMS[nd.size])[0]:Object.keys(FORMS[DEFSIZE])[0],teams:{A:{name:'الأخضر',color:lastS?teamColor(lastS,'A'):undefined},B:{name:'الأبيض',color:lastS?teamColor(lastS,'B'):undefined}}};
+  var s=editId?S.sessions[editId]:{date:nd.date,time:nd.time,size:nd.size,formation:FORMS[nd.size]?Object.keys(FORMS[nd.size])[0]:Object.keys(FORMS[DEFSIZE])[0],teams:{A:{name:ruleTeam('A'),color:lastS?teamColor(lastS,'A'):undefined},B:{name:ruleTeam('B'),color:lastS?teamColor(lastS,'B'):undefined}}};
   window._ns={size:s.size,fA:teamForm(s,'A')||s.formation,fB:teamForm(s,'B')||s.formation,cA:teamColor(s,'A'),cB:teamColor(s,'B')};
   var h=mh(editId?'إعدادات التمرين':'تمرين جديد');
   h+='<div class="nm-row"><div><span class="lbl">رقم التمرين</span><input class="field num" id="ns_num" type="number" inputmode="numeric" min="1" max="9999" value="'+esc(editId?(s.num||''):nextSessNum())+'" placeholder="مثلاً 5"></div><div><span class="lbl">اسم التمرين (اختياري)</span><input class="field" id="ns_title" maxlength="30" value="'+esc(s.title||'')+'" placeholder="مثلاً كلاسيكو السبت"></div></div>';
@@ -4795,7 +4795,7 @@ function saveSessionSettings(editId){
   }else{
     if(openSession()){toast('⚠️ يوجد تمرين مفتوح بالفعل');return;}
     var id=uid('s');
-    put('sessions/'+id,{num:num,title:ttl,date:date,time:time,size:t.size,formation:t.fA,teams:{A:{name:an,formation:t.fA,slots:{},color:t.cA},B:{name:bn,formation:t.fB,slots:{},color:t.cB}},att:{},goals:{},ratings:{},status:'open',created:Date.now()});
+    put('sessions/'+id,{num:num,title:ttl,date:date,time:time,size:t.size,formation:t.fA,teams:{A:{name:an,formation:t.fA,slots:{},color:t.cA},B:{name:bn,formation:t.fB,slots:{},color:t.cB}},att:{},goals:{},ratings:{},status:'open',created:Date.now(),kitty:ruleKitty()});
     toast('تم إنشاء التمرين — اختر اللاعبين ثم وزّع الفريقين');
     closeModal(); var tries=0; (function wait(){ if(S.sessions[id]) openInvite(id); else if(++tries<30) setTimeout(wait,200); })(); // الدعوة جاهزة للإرسال
     return;
@@ -5229,11 +5229,11 @@ function finishSession(){
   var nv=Object.keys(s.votes||{}).length;
   if(m) msg+='<br><span class="small">أفضل لاعب: '+esc(pname(m))+(nv?' (من '+cnt(nv,'صوت',1,'span class="num"')+')':'')+'</span>';
   if(voteOpen(s)) msg+='<br><span class="small" style="color:var(--orange)">التصويت مفتوح الآن، وإنهاء التمرين يقفله.</span>';
-  else if(Date.now()<voteStart(s)) msg+='<br><span class="small" style="color:var(--orange)">التصويت ما فتح بعد (يفتح '+fmtWhen(voteStart(s))+')، وإنهاء التمرين الآن يلغيه.</span>';
+  else if(ruleOf(s,'vo')&&Date.now()<voteStart(s)) msg+='<br><span class="small" style="color:var(--orange)">التصويت ما فتح بعد (يفتح '+fmtWhen(voteStart(s))+')، وإنهاء التمرين الآن يلغيه.</span>';
   askConfirm(msg,function(){
     var mp=updMap(s,ch), up=mp['sessions/'+s.id+'/upd'];
     mp['sessions/'+s.id+'/updAt']=null;
-    mp['sessions/'+s.id+'/status']='done'; mp['sessions/'+s.id+'/finished']=Date.now(); mp['sessions/'+s.id+'/upd']=up;
+    mp['sessions/'+s.id+'/status']='done'; mp['sessions/'+s.id+'/rules']=ruleSnap(); mp['sessions/'+s.id+'/finished']=Date.now(); mp['sessions/'+s.id+'/upd']=up;
     mp['sessions/'+s.id+'/mvpAtFinish']=m||null;
     putMany(mp); toast('تم حفظ التمرين وتحديث الطاقات'); go('archive');
     setTimeout(function(){openSessionDetail(s.id);setTimeout(function(){var e=document.getElementById('updSec');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},450);},250);
@@ -5744,7 +5744,7 @@ function saveSelfReg(){
 
 /* ---------- نافذة مجلس الإدارة: بدل «الإعدادات والنسخ الاحتياطي» (انشالت بطلب المستخدم) ---------- */
 openSettingsInner=function(first){
-  var h=mh('مجلس الإدارة')+lateSettingH()+
+  var h=mh('مجلس الإدارة')+rulesCell(0)+
     '<div class="card" style="margin-top:26px"><div class="cell tap" id="logoutBtn" onclick="coachLogout()"><div class="body" style="text-align:center"><div class="t" style="color:var(--red)">الخروج من صلاحيات مجلس الإدارة</div></div></div></div>';
   if(first)openModal(h); else setModal(h);
 };
@@ -5964,6 +5964,161 @@ function vidSave(sid,p){
   if(s.upd){ var ch=withReverted(s,function(){return sessionChanges(s2);}), um=updMap(s,ch); Object.keys(um).forEach(function(x){mp[x]=um[x];}); }
   mp[k]=val; putMany(mp); return !!s.upd;
 }
+
+/* ===== «إعدادات مجلس الإدارة»: كل مجموعة تضبط تمرينها كما تريد («تمريني» فقط) =====
+   settings/rules/<المفتاح> = القيمة (غير موجود = الافتراضي). التمرين المفتوح يتبع الإعدادات الحالية،
+   وعند إنهائه تُحفظ نسخة منها في sessions/<id>/rules، فلا يتغيّر تمرين قديم إذا تغيّرت الإعدادات بعده.
+   settings/rules/m/<الشهر>/<المفتاح> = إعدادات لاعب الشهر وفريق الشهر: تسري من ذلك الشهر وما بعده. */
+var RULES={ // المفتاح: [الافتراضي، القيم المسموحة]
+  vo:[1,[0,1]], va:[2,[1,1.5,2,3]], vl:[12,[6,12,24,48]],
+  gr:[0,[0,5,10,15]], cc:[3,[1,2,3]], lt:[1,[0,1]], rt:[1,[0,.5,1,1.5]],
+  ln:[2,[1,2,3]], lb:[3,[1,2,3,4,5]], lc:[2,[1,2,3]]
+};
+var RULES_M={ po:[1,[0,1]], pd:[5,[3,5,7]], pa:[67,[50,67,75]], to:[1,[0,1]], tn:[50,[50,67,75]] };
+var RULE_SNAP=['vo','va','vl','gr','cc','lt','rt'];
+function rulePick(def,v){ return v!=null&&def[1].indexOf(v)>=0?v:def[0]; }
+function rulesRaw(){ var r=(S.settings||{}).rules; return r&&typeof r==='object'?r:{}; }
+function ruleCfg(k){ return rulePick(RULES[k],rulesRaw()[k]); }
+function ruleOf(s,k){ return s&&s.status==='done'?rulePick(RULES[k],(s.rules||{})[k]):ruleCfg(k); }
+function ruleSnap(){ var o={},n=0; RULE_SNAP.forEach(function(k){var v=ruleCfg(k); if(v!==RULES[k][0]){o[k]=v;n++;}}); return n?o:null; }
+function ruleM(ym,k){ var m=rulesRaw().m||{}, v=null; Object.keys(m).sort().forEach(function(x){ if(x<=ym&&m[x]&&m[x][k]!=null)v=m[x][k]; }); return rulePick(RULES_M[k],v); }
+function ruleFrac(p){ return p===67?2/3:p/100; }
+function ruleShare(p){ return {50:'نصف',67:'ثلثي',75:'ثلاثة أرباع'}[p]; }
+function hrsTxt(h){ return {1:'ساعة واحدة',1.5:'ساعة ونصف',2:'ساعتين',3:'3 ساعات',6:'6 ساعات'}[h]||h+' ساعة'; }
+function minTxt(m){ return m?cnt(m,'دقيقة'):'بدون'; }
+
+/* ---------- أثرها على التطبيق ---------- */
+voteStart=function(s){ return startTs(s)+(SBX?VOTE_AFTER:ruleOf(s,'va')*3600000); };
+voteEnd=function(s){ var c=+(s&&s.voteEndAt)||0; return c>voteStart(s)?c:voteStart(s)+ruleOf(s,'vl')*3600000; };
+voteOpen=function(s){ var n=Date.now(); return !!s&&s.status!=='done'&&!!ruleOf(s,'vo')&&n>=voteStart(s)&&n<voteEnd(s); };
+isLate=function(s,pid){ var o=(s.lateSet||{})[pid]; if(o===true)return true; if(o===false)return false; return !!s.checkin[pid]&&lateMin(s,s.checkin[pid])>ruleOf(s,'gr'); };
+selfCiWindow=function(s){ if(!s)return false; var n=Date.now(); return s.status!=='done'&&!s.matchEnd&&n>=ciDayStart(s)&&n<=startTs(s)+ruleOf(s,'cc')*3600000; };
+potmCloseTs=function(ym){ var n=ymAdd(ym,1); return new Date(+n.slice(0,4),+n.slice(5,7)-1,ruleM(ym,'pd')+1).getTime(); };
+(function(){
+  var cands=potmCands, win=totmWin, sbx=openInvite;
+  potmCands=function(ym){ return ruleM(ym,'po')?cands(ym):[]; };
+  totmWin=function(ym){ return ruleM(ym,'to')?win(ym):null; };
+  openInvite=function(sid){ if(!sid){ rulesOpen('new'); return; } sbx(sid); }; // قالب الدعوة مفتوح من الإعدادات بدون تمرين
+})();
+function lateRule(){ return {n:ruleCfg('ln'),b:ruleCfg('lb'),c:ruleCfg('lc')}; }
+function latesTxt(n){ return {1:'تأخير واحد',2:'تأخيران',3:'3 تأخيرات'}[n]; }
+function lateRuleTxt(){ var r=lateRule(); return latesTxt(r.n)+' = إيقاف '+cnt(r.b,'تمرين',1)+' · حضور '+cnt(r.c,'تمرين',1)+' في الوقت يمحو تأخيرًا واحدًا'; }
+// التمرين الجديد: يوم ووقت وعدد ثابت إذا اختارتها الإدارة، وإلا مثل آخر تمرين
+(function(){
+  var base=nextSessDefaults;
+  nextSessDefaults=function(){
+    var d=base(), r=rulesRaw();
+    if(FORMS[r.sz])d.size=+r.sz;
+    if(/^\d\d:\d\d$/.test(r.tm||''))d.time=r.tm;
+    if(r.dy>=0&&r.dy<=6){ var x=parseD(today()), busy={}, g=0; sessArr().forEach(function(s){busy[s.date]=1;});
+      while((x.getDay()!==+r.dy||busy[fmtD(x)])&&g++<400)x.setDate(x.getDate()+1); d.date=fmtD(x); }
+    return d;
+  };
+})();
+function ruleTeam(t){ var v=rulesRaw()[t==='A'?'na':'nb']; return typeof v==='string'&&v.trim()?v.trim().slice(0,20):(t==='A'?'الأخضر':'الأبيض'); }
+function ruleKitty(){ var f=+rulesRaw().fee; return f>0?{per:f}:null; }
+
+/* ---------- الصفحة ---------- */
+var RULES_PG='';
+var DAYS_AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function rulesOpen(pg){
+  if(!isCoach)return; RULES_PG=pg||'';
+  if(!lsGet('saff_sp_rules')||newsSeen().indexOf('rules1')<0){ lsSet('saff_sp_rules','1'); if(newsSeen().indexOf('rules1')<0)lsSet('saff_sp_news',JSON.stringify(newsSeen().concat(['rules1']))); try{render();}catch(e){} }
+  openModal(''); rulesInner(); modalRefresh=rulesInner;
+}
+function rulesGo(pg){ RULES_PG=pg; rulesInner(); document.getElementById('modal').scrollTop=0; }
+function rulePut(k,v){
+  var d=RULES[k], m={}; m['settings/rules/'+k]=d&&v===d[0]?null:v; putMany(m);
+}
+function rulePutM(k,v){ put('settings/rules/m/'+ymOf(new Date())+'/'+k,v); }
+function ruleSeg(k,opts,month){
+  var cur=month?ruleM(ymOf(new Date()),k):ruleCfg(k);
+  return '<div class="seg rl-seg" id="rl_'+k+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(o[0]===cur?'on':'')+'" onclick="'+(month?'rulePutM':'rulePut')+'(\''+k+'\','+o[0]+')">'+o[1]+'</button>';}).join('')+'</div>';
+}
+function ruleBox(t,s,body){ return '<div class="rl-row"><b>'+t+'</b>'+(s?'<span>'+s+'</span>':'')+body+'</div>'; }
+function ruleSw(k,t,s,month){
+  var on=!!(month?ruleM(ymOf(new Date()),k):ruleCfg(k));
+  return '<div class="cell tap" id="rl_'+k+'" role="switch" aria-checked="'+on+'" onclick="'+(month?'rulePutM':'rulePut')+'(\''+k+'\','+(on?0:1)+')"><div class="body"><div class="t">'+t+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div><span class="switch'+(on?' on':'')+'"></span></div>';
+}
+function rulesInner(){
+  var r=rulesRaw(), ym=ymOf(new Date()), h, card=function(x){return '<div class="card">'+x+'</div>';}, sec=function(t,x,f){return '<div class="gh sm-gh"><h2>'+t+'</h2></div>'+card(x)+(f?'<div class="foot">'+f+'</div>':'');};
+  var link=function(id,color,icon,t,s,act){return '<div class="cell tap ind" id="'+id+'" onclick="'+act+'">'+tile(color,icon)+'<div class="body"><div class="t">'+t+'</div><div class="s">'+s+'</div></div>'+chev()+'</div>';};
+  if(!RULES_PG){
+    var v=ruleCfg('vo'), gr=ruleCfg('gr'), rt=ruleCfg('rt'), po=ruleM(ym,'po'), to=ruleM(ym,'to');
+    h=mh('إعدادات مجلس الإدارة')+'<div class="foot" style="margin:0 4px 12px">اضبط التمرين كما يناسب مجموعتك. كل تغيير يُحفظ فورًا، والتمارين المنتهية لا تتأثر.</div>'+card(
+      link('rlp_new','#0A7D4F','cal','التمرين الجديد',(r.dy>=0?'يوم '+DAYS_AR[r.dy]:'اليوم مثل آخر تمرين')+(r.tm?' · '+ruleClock(r.tm):'')+(+r.fee>0?' · القطة '+money(+r.fee):''),"rulesGo('new')")+
+      link('rlp_att','#FF9500','clock','التحضير والتأخير',(gr?'سماح '+minTxt(gr):'بدون دقائق سماح')+' · قائمة المتأخرين '+(lateBase()?'تعمل':'متوقفة'),"rulesGo('att')")+
+      link('rlp_vote','#D4A93C','star','تصويت أفضل لاعب',v?'يفتح بعد '+hrsTxt(ruleCfg('va'))+' ويستمر '+hrsTxt(ruleCfg('vl')):'متوقف',"rulesGo('vote')")+
+      link('rlp_rate','#5856D6','trend','الطاقات',{0:'لا تتغيّر بعد التمرين',0.5:'تتغيّر ببطء',1:'السرعة العادية',1.5:'تتغيّر بسرعة'}[rt]+' · تقييم الزملاء '+(crowdCfg().on?'مفتوح':'متوقف'),"rulesGo('rate')")+
+      link('rlp_month','#FF3B30','trophy','جوائز الشهر','لاعب الشهر '+(po?'مفعّل':'متوقف')+' · فريق الشهر '+(to?'مفعّل':'متوقف'),"rulesGo('month')"))+
+      (Object.keys(r).length?'<div class="m-foot"><button class="btn gray block" id="rlReset" onclick="rulesReset()">إرجاع كل الإعدادات إلى الافتراضي</button></div>':'');
+    setModal(h); return;
+  }
+  var T={new:'التمرين الجديد',att:'التحضير والتأخير',vote:'تصويت أفضل لاعب',rate:'الطاقات',month:'جوائز الشهر'}[RULES_PG];
+  h=mh(T).replace('<span class="side"></span>','<button class="rl-back" id="rlBack" onclick="rulesGo(\'\')">‹ رجوع</button>');
+  if(RULES_PG==='new'){
+    h+=sec('الموعد والعدد',
+      ruleBox('يوم التمرين','','<select class="field" id="rl_dy" onchange="put(\'settings/rules/dy\',this.value===\'\'?null:+this.value)"><option value="">بعد أسبوع من آخر تمرين</option>'+DAYS_AR.map(function(d,i){return '<option value="'+i+'"'+(r.dy===i?' selected':'')+'>كل '+d+'</option>';}).join('')+'</select>')+
+      ruleBox('وقت البداية',r.tm?'':'الآن: مثل آخر تمرين','<div class="rl-time"><input class="field" type="time" id="rl_tm" value="'+esc(r.tm||'')+'" onchange="put(\'settings/rules/tm\',this.value||null)">'+(r.tm?'<button class="btn sm gray" id="rl_tmx" onclick="put(\'settings/rules/tm\',null)">مثل آخر تمرين</button>':'')+'</div>')+
+      ruleBox('عدد اللاعبين في كل فريق','','<select class="field" id="rl_sz" onchange="put(\'settings/rules/sz\',+this.value||null)"><option value="">مثل آخر تمرين</option>'+Object.keys(FORMS).map(function(n){return '<option value="'+n+'"'+(+r.sz===+n?' selected':'')+'>'+n+' ضد '+n+'</option>';}).join('')+'</select>')+
+      ruleBox('مدة التمرين','تظهر في رسالة الدعوة','<div class="seg rl-seg" id="rl_dur">'+[1,1.5,2,2.5,3].map(function(x){return '<button type="button" data-v="'+x+'" class="'+(invCfg().dur===x?'on':'')+'" onclick="put(\'settings/invite/dur\','+x+')">'+String(x)+' س</button>';}).join('')+'</div>'),
+      'تظهر هذه القيم جاهزة عند إنشاء تمرين جديد، ويمكنك تغييرها لأي تمرين.');
+    h+=sec('الفريقان والقطة',
+      '<div class="rl-two">'+['A','B'].map(function(t){return ruleBox(t==='A'?'اسم الفريق الأول':'اسم الفريق الثاني','','<input class="field" id="rl_n'+t+'" maxlength="20" value="'+esc(ruleTeam(t))+'" onchange="put(\'settings/rules/'+(t==='A'?'na':'nb')+'\',this.value.trim()||null)">');}).join('')+'</div>'+
+      ruleBox('القطة على كل لاعب (ريال)','تُضاف إلى كل تمرين جديد، واتركها فارغة إذا كان المبلغ يتغيّر','<input class="field num" id="rl_fee" inputmode="decimal" placeholder="مثلاً 25" value="'+(+r.fee>0?+r.fee:'')+'" onchange="ruleFee(this.value)">'));
+    h+=sec('رسالة الدعوة',link('rl_inv','#34C759','note','نص رسالة الدعوة','اكتبه مرة واحدة، والتاريخ والوقت يتغيّران وحدهما','ruleInvite()'));
+  }
+  if(RULES_PG==='att'){
+    var f=fieldLoc(), lr=lateRule();
+    h+=sec('تسجيل الحضور من الملعب',link('rl_field','#0A84FF','flag','موقع الملعب',f?'محدد · داخل '+fmtDist(fieldR()):'لم يُحدَّد بعد، فلا يستطيع اللاعب تسجيل حضوره','openFieldLoc()')+
+      ruleBox('يُقفل تسجيل الحضور بعد البداية بـ','يفتح من بداية يوم التمرين',ruleSeg('cc',[[1,'ساعة'],[2,'ساعتين'],[3,'3 ساعات']])));
+    h+=sec('التأخير',ruleBox('دقائق السماح','من يصل خلالها لا يُحسب متأخرًا',ruleSeg('gr',[[0,'بدون'],[5,'5 د'],[10,'10 د'],[15,'15 د']]))+
+      ruleSw('lt','التأخير يخفض التقييم','خصم بسيط من أداء المتأخر عند تحديث الطاقات'));
+    h+=sec('قائمة المتأخرين','<div class="cell tap" id="lateToggle" role="switch" aria-checked="'+!!lateBase()+'" onclick="lateToggle()"><div class="body"><div class="t">تشغيل القائمة</div><div class="s">تراها الإدارة فقط</div></div><span class="switch'+(lateBase()?' on':'')+'"></span></div>'+
+      (lateBase()?ruleBox('كم تأخيرًا قبل الإيقاف؟','',ruleSeg('ln',[[1,'1'],[2,'2'],[3,'3']]))+
+      ruleBox('مدة الإيقاف (عدد التمارين)','',ruleSeg('lb',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']]))+
+      ruleBox('كم حضورًا في الوقت يمحو تأخيرًا؟','',ruleSeg('lc',[[1,'1'],[2,'2'],[3,'3']])):''),
+      lateBase()?lateRuleTxt()+'. إذا غيّرت هذه الأرقام تُحسب القائمة كلها من جديد.':'');
+  }
+  if(RULES_PG==='vote'){
+    var on=ruleCfg('vo');
+    h+=sec('التصويت بعد كل تمرين',ruleSw('vo','تصويت اللاعبين',on?'اللاعبون يختارون أفضل لاعب':'أفضل لاعب تختاره الإدارة، أو يُحسب من التقييم')+
+      (on?ruleBox('يفتح بعد بداية التمرين بـ','',ruleSeg('va',[[1,'1 س'],[1.5,'1.5 س'],[2,'2 س'],[3,'3 س']]))+
+      ruleBox('مدة التصويت','',ruleSeg('vl',[[6,'6 س'],[12,'12 س'],[24,'24 س'],[48,'48 س']])):''),
+      on?'يسري على التمرين المفتوح أيضًا. وإنهاء التمرين يقفل التصويت فورًا.':'');
+  }
+  if(RULES_PG==='rate'){
+    h+=sec('بعد كل تمرين',ruleBox('سرعة تغيّر الطاقات','كم ترتفع أو تنخفض طاقات اللاعب بعد التمرين',ruleSeg('rt',[[0,'ثابتة'],[.5,'بطيئة'],[1,'عادية'],[1.5,'سريعة']])),
+      ruleCfg('rt')?'':'الطاقات لا تتغيّر بعد التمارين، وتعدّلها الإدارة بيدها.');
+    h+=sec('رأي اللاعبين',link('rl_crowd','#5856D6','people','تقييم الزملاء',crowdCfg().on?'مفتوح للاعبين':'متوقف','openCrowdAdmin()'));
+  }
+  if(RULES_PG==='month'){
+    var o=[[50,'النصف'],[67,'الثلثان'],[75,'75٪']];
+    h+=sec('لاعب الشهر',ruleSw('po','لاعب الشهر','اللاعبون يصوّتون بين الأعلى تقييمًا',1)+(ruleM(ym,'po')?
+      ruleBox('مدة التصويت','تبدأ من أول يوم في الشهر التالي',ruleSeg('pd',[[3,'3 أيام'],[5,'5 أيام'],[7,'7 أيام']],1))+
+      ruleBox('الحضور المطلوب للترشح','من تمارين الشهر',ruleSeg('pa',o,1)):''));
+    h+=sec('فريق الشهر',ruleSw('to','فريق الشهر','الأعلى تقييمًا في كل مركز',1)+(ruleM(ym,'to')?
+      ruleBox('الحضور المطلوب','من تمارين الشهر',ruleSeg('tn',o,1)):''),
+      'تسري من شهر '+ymName(ym)+'، والأشهر السابقة لا تتغيّر.');
+  }
+  setModal(h);
+}
+function ruleClock(t){ var a=t.split(':'), d=new Date(); d.setHours(+a[0],+a[1],0,0); return fmtClock(d.getTime()); }
+function ruleFee(v){ var n=parseFloat(arNum(v)); put('settings/rules/fee',n>0?Math.round(n*100)/100:null); }
+function ruleInvite(){ var s=openSession(); openInvEdit(s?s.id:''); }
+function rulesReset(){
+  askConfirm('<b>إرجاع كل الإعدادات إلى الافتراضي؟</b><br><span class="small">لا يتأثر موقع الملعب ولا نص الدعوة ولا أي تمرين منتهٍ.</span>',function(){
+    // جوائز الأشهر السابقة تبقى كما كانت: نكتب الافتراضي من هذا الشهر بدل حذف السجل
+    var old=rulesRaw().m, m=null, ym=ymOf(new Date());
+    if(old){ m={}; Object.keys(old).forEach(function(x){if(x<ym)m[x]=old[x];}); if(Object.keys(m).length){m[ym]={}; Object.keys(RULES_M).forEach(function(k){m[ym][k]=RULES_M[k][0];});}else m=null; }
+    put('settings/rules',m?{m:m}:null); toast('رجعت الإعدادات إلى الافتراضي'); setTimeout(function(){rulesOpen();},300);
+  },'إرجاع');
+}
+// الرئيسية: بطاقة بارزة إلى أن تُفتح أول مرة، وصف ثابت في الأسفل
+function rulesHomeH(){ if(!isCoach||SBX||lsGet('saff_sp_rules'))return '';
+  return '<div class="sim-hero" id="rulesHome" style="background:linear-gradient(135deg,#1F4E79,#2F7FC1);box-shadow:0 8px 20px rgba(31,78,121,.24)" onclick="rulesOpen()"><div class="sh-ic">🎛️</div><div class="sh-b"><div class="sh-t">إعدادات مجلس الإدارة</div><div class="sh-s">اضبط التمرين والتصويت والتأخير كما تريد</div></div><span class="sh-go" style="color:#1F4E79">افتح</span></div>'; }
+function rulesCell(top){ return '<div class="card" style="margin-top:'+top+'px"><div class="cell tap ind" id="'+(top>20?'rulesRow':'rulesBtn')+'" onclick="rulesOpen()">'+tile('#2F7FC1','gear')+'<div class="body"><div class="t">إعدادات التمرين</div><div class="s">الموعد والتصويت والتأخير والطاقات والجوائز</div></div>'+chev()+'</div></div>'; }
+(function(){var st=document.createElement('style');st.textContent='.rl-row{padding:13px 16px;border-top:.5px solid var(--sep)}.rl-row:first-child{border-top:0}.rl-row+.cell{border-top:.5px solid var(--sep)}.rl-row>b{display:block;font-size:16px;font-weight:600}.rl-row>span{display:block;font-size:13px;color:var(--label2);line-height:1.5;margin-top:2px}.rl-row>.seg,.rl-row>.field,.rl-row>.rl-time{margin-top:10px}.rl-seg button{min-width:0;padding:0 2px;height:36px;white-space:nowrap}.rl-time{display:flex;gap:10px;align-items:center}.rl-time .field{flex:1;min-width:0}.rl-time .btn{flex:none}.rl-two{display:grid;grid-template-columns:1fr 1fr}.rl-two .rl-row{border-top:0;min-width:0}.rl-two .rl-row:first-child{padding-left:0}.rl-back{background:none;border:none;color:var(--tint);font-size:16px;font-weight:600;padding:6px 0;cursor:pointer;white-space:nowrap}';document.head.appendChild(st);})();
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
