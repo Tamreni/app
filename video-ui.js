@@ -65,7 +65,7 @@ function corners(){
   frame('حدّد زوايا الملعب','<div class="card vu-c"><p>اسحب النقاط الأربع إلى زوايا الملعب، بهذا الترتيب: 1 البعيدة يسارًا، 2 البعيدة يمينًا، 3 القريبة يمينًا، 4 القريبة يسارًا.</p><div class="vu-v" style="margin-top:10px"><canvas id="vuCv"></canvas></div>'+
     '<div class="vu-2"><label><span class="lbl">طول الملعب بالمتر (من مرمى إلى مرمى)</span><input class="field num" id="vuL" inputmode="decimal" value="'+(last?last.L:50)+'"></label><label><span class="lbl">عرض الملعب بالمتر</span><input class="field num" id="vuW" inputmode="decimal" value="'+(last?last.W:30)+'"></label>'+
     '<label><span class="lbl">يبدأ اللعب عند الدقيقة</span><input class="field num" id="vuA" inputmode="decimal" value="0"></label><label><span class="lbl">وينتهي عند الدقيقة</span><input class="field num" id="vuZ" inputmode="decimal" value="'+Math.ceil(D/6)/10+'"></label></div>'+
-    '<p style="margin-top:8px">إذا كانت الكاميرا خلف المرمى، اكتب العرض مكان الطول والطول مكان العرض.</p><button class="btn block" style="margin-top:12px" id="vuGo">ابدأ التحليل</button></div>');
+    '<label style="display:block;margin-top:12px"><span class="lbl">دقة التحليل</span><select class="field" id="vuQ"><option value="10">عالية (أنصح بها)</option><option value="5">سريعة (نصف الوقت تقريبًا، وتفوتها لقطات أكثر)</option></select></label><p style="margin-top:8px">إذا كانت الكاميرا خلف المرمى، اكتب العرض مكان الطول والطول مكان العرض.</p><button class="btn block" style="margin-top:12px" id="vuGo">ابدأ التحليل</button></div>');
   var c=$('#vuCv'),x=c.getContext('2d'); c.width=W;c.height=H; var R=W/70;
   var draw=function(){ x.drawImage(vid,0,0,W,H); x.beginPath();p.forEach(function(q,i){i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});x.closePath();x.fillStyle='rgba(52,199,131,.18)';x.fill();x.lineWidth=W/480;x.strokeStyle='#34C783';x.stroke();
     p.forEach(function(q,i){x.beginPath();x.arc(q[0],q[1],R,0,7);x.fillStyle='rgba(0,0,0,.55)';x.fill();x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='800 '+R*1.2+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,q[0],q[1]);}); };
@@ -77,7 +77,7 @@ function corners(){
   $('#vuGo').onclick=function(){ var n=function(id){return parseFloat($(id).value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace('٫','.'));},L=n('#vuL'),Wd=n('#vuW'),a=n('#vuA')*60,z=Math.min(D,n('#vuZ')*60);
     if(!(L>=10&&L<=130&&Wd>=8&&Wd<=130)){fail('تأكد من طول الملعب وعرضه بالمتر.');return;} if(!(a>=0&&z>a+5)){fail('تأكد من دقيقة البداية والنهاية.');return;}
     var Hm=VC.convex(p)&&VC.homography(p,L,Wd); if(!Hm){fail('النقاط متقاطعة. رتّبها: 1 البعيدة يسارًا، 2 البعيدة يمينًا، 3 القريبة يمينًا، 4 القريبة يسارًا.');return;}
-    analyse({pts:p,L:L,W:Wd,H:Hm,a:a,z:z,vw:W,vh:H,name:st.file.name,size:st.file.size}); };
+    FPS=+$('#vuQ').value; analyse({pts:p,L:L,W:Wd,H:Hm,a:a,z:z,vw:W,vh:H,name:st.file.name,size:st.file.size}); };
 }
 /* ---------- 3) التحليل ---------- */
 function engine(){
@@ -109,13 +109,13 @@ async function analyse(C){
   $('#vuStop').onclick=function(){stop=true;};
   try{ await engine(); }catch(e){ console.error(e); if(me!==run)return; st.busy=false; corners(); fail('تعذّر تنزيل برنامج التعرف. تحقق من الإنترنت وحاول مرة ثانية.'); return; }
   if(me!==run)return; try{wake=await navigator.wakeLock.request('screen');}catch(e){}
-  $('#vuStop').disabled=false; if(!gpu)$('#vuSlow').style.display='block';
+  $('#vuStop').disabled=false; if(!gpu){FPS=5;$('#vuSlow').style.display='block';}
   var xs=C.pts.map(function(p){return p[0];}),ys=C.pts.map(function(p){return p[1];}),x0=Math.max(0,Math.min.apply(0,xs)-C.vw*.02),x1=Math.min(C.vw,Math.max.apply(0,xs)+C.vw*.02),y0=Math.max(0,Math.min.apply(0,ys)-C.vh*.12),y1=Math.min(C.vh,Math.max.apply(0,ys)+C.vh*.03);
   var tiles=VC.tiles({x:x0,y:y0,w:x1-x0,h:y1-y0},760),tk=new VC.Tracker(),th={},cam=camCheck(C),moved=0,movedAt=0,n=Math.floor((C.z-C.a)*FPS),t0=performance.now(),err=0,seen=0;
   var pv=$('#vuPv'),px=pv.getContext('2d'); pv.width=960;pv.height=Math.round(960*C.vh/C.vw); var k=960/C.vw,tcv=document.createElement('canvas'),tcx=tcv.getContext('2d'); tcv.width=110;tcv.height=200;
-  // الكرة: لقطة كل عُشر ثانية، نطرح منها صورة الملعب الفارغ، ثم نختار أفضل مسار لكل دقيقتين
+  // الكرة: لقطتان مقابل كل لقطة للاعبين، نطرح منها صورة الملعب الفارغ، ثم نختار أفضل مسار لكل دقيقتين
   var bs=Math.min(1,2560/(x1-x0)),bw=Math.round((x1-x0)*bs),bh=Math.round((y1-y0)*bs),bc=document.createElement('canvas'),bx=bc.getContext('2d',{willReadFrequently:true}),bg=null,HB=[],mh=VC.heightAt(HB,C),bf=[],pb=[],ball=[]; bc.width=bw;bc.height=bh;
-  var near=function(c){var p=C.pts,f=Math.max(0,Math.min(1,(c[0]-p[0][0])/(p[1][0]-p[0][0]||1))),m=VC.map(C.H,c[0],Math.max(c[1],p[0][1]+(p[1][1]-p[0][1])*f)); return c[1]>p[0][1]+(p[1][1]-p[0][1])*f-mh(c[1])*.7&&m[0]>-2&&m[0]<C.L+2&&m[1]<C.W+2;}; // داخل الملعب أو فوقه بقليل
+  var near=function(c){var p=C.pts,f=Math.max(0,Math.min(1,(c[0]-p[0][0])/(p[1][0]-p[0][0]||1))),m=VC.map(C.H,c[0],Math.max(c[1],p[0][1]+(p[1][1]-p[0][1])*f)); return c[1]>p[0][1]+(p[1][1]-p[0][1])*f-mh(c[1])*.12&&m[0]>-2&&m[0]<C.L+2&&m[1]<C.W+2;}; // داخل الملعب أو فوقه بقليل
   var grab=function(){bx.drawImage(vid,x0,y0,x1-x0,y1-y0,0,0,bw,bh);return bx.getImageData(0,0,bw,bh).data;};
   var back=async function(a){ var L=[],z=Math.min(vid.duration,a+CHUNK); a=Math.max(0,z-CHUNK); for(var q=0;q<15;q++){await seek(a+(z-a)*(q+.5)/15);if(me!==run)return;L.push(grab());} bg=VC.median(L); };
   var flush=function(){ if(!bf.length)return; mh=VC.heightAt(HB,C); ball=ball.concat.apply(ball,VC.ballTrack(bf,function(t){var a=0,z=pb.length-1;while(a<z){var m=(a+z)>>1;if(pb[m].t<t-.06)a=m+1;else z=m;} return pb[a]&&Math.abs(pb[a].t-t)<.3?pb[a].b:[];},mh)); bf=[];pb=[]; };
@@ -126,14 +126,14 @@ async function analyse(C){
     if(me!==run)return;
     var D=[]; B.forEach(function(b){var m=VC.map(C.H,b.x+b.w/2,b.y+b.h); if(m[0]<-1||m[0]>C.L+1||m[1]<-1||m[1]>C.W+1)return; D.push({x:m[0],y:m[1],c:b.c,b:[Math.round(b.x),Math.round(b.y),Math.round(b.w),Math.round(b.h)]});}); seen+=D.length; pb.push({t:t,b:D.map(function(d){return d.b;})}); if(HB.length<4000)D.forEach(function(d){HB.push(d.b);}); if(i===FPS*2||i===FPS*20)mh=VC.heightAt(HB,C);
     var K=tk.step(t,D);
-    K.forEach(function(q,j){ var age=t-q.t[0],a=th[q.id]=th[q.id]||[],lim=[1,4,12]; if(a.length<3&&age>=lim[a.length]){var b=D[j].b,h=b[3]*1.15,w=h*.55; tcx.fillStyle='#000';tcx.fillRect(0,0,110,200);tcx.drawImage(vid,b[0]+b[2]/2-w/2,b[1]-b[3]*.08,w,h,0,0,110,200);a.push(tcv.toDataURL('image/jpeg',.8));} });
+    K.forEach(function(q,j){ var age=t-q.t[0],a=th[q.id]=th[q.id]||[],lim=[.4,4,12]; if(a.length<3&&age>=lim[a.length]){var b=D[j].b,h=b[3]*1.15,w=h*.55; tcx.fillStyle='#000';tcx.fillRect(0,0,110,200);tcx.drawImage(vid,b[0]+b[2]/2-w/2,b[1]-b[3]*.08,w,h,0,0,110,200);a.push(tcv.toDataURL('image/jpeg',.8));} });
     if(i%5===0){ px.drawImage(vid,0,0,pv.width,pv.height);px.lineWidth=2; D.forEach(function(d){px.strokeStyle='rgb('+d.c.slice(0,3).map(Math.round).join()+')';px.strokeRect(d.b[0]*k,d.b[1]*k,d.b[2]*k,d.b[3]*k);});
       var f=(i+1)/n,el=(performance.now()-t0)/1000; $('#vuBar').style.width=f*100+'%'; $('#vuSt').innerHTML='الدقيقة <b class="num">'+mm(t)+'</b> من <span class="num">'+mm(C.z)+'</span> · في الملعب الآن: '+cnt(D.length,'لاعب')+(i>15?' · الباقي نحو '+cnt(Math.max(1,Math.ceil(el/f*(1-f)/60)),'دقيقة'):''); }
   }
   flush(); if(moved>=2)ball=ball.filter(function(p){return p[0]<movedAt-5;});
   if(moved>=2) tk.done.concat(tk.act).forEach(function(q){var c=q.t.findIndex(function(t){return t>=movedAt-5;}); if(c>=0)['t','x','y','b'].forEach(function(f){q[f].length=c;});});
   var raw=tk.finish(); raw.forEach(function(q){q.th=th[q.id]||[];}); var ci=st.clips.length;
-  var out=VC.stitch(raw).filter(function(q){return VC.dur(q)>=2;}).map(function(q){var o=ci*1e5; return {id:'c'+ci+'_'+q.id,ci:ci,t:q.t.map(function(t){return Math.round((t+o)*100)/100;}),x:q.x.map(r2),y:q.y.map(r2),b:q.b,c:q.c.map(Math.round),th:q.th.length>3?[q.th[0],q.th[q.th.length>>1],q.th[q.th.length-1]]:q.th};});
+  var out=VC.stitch(raw).filter(function(q){return VC.dur(q)>=.8;}).map(function(q){var o=ci*1e5; return {id:'c'+ci+'_'+q.id,ci:ci,t:q.t.map(function(t){return Math.round((t+o)*100)/100;}),x:q.x.map(r2),y:q.y.map(r2),b:q.b,c:q.c.map(Math.round),th:q.th.length>3?[q.th[0],q.th[q.th.length>>1],q.th[q.th.length-1]]:q.th};});
   st.busy=false; if(wake){try{wake.release();}catch(e){}wake=null;}
   if(!out.length){corners();fail(moved>=2?'الكاميرا تحركت من بداية المقطع. حدّد دقيقة بداية بعدها.':'لم يُرصد أي لاعب. تأكد من زوايا الملعب ومن وضوح الفيديو.');return;}
   st.clips.push({name:C.name,size:C.size,pts:C.pts,L:C.L,W:C.W,vw:C.vw,vh:C.vh,a:C.a,z:C.z,H:C.H,ball:ball.map(function(p){return [r2(p[0]),Math.round(p[1]),Math.round(p[2])];})}); st.urls[ci]=st.file.url; st.cur=ci; st.tr=st.tr.concat(out); await keep(); if(me!==run)return; naming();
@@ -144,13 +144,16 @@ function r2(v){return Math.round(v*100)/100;}
 /* ---------- لقطات الكرة التلقائية ----------
    كل لقطة {e,p,t,ci,q,k}. ما فيها q=1 تُحسب وحدها، والباقي ينتظر تأكيد المدرب. ردّه محفوظ في st.ans[k] */
 function autoEv(){
-  var s=ses(),out=[],un=0; st.clips.forEach(function(C,ci){ if(!C.ball)return; var tr=st.tr.filter(function(k){return k.ci===ci;}),col={A:[],B:[]},by={};
+  var s=ses(),out=[],un=0,who0={}; st.clips.forEach(function(C,ci){ if(!C.ball)return; var tr=st.tr.filter(function(k){return k.ci===ci;}),col={A:[],B:[]},by={};
     tr.forEach(function(k){by[k.id]=k;var p=st.nm[k.id],m=p&&teamOf(s,p); if(m&&P(p).pos!=='GK')col[m.t].push(k.c);});
     var med=function(L){return L[0].map(function(_,i){var v=L.map(function(c){return c[i];}).sort(function(a,b){return a-b;});return v[v.length>>1];});},cA=col.A.length&&med(col.A),cB=col.B.length&&med(col.B);
     var who=function(id){return st.nm[id]?'='+st.nm[id]:id;},tm={},team=function(w){ if(w in tm)return tm[w]; var r=null; if(w[0]==='='){var m=teamOf(s,w.slice(1));r=m?m.t:null;} else if(cA&&cB&&!st.skip[w]){var a=VC.colorDist(by[w].c,cA),b=VC.colorDist(by[w].c,cB); r=Math.abs(a-b)<.25*(a+b)?null:a<b?'A':'B';} return tm[w]=r; };
-    VC.clipEvents(C,tr,ci*1e5,who,team,function(w){return w[0]==='='&&P(w.slice(1)).pos==='GK';}).forEach(function(e){ if(e.id[0]!=='='){un++;return;} var p=e.id.slice(1); if(st.ev.some(function(x){return x.p===p&&x.e===e.e&&x.ci===ci&&Math.abs(x.t-e.t)<2.5;}))return; var k=ci+'|'+e.e+'|'+p+'|'+Math.round(e.t); out.push({e:e.e,p:p,t:e.t,ci:ci,q:e.q,k:k,a:st.ans[k]}); }); });
-  return {ok:out.filter(function(x){return x.a===1||(x.q&&x.a!==0);}),ask:out.filter(function(x){return !x.q&&x.a===undefined;}),un:un};
+    var key=ci+JSON.stringify([st.nm,st.skip,C.ball.length,tr.length,s.teams]); if(!C.memo||C.memo.k!==key)Object.defineProperty(C,'memo',{value:{k:key,E:VC.clipEvents(C,tr,ci*1e5,who,team,function(w){return w[0]==='='&&P(w.slice(1)).pos==='GK';})},enumerable:false,configurable:true}); // لا نعيد الحساب ما دامت الأسماء نفسها
+    C.memo.E.forEach(function(e){ if(e.id[0]!=='='){un++;if(!st.skip[e.id])who0[e.id]=(who0[e.id]||0)+1;return;} var p=e.id.slice(1); if(st.ev.some(function(x){return x.p===p&&x.e===e.e&&x.ci===ci&&Math.abs(x.t-e.t)<2.5;}))return; var k=ci+'|'+e.e+'|'+p+'|'+Math.round(e.t); out.push({e:e.e,p:p,t:e.t,ci:ci,q:e.q,pr:e.pr||0,k:k,a:st.ans[k]}); }); });
+  return {ok:out.filter(function(x){return x.a===1||(x.q&&x.a!==0);}),ask:out.filter(function(x){return !x.q&&x.a===undefined;}),un:un,who:who0};
 }
+// بعد تسمية المقاطع الطويلة: نسأل عن أصحاب لقطات الكرة ولو كانت مقاطعهم قصيرة
+function ballAsk(){ var w=autoEv().who,b=null; st.tr.forEach(function(k){if(w[k.id]&&!st.nm[k.id]&&k.th.length&&(!b||w[k.id]>w[b.id]))b=k;}); return b; }
 
 /* ---------- 4) التسمية ---------- */
 function mins(pid){return st.tr.reduce(function(a,k){return a+(st.nm[k.id]===pid?VC.dur(k):0);},0)/60;}
@@ -159,9 +162,9 @@ function plist(k){ var s=ses(),ids=participants(s).filter(function(i){return P(i
   ['A','B'].forEach(function(t){var L=ids.filter(function(i){var m=teamOf(s,i);return m&&m.t===t;}).sort(by); if(L.length)h+='<div class="vu-tm">'+esc(s.teams[t].name)+'</div><div class="vu-pl">'+L.map(function(i){return pbtn(i,k);}).join('')+'</div>';});
   var R=ids.filter(function(i){return !teamOf(s,i);}).sort(by); if(R.length)h+='<div class="vu-tm">بدون فريق</div><div class="vu-pl">'+R.map(function(i){return pbtn(i,k);}).join('')+'</div>'; return h; }
 function naming(){
-  var k=VC.nextAsk(st.tr,st.nm,st.skip),ids=participants(ses()).filter(function(i){return P(i);}),ok=ids.filter(function(i){return mins(i)>=VID_MIN;}).length; vid.pause();
+  var k=VC.nextAsk(st.tr,st.nm,st.skip),bk=!k,ids=participants(ses()).filter(function(i){return P(i);}),ok=ids.filter(function(i){return mins(i)>=VID_MIN;}).length; if(bk)k=ballAsk(); vid.pause();
   frame('من هذا اللاعب؟','<div class="card vu-c"><p id="vuProg"><b>'+ok+' من '+ids.length+'</b> لاعبين اكتملت لهم '+VID_MIN+' دقائق. يكفي هذا القدر لكل لاعب، ولا يلزم أن تسمّي كل المقاطع.</p>'+
-    (k?'<div class="vu-th" id="vuTh">'+k.th.map(function(u){return '<img src="'+u+'" alt="">';}).join('')+'</div><p style="text-align:center">ظهر '+Math.round(VC.dur(k))+' ثانية، من الدقيقة '+mm(k.t[0]-k.ci*1e5)+(st.clips.length>1?' في المقطع '+(k.ci+1):'')+'</p>'+plist(k)+
+    (k?(bk?'<p id="vuBk" style="margin-top:8px"><b>هذا اللاعب له لقطة بالكرة.</b> سمِّه حتى تُحسب له.</p>':'')+'<div class="vu-th" id="vuTh">'+k.th.map(function(u){return '<img src="'+u+'" alt="">';}).join('')+'</div><p style="text-align:center">ظهر '+Math.round(VC.dur(k))+' ثانية، من الدقيقة '+mm(k.t[0]-k.ci*1e5)+(st.clips.length>1?' في المقطع '+(k.ci+1):'')+'</p>'+plist(k)+
       '<div class="vu-b"><button class="btn gray" id="vuNo">لا أعرف، أو ليس لاعبًا</button><button class="btn gray" id="vuUndo"'+(st.hist.length?'':' disabled')+'>تراجع</button></div>':'<p>انتهت المقاطع التي تستحق التسمية.</p>')+'</div>'+
     '<div class="vu-b"><button class="btn tinted" id="vuEv"'+(st.urls.some(Boolean)?'':' disabled')+'>'+(st.clips.some(function(c){return c.ball;})?'راجع لقطات الكرة':'سجّل لقطات اللاعبين')+'</button><button class="btn tinted" id="vuMore">أضف مقطعًا آخر</button><button class="btn" id="vuRes">اعرض النتيجة</button></div>');
   var sc=ov.scrollTop, setn=function(v){ if(v)st.nm[k.id]=v; else st.skip[k.id]=1; st.hist.push(k.id); keep(); naming(); };
@@ -180,7 +183,7 @@ function events(){
     var bl=C.ball,p=null; if(bl){var a=0,z=bl.length-1;while(a<z){var m=(a+z)>>1;if(bl[m][0]<vid.currentTime)a=m+1;else z=m;} [a-1,a].forEach(function(i){if(bl[i]&&Math.abs(bl[i][0]-vid.currentTime)<.16&&(!p||Math.abs(bl[i][0]-vid.currentTime)<Math.abs(p[0]-vid.currentTime)))p=bl[i];});} if(p){x.beginPath();x.arc(p[1]*k,p[2]*k,c.width/90,0,7);x.lineWidth=3;x.strokeStyle='#FFD60A';x.stroke();} };
   var loop=function(){ if(me!==run||!vid||vid.paused||!document.getElementById('vuT'))return; draw(); if(vid.currentTime>=C.z)vid.pause(); else requestAnimationFrame(loop); };
   var lab=function(){var b=document.getElementById('vuP');if(b)b.textContent=vid&&!vid.paused?'إيقاف':'تشغيل';}; vid.onplay=function(){lab();loop();}; vid.onpause=function(){lab();draw();};
-  var more=12,list=function(){ var A=autoEv(),ask=A.ask.sort(function(a,b){return a.ci-b.ci||a.t-b.t;}),L=st.ev.map(function(e,i){return {e:e.e,p:e.p,t:e.t,ci:e.ci,i:i};}).concat(A.ok).sort(function(a,b){return a.ci-b.ci||a.t-b.t;}),rows=[];
+  var more=12,list=function(){ var A=autoEv(),ask=A.ask.sort(function(a,b){return b.pr-a.pr;}),L=st.ev.map(function(e,i){return {e:e.e,p:e.p,t:e.t,ci:e.ci,i:i};}).concat(A.ok).sort(function(a,b){return a.ci-b.ci||a.t-b.t;}),rows=[];
     var row=function(e,q){ rows.push(e); return '<div class="cell vu-ev" data-r="'+(rows.length-1)+'"><div class="vu-go">'+avatar(e.p)+'<div class="body"><div class="t">'+esc(pname(e.p))+'</div><div class="s">'+VID_EV[e.e][0]+' · <span class="num">'+mm(e.t)+'</span>'+(st.clips.length>1?' · المقطع '+(e.ci+1):'')+'</div></div></div>'+(q?'<button class="vu-y">نعم</button><button class="vu-n">لا</button>':'<button class="vdel" aria-label="حذف">'+ic('trash','s')+'</button>')+'</div>'; };
     $('#vuL').innerHTML=(ask.length?gh('تحتاج تأكيدك: '+ask.length)+'<div class="card" id="vuAsk">'+ask.slice(0,more).map(function(e){return row(e,1);}).join('')+'</div>':'')+
       gh('المحسوبة: '+L.length)+'<div class="card" id="vuOk">'+(L.length?L.slice(0,more).map(function(e){return row(e);}).join(''):'<div class="cell"><div class="body"><div class="s">'+(C.ball?'لا توجد لقطات محسوبة بعد. سمّ اللاعبين أولًا، لأن اللقطة لا تُحسب إلا للاعب مسمّى.':'لم تسجّل لقطات بعد.')+'</div></div></div>')+'</div>'+
