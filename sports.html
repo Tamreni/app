@@ -864,7 +864,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261228065831';
+var BUILD='20261228072929';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -957,12 +957,11 @@ var firebaseConfig = {
 var SOON=['volleyball', 'padel']; // رياضات معلّقة (قريبًا)
 var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();
 var GID=(function(){var m=location.search.match(/[?&]g=([A-Za-z0-9_\-]+)/),g=m&&m[1];try{if(g)localStorage.setItem("saff_sp_group",g);else g=localStorage.getItem("saff_sp_group");}catch(e){} if(/[?&]local(&|=|$)/.test(location.search))return "local"; return g||"";})();
-var OLD_APPS={nukhba:{name:'نخبة السبت',inv:'تمرين نخبة السبت',root:'training_elite',elite:true,field:{lat:24.820861,lng:46.461139,r:2000},late:{from:15, ids:["pmwjnhmkz2fpn8","pmwgge5bxccfih","pmwggbwuk9bvs6","pmwggqzrquiejq","pmwggnfqvyjksj","pmwggs2yj8b3xl","pmwggkfuy2nnpm","pmwggld5c78l0s","pmwggsqrzpb3y0"], ok:{"pmwjnhmkz2fpn8":1,"pmwgge5bxccfih":1,"pmwggbwuk9bvs6":1}, cleared:["pmwgghkbsd57ce"]}},saff:{name:'تمرين ساف',inv:'تمرين ساف',root:'training',field:{lat:24.820861,lng:46.461139,r:2000}}}, OLDG=OLD_APPS[GID]||null; // تطبيقات قديمة منقولة إلى مجموعات
 var ROOT = "tm/"+(GID||"none")+"/"+SPORT;
 var FEAT_JOKER = false;
 var LATE_BASE = null; // قائمة المتأخرين العامة (لنخبة السبت): {from: أول تمرين يُحسب, ids: من كان متأخر مرة قبله, ok: كم مرة حضر في الوقت بعد تأخيره}
-var FEAT_TRAITS = !(OLDG&&OLDG.elite); // «يلعب تحت الضغط» و«لياقة عالية»: في تمريني فقط (نخبة السبت بدونها)
-var FEAT_SELFISH = !(OLDG&&OLDG.elite); // خاصية «أناني»: في تمريني فقط // وسام الجوكر: يُفعَّل في تمرين نخبة السبت فقط
+var FEAT_TRAITS = true; // «يلعب تحت الضغط» و«لياقة عالية»: في تمريني فقط (نخبة السبت بدونها)
+var FEAT_SELFISH = true; // خاصية «أناني»: في تمريني فقط // وسام الجوكر: يُفعَّل في تمرين نخبة السبت فقط
 
 /* ===================================================================== */
 
@@ -1126,7 +1125,7 @@ function showGroups(msg){
 }
 function grpRender(){
   var g=document.getElementById('grpList'), all=window._grpList||[]; if(!g)return;
-  g.innerHTML=(all.length?'<div class="search" style="margin-bottom:12px">'+ic('search','s')+'<input id="grpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث عن مجموعتك" oninput="grpRows()"></div>':'')+'<div id="grpRows"></div>'+mvListH();
+  g.innerHTML=(all.length?'<div class="search" style="margin-bottom:12px">'+ic('search','s')+'<input id="grpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث عن مجموعتك" oninput="grpRows()"></div>':'')+'<div id="grpRows"></div>';
   grpRows();
 }
 function grpRows(){ // تتغيّر الصفوف فقط، فتبقى لوحة المفاتيح مفتوحة أثناء البحث
@@ -1306,7 +1305,7 @@ function grpPassSave(){
 }
 
 /* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من زر «مجلس الإدارة» إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
-function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:l.ids||[],ok:l.ok||{},cleared:l.cleared||[]}:null; }
+function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:[]}:null; }
 function lateToggle(){
   var on=!!lateBase(), os=openSession();
   put('settings/late',on?null:{on:true,from:(os&&+os.num)||nextSessNum()});
@@ -1707,7 +1706,7 @@ function tourDone(){
   if(tourFirst&&!isCoach&&playersArr().length&&!myId()&&!meSkipped()) setTimeout(function(){askMe();},350);
 }
 /* ---------- دخول اللاعب: الاسم من القائمة + كلمة سر من 4 أرقام ---------- */
-function pinHash(id,pin){var x=(OLDG?OLDG.root:'sports')+'|'+id+'|'+pin+'|saff',h1=0x811c9dc5,h2=5381;for(var i=0;i<x.length;i++){var c=x.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=(Math.imul(h2,33)+c)>>>0;}return h1.toString(16)+'.'+h2.toString(16);}
+function pinHash(id,pin){var x='sports|'+id+'|'+pin+'|saff',h1=0x811c9dc5,h2=5381;for(var i=0;i<x.length;i++){var c=x.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=(Math.imul(h2,33)+c)>>>0;}return h1.toString(16)+'.'+h2.toString(16);}
 function hasPin(id){return !!(S.pins&&S.pins[id]);}
 var _meAfter=null;
 function loginForm(list,sel){
@@ -1955,9 +1954,9 @@ function lateCopy(){
 function bdayHomeH(){var b=playersArr().filter(isBday); if(!b.length)return ''; return b.map(function(p){return '<div class="card bd-home" id="bdHome" onclick="openPlayer(\''+p.id+'\')"><div class="cell ind">'+avatar(p.id,true)+'<div class="body"><div class="t">🎂 '+(isBdayToday(p)?'اليوم يوم ميلاد ':'أمس كان يوم ميلاد ')+esc(p.name)+'</div><div class="s">'+(isBdayToday(p)?'لا تنسون تهنّونه 🎉':'باقي وقت تباركون له 🎉')+'</div></div>'+chev()+'</div></div>';}).join('');}
 /* ---------- لاعب الشهر: أعلى 5 تقييم من اللي لعبوا ثلثين تمارين الشهر على الأقل، والتصويت بينهم ---------- */
 // التصويت من يوم 1 إلى يوم 5 من الشهر اللي بعده. إذا تعادلوا (أو ما صوّت أحد) يفوز الأفضل أداءً.
-var POTM_CROWN=OLDG&&OLDG.elite?{'2026-11':'potm-2026-11.jpg'}:{}; // صور التتويج: شهر → اسم الملف (ساف بدون صور، صورة نوفمبر لنخبة السبت فقط)
+var POTM_CROWN={}; // صور التتويج: شهر → اسم الملف (ساف بدون صور، صورة نوفمبر لنخبة السبت فقط)
 function potmCrownH(ym){var f=POTM_CROWN[ym]; return f?'<img class="pw-ph" src="'+f+'" alt="صورة تتويج لاعب شهر '+ymName(ym)+'">':'';}
-var POTM_FROM='2026-11', POTM_DAYS=5, POTM_SAT=!!(OLDG&&OLDG.elite); // POTM_SAT: التصويت من بعد آخر سبت في الشهر إلى السبت اللي بعده (يوم الهدية)
+var POTM_FROM='2026-11', POTM_DAYS=5, POTM_SAT=false; // POTM_SAT: التصويت من بعد آخر سبت في الشهر إلى السبت اللي بعده (يوم الهدية)
 function ymOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);}
 function ymAdd(ym,k){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+k; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+('0'+(m+1)).slice(-2);}
 function ymName(ym){try{return new Date(+ym.slice(0,4),+ym.slice(5,7)-1,15).toLocaleDateString(AR_LOC,{month:'long'});}catch(e){return ym;}}
@@ -4801,7 +4800,7 @@ function saveSessionSettings(editId){
 }
 /* ---------- رسالة الدعوة: قالب محفوظ يتعبّى من بيانات التمرين ---------- */
 var INV_TAGS=[['رقم','رقم التمرين'],['اليوم','اليوم'],['هجري','التاريخ الهجري'],['ميلادي','التاريخ الميلادي'],['الوقت','الوقت (من-إلى)'],['العنوان','عنوان التمرين']];
-var INV_DEFAULT=(OLDG?OLDG.inv:'تمريني')+' #{رقم} ⚽️\n🗓️ {اليوم} {هجري} الموافق {ميلادي}\n🕰️ {الوقت}\n\nاسجلك؟ 😍';
+var INV_DEFAULT='تمريني #{رقم} ⚽️\n🗓️ {اليوم} {هجري} الموافق {ميلادي}\n🕰️ {الوقت}\n\nاسجلك؟ 😍';
 function invCfg(){var v=(S.settings||{}).invite||{}; return {text:typeof v.text==='string'&&v.text.trim()?v.text:INV_DEFAULT, dur:+v.dur>0?+v.dur:2};}
 function arDigits(x){return String(x).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
 function invClock(h,m){return arDigits((h%12)||12)+(m?':'+arDigits(String(m).padStart(2,'0')):'');}
@@ -5890,71 +5889,6 @@ function admLogout(){
   secLs(ADM_LS,null); var p=SEC.on?db.ref('tm_admin/dev/'+secUid()).set(null):Promise.resolve(); p.then(admHome,function(e){ console.error(e); admHome(); });
 }
 function admListH(){ return '<div style="text-align:center;margin-top:22px">'+(isAdmin()?'<p class="foot" id="admOn" style="margin:0 0 4px">🛡️ أنت مدير التطبيق: كل المجموعات مفتوحة لك.</p>':'')+'<button type="button" class="lnk" id="admLink" style="background:none;border:none;color:var(--label3);font-size:13px" onclick="admOpen()">مدير التطبيق</button></div>'; }
-
-/* ===== نقل التطبيقين القديمين («نخبة السبت» و«تمرين ساف») إلى مجموعتين في «تمريني» =====
-   لمدير التطبيق فقط، من أسفل قائمة المجموعات. التطبيق القديم يُقرأ ولا يُكتب فيه أبداً.
-   اسم المجموعة يُكتب آخر شيء، بعد مطابقة كل الأقسام: لو انقطع النقل ما تظهر مجموعة ناقصة، وإعادة الضغط تكمل من حيث وقف.
-   رمزا المجموعتين ثابتان (OLD_APPS في build-sports.py) لأن خصائص كل تطبيق قديم تُعرف منهما. */
-var MV_SECS=['players','sessions','weeks','settings','potm','crowd','pins','inj','phones'], MV_ON=false; // بدون push وpushLog وsandbox
-function mvCanon(v){ return JSON.stringify(v===undefined?null:v,function(k,x){ if(!x||typeof x!=='object'||Array.isArray(x))return x; var o={}; Object.keys(x).sort().forEach(function(y){o[y]=x[y];}); return o; }); }
-function mvWait(p){ return Promise.race([p,new Promise(function(a,bad){setTimeout(function(){bad(Error('timeout'));},60000);})]); }
-function mvGet(path){ return mvWait(db.ref(path).once('value')).then(function(s){return s.val();}); }
-function mvListH(){ // المنقول لا يظهر هنا، لأن مجموعته صارت في القائمة
-  var left=isAdmin()?Object.keys(OLD_APPS).filter(function(g){return !(window._grpList||[]).some(function(x){return x.id===g;});}):[];
-  return !left.length?'':'<div class="gh sm-gh"><h2>نقل التطبيقات القديمة</h2></div><div class="card">'+left.map(function(g){return '<div class="cell tap" id="mv_'+g+'" onclick="mvForm(\''+g+'\')"><div class="body"><div class="t">نقل «'+OLD_APPS[g].name+'»</div><div class="s">يصير مجموعة هنا بكل بياناته</div></div><span class="v" style="color:var(--label3)">‹</span></div>';}).join('')+'</div>';
-}
-function mvForm(gid){
-  var A=OLD_APPS[gid], o=grpOv();
-  o.innerHTML='<div class="wrap"><h1 style="text-align:center;margin:6px 0 4px;font-size:26px" id="mvTitle">نقل «'+A.name+'»</h1>'+
-    '<p class="foot" style="text-align:center;margin:0 0 8px">يُنسخ اللاعبون وصورهم والتمارين والنتائج والتصويت. ويبقى التطبيق القديم كما هو.</p>'+
-    '<span class="lbl">كلمة سر دخول اللاعبين (4 أحرف أو أكثر)</span><input class="field" id="mj" maxlength="20" dir="ltr" autocomplete="off" placeholder="مثال: 1234">'+
-    '<span class="lbl">كلمة سر مجلس الإدارة (6 أرقام أو أكثر)</span><input class="field num" id="mc" type="tel" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" placeholder="مثال: 246810"><div class="foot">اختر كلمة جديدة، ولا تعطها للاعبين.</div>'+
-    '<div class="notice banner show" id="gErr" style="display:none;margin-top:10px"></div>'+
-    '<div class="foot" id="mvSt" style="text-align:center;font-weight:700;margin-top:14px"></div>'+
-    '<button class="btn block" id="mvGo" style="margin-top:10px" onclick="mvStart(\''+gid+'\')">ابدأ النقل</button>'+
-    '<button class="btn gray block" id="mvBack" style="margin-top:10px" onclick="showGroups()">رجوع</button></div>';
-  o.scrollTop=0;
-}
-function mvStart(gid){
-  var j=(document.getElementById('mj').value||'').trim(), c=(document.getElementById('mc').value||'').trim(), A=OLD_APPS[gid], go=document.getElementById('mvGo'), back=document.getElementById('mvBack');
-  if(MV_ON)return;
-  if(j.length<4){grpErr('كلمة سر دخول اللاعبين 4 أحرف أو أكثر.');return;}
-  if(!/^\d{6,12}$/.test(c)){grpErr('كلمة سر مجلس الإدارة 6 أرقام أو أكثر.');return;}
-  if(c===j){grpErr('اختر كلمتين مختلفتين.');return;}
-  document.getElementById('gErr').style.display='none'; MV_ON=true; go.disabled=back.disabled=true; go.textContent='جارِ النقل…';
-  mvRun(gid,j,c,function(t){var e=document.getElementById('mvSt'); if(e)e.textContent=t;}).then(function(n){ MV_ON=false; mvDone(gid,j,n); },function(e){
-    MV_ON=false; console.error(e); go.disabled=back.disabled=false; go.textContent='حاول من جديد'; document.getElementById('mvSt').textContent='';
-    grpErr(e&&e.mv?e.mv:secDenied(e)?'قاعدة البيانات رفضت النقل. ادخل صفحة «مدير التطبيق» من جديد ثم حاول.':'انقطع النقل. تأكد من الإنترنت واضغط «حاول من جديد»، وسيكمل من حيث وقف.');
-  });
-}
-function mvStop(m){ var e=Error(m); e.mv=m; throw e; }
-function mvRun(gid,j,c,say){
-  var A=OLD_APPS[gid], to='tm/'+gid+'/football/', got={};
-  // ينسخ قسماً ثم يقرؤه من جديد ويطابقه. المطابق من قبل لا يُنسخ مرة ثانية
-  var sync=function(path,fix){ return Promise.all([mvGet(A.root+'/'+path),mvGet(to+path)]).then(function(r){
-    var v=fix?fix(r[0]):r[0], w=mvCanon(v); if(mvCanon(r[1])===w)return v;
-    return mvWait(db.ref(to+path).set(v)).then(function(){return mvGet(to+path);}).then(function(x){ if(mvCanon(x)!==w)mvStop('قسم من البيانات لم يُنسخ كاملًا. لم تُنشأ المجموعة، فحاول من جديد.'); return v; }); }); };
-  // ما كان ثابتاً داخل التطبيق القديم نفسه يصير من إعدادات المجموعة
-  var fixSet=function(v){ v=Object.assign({},v||{}); if(!v.field)v.field=A.field; if(A.late&&!v.late)v.late=Object.assign({on:true},A.late); return v; };
-  var secs=function(t){ return MV_SECS.reduce(function(p,k,i){ return p.then(function(){ say(t+' ('+(i+1)+' من '+MV_SECS.length+')'); return sync(k,k==='settings'?fixSet:null); }).then(function(v){ got[k]=v||{}; }); },Promise.resolve()); };
-  var pics=0;
-  return mvWait(admCheck()).then(function(ok){ if(!ok)mvStop('هذا الجهاز ليس مدير التطبيق الآن. ادخل من «مدير التطبيق» أسفل قائمة المجموعات.'); return mvGet('tm_groups/'+gid); })
-  .then(function(g){ if(g)mvStop('هذه المجموعة منقولة من قبل، وتجدها في قائمة المجموعات.'); return mvGet(A.root+'/players'); })
-  .then(function(p){ if(!p||!Object.keys(p).length)mvStop('لم أجد لاعبين في التطبيق القديم، فلم يُنقل شيء.'); return secs('نسخ البيانات'); })
-  .then(function(){ var ids=Object.keys(got.players); return ids.reduce(function(p,id,i){ return p.then(function(){ say('نسخ الصور ('+(i+1)+' من '+ids.length+')'); return sync('photos/'+id); }).then(function(v){ if(v)pics++; }); },Promise.resolve()); })
-  .then(function(){ return secs('مراجعة أخيرة'); }) // لو تغيّر شيء في التطبيق القديم أثناء النقل
-  .then(function(){ var ch=grpHash(gid,c), jh=grpHash(gid,'join|'+j), m={}; m['tm_groups/'+gid]={name:A.name,created:Date.now(),lk:true}; m['tm_secrets/'+gid+'/ch']=ch; m['tm_secrets/'+gid+'/jh']=jh;
-    return mvWait(db.ref().update(m)).then(function(){ secLs('saff_sp_coach_'+gid,'1'); secLs('saff_sp_ch_'+gid,ch); secLs('saff_sp_join_'+gid,jh); secLs('saff_sp_group',gid); }); })
-  .then(function(){ return {players:Object.keys(got.players).length,photos:pics,sessions:Object.keys(got.sessions).length}; });
-}
-function mvDone(gid,j,n){
-  var A=OLD_APPS[gid], o=grpOv(), row=function(t,v){return '<div class="cell"><div class="body"><div class="t">'+t+'</div></div><b class="num">'+v+'</b></div>';};
-  o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:48px">✅</div><h1 style="text-align:center;margin:6px 0 14px;font-size:26px" id="mvOk">تم نقل «'+A.name+'»</h1>'+
-    '<div class="card">'+row('اللاعبون',n.players)+row('الصور',n.photos)+row('التمارين',n.sessions)+'</div>'+
-    '<div class="foot" style="margin-top:12px;line-height:1.7">طابقنا البيانات بعد النسخ. من الآن سجّل التمارين هنا فقط، لأن ما تضيفه في التطبيق القديم لن ينتقل. كلمة سر كل لاعب الخاصة به بقيت كما هي.</div>'+
-    '<button class="btn block" id="mvShare" style="margin-top:18px">أرسل الرابط للاعبين</button><button class="btn gray block" id="mvEnter" style="margin-top:10px" onclick="grpGo(\''+gid+'\')">ادخل المجموعة</button></div>';
-  document.getElementById('mvShare').onclick=function(){grpSharePage(gid,A.name,j);}; o.scrollTop=0;
-}
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
