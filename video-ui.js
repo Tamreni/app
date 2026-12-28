@@ -13,7 +13,7 @@ var CSS='#vidOv{position:fixed;inset:0;z-index:75;background:var(--bg);overflow:
 '.vu-v{position:relative;direction:ltr;border-radius:12px;overflow:hidden;background:#000;touch-action:none}.vu-v canvas{display:block;width:100%}.vu-d summary{font-weight:700;cursor:pointer;color:var(--label);padding:4px 0;min-height:32px}.vu-d[open] summary{margin-bottom:8px}.vu-ln{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;color:var(--green);text-decoration:underline;cursor:pointer}.vu-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}'+
 '.vu-bar{height:12px;border-radius:6px;background:var(--fill);overflow:hidden;margin:12px 0 8px}.vu-bar i{display:block;height:100%;width:0;background:var(--tint)}'+
 '.vu-th{display:flex;gap:8px;justify-content:center;direction:ltr;margin:10px 0}.vu-th img{height:190px;max-width:32%;object-fit:contain;border-radius:10px;background:#000}'+
-'.vu-pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:8px}.vu-pl button{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 10px;border:0;border-radius:12px;background:var(--fill);color:var(--label);font:inherit;font-weight:700;text-align:right;cursor:pointer}.vu-pl button:disabled{opacity:.35}.vu-pl small{display:block;font-weight:500;color:var(--label2)}'+
+'.vu-q{margin:12px 0 0}.vu-pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:8px}.vu-pl button{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 10px;border:0;border-radius:12px;background:var(--fill);color:var(--label);font:inherit;font-weight:700;text-align:right;cursor:pointer}.vu-pl button:disabled{opacity:.35}.vu-pl small{display:block;font-weight:500;color:var(--label2)}'+
 '.vu-go{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}.vu-y,.vu-n{border:0;border-radius:10px;min-height:40px;padding:0 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.vu-y{background:rgba(52,199,89,.16);color:var(--green)}.vu-n{background:var(--fill);color:var(--label2)}.vu-tm{font-weight:800;margin:14px 0 0;font-size:15px}.vu-b{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.vu-b .btn{flex:1;min-width:130px}';
 function frame(title,body){ ov.innerHTML='<div class="wrap"><div class="vu-top"><h1>'+title+'</h1><button class="m-x" id="vuX" aria-label="إغلاق">'+ic('x','xs')+'</button></div><div id="vuErr"></div>'+body+'</div>'; ov.scrollTop=0;
   $('#vuX').onclick=function(){ if(st.busy){askConfirm('<b>إيقاف التحليل والخروج؟</b><br><span class="small">يضيع ما تحلّل من هذا المقطع.</span>',function(){closeModal();close();});return;} close(); }; }
@@ -182,7 +182,9 @@ function ballAsk(){ var w=autoEv().who,b=null; st.tr.forEach(function(k){if(w[k.
 /* ---------- 4) التسمية ---------- */
 function mins(pid){return st.tr.reduce(function(a,k){return a+(st.nm[k.id]===pid?VC.dur(k):0);},0)/60;}
 function pbtn(id,k){ var m=mins(id),ok=!k||VC.can(st.tr,st.nm,k,id); return '<button data-p="'+id+'"'+(ok?'':' disabled')+'>'+avatar(id)+'<span>'+esc(pname(id))+'<small>'+(m>=VID_MIN?'✓ ':'')+(Math.round(m*10)/10)+' من '+VID_MIN+' دقائق</small></span></button>'; }
-function plist(k){ var s=ses(),ids=participants(s).filter(function(i){return P(i);}),h='',by=function(a,b){return mins(a)-mins(b);};
+// البحث بالاسم فوق أزرار اللاعبين (قاعدة القوائم في CLAUDE.md)
+function find(root){ var i=root.querySelector('.vu-q input'); if(!i)return; i.oninput=function(){ var n=0; root.querySelectorAll('.vu-pl').forEach(function(g){ var k=0; g.querySelectorAll('button').forEach(function(b){var ok=qHit(pname(b.dataset.p),i.value);b.classList.toggle('lq-x',!ok);if(ok)k++;}); g.classList.toggle('lq-x',!k);g.previousElementSibling.classList.toggle('lq-x',!k); n+=k; }); root.querySelector('.vu-q0').style.display=n?'none':'block'; }; }
+function plist(k){ var s=ses(),ids=participants(s).filter(function(i){return P(i);}),h=ids.length<5?'':'<div class="search vu-q">'+ic('search','s')+'<input type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم"></div><p class="vu-q0" style="display:none;text-align:center">لا يوجد لاعب بهذا الاسم</p>',by=function(a,b){return mins(a)-mins(b);};
   ['A','B'].forEach(function(t){var L=ids.filter(function(i){var m=teamOf(s,i);return m&&m.t===t;}).sort(by); if(L.length)h+='<div class="vu-tm">'+esc(s.teams[t].name)+'</div><div class="vu-pl">'+L.map(function(i){return pbtn(i,k);}).join('')+'</div>';});
   var R=ids.filter(function(i){return !teamOf(s,i);}).sort(by); if(R.length)h+='<div class="vu-tm">بدون فريق</div><div class="vu-pl">'+R.map(function(i){return pbtn(i,k);}).join('')+'</div>'; return h; }
 function naming(){
@@ -193,7 +195,7 @@ function naming(){
     '<div class="vu-b"><button class="btn tinted" id="vuEv"'+(st.urls.some(Boolean)?'':' disabled')+'>'+(st.clips.some(function(c){return c.ball;})?'راجع لقطات الكرة':'سجّل لقطات اللاعبين')+'</button><button class="btn tinted" id="vuMore">أضف مقطعًا آخر</button><button class="btn" id="vuRes">اعرض النتيجة</button></div>');
   var sc=ov.scrollTop, setn=function(v){ if(v)st.nm[k.id]=v; else st.skip[k.id]=1; st.hist.push(k.id); keep(); naming(); };
   ov.querySelectorAll('.vu-pl button').forEach(function(b){b.onclick=function(){setn(b.dataset.p);};});
-  if(k){$('#vuNo').onclick=function(){setn(null);}; $('#vuUndo').onclick=function(){var i=st.hist.pop();delete st.nm[i];delete st.skip[i];keep();naming();};}
+  find(ov); if(k){$('#vuNo').onclick=function(){setn(null);}; $('#vuUndo').onclick=function(){var i=st.hist.pop();delete st.nm[i];delete st.skip[i];keep();naming();};}
   $('#vuEv').onclick=events; $('#vuMore').onclick=start; $('#vuRes').onclick=results;
 }
 /* ---------- 5) اللقطات: اضغط على اللاعب لحظة اللقطة ---------- */
@@ -220,7 +222,7 @@ function events(){
     document.querySelectorAll('#vuEvs .cell').forEach(function(b){b.onclick=function(){st.ev.unshift({p:pid,e:b.dataset.e,t:t,ci:ci});keep();closeModal();list();toast('سُجّلت: '+VID_EV[b.dataset.e][0]);};}); };
   c.onclick=function(e){ vid.pause(); var r=c.getBoundingClientRect(),X=(e.clientX-r.left)*C.vw/r.width,Y=(e.clientY-r.top)*C.vh/r.height,best=null,m=C.vw/18; bx.forEach(function(q){var b=q.b,d=Math.hypot(b[0]+b[2]/2-X,b[1]+b[3]/2-Y);if(d<m){m=d;best=q;}}); if(!best){toast('اضغط على لاعب داخل مربع');return;}
     var pid=st.nm[best.k.id]; if(pid){pickEv(pid);return;}
-    openModal(mh('من هذا اللاعب؟')+'<div id="vuWho">'+plist(best.k)+'</div>'); document.querySelectorAll('#vuWho button').forEach(function(b){b.onclick=function(){st.nm[best.k.id]=b.dataset.p;st.hist.push(best.k.id);keep();draw();pickEv(b.dataset.p);};}); };
+    openModal(mh('من هذا اللاعب؟')+'<div id="vuWho">'+plist(best.k)+'</div>'); find(document.getElementById('vuWho')); document.querySelectorAll('#vuWho button').forEach(function(b){b.onclick=function(){st.nm[best.k.id]=b.dataset.p;st.hist.push(best.k.id);keep();draw();pickEv(b.dataset.p);};}); };
   $('#vuT').oninput=function(){vid.pause();vid.currentTime=+this.value;}; vid.onseeked=go;
   $('#vuP').onclick=function(){if(vid.paused){if(vid.currentTime>=C.z)vid.currentTime=C.a;vid.play();}else vid.pause();}; $('#vuB').onclick=function(){vid.currentTime=Math.max(C.a,vid.currentTime-5);};
   $('#vuS').onclick=function(){vid.playbackRate=vid.playbackRate===1?2:vid.playbackRate===2?.5:1;this.textContent='السرعة '+vid.playbackRate+'×';};
