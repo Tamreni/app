@@ -23,9 +23,12 @@ VC.nms=function(b,thr){
   }))k.push(a); }); return k;
 };
 // تقسيم منطقة الملعب إلى مربعات متداخلة حتى لا يصغر اللاعب البعيد
-VC.tiles=function(roi,target){
-  var ov=.15,n=Math.max(1,Math.min(4,Math.round(roi.w/target))),w=roi.w/(n-(n-1)*ov),r=[];
-  for(var i=0;i<n;i++) r.push({x:roi.x+i*w*(1-ov),y:roi.y,w:w,h:roi.h});
+VC.tiles=function(roi,hh,ok){
+  // النموذج يصغّر كل قطعة إلى 640 بكسل، ويضعف إذا صار طول اللاعب أقل من 30 (قيس على صور حقيقية: 20 بكسل 78%، و35 فأكثر 90% تقريبًا).
+  // لذلك: صف قطع صغيرة للبعيدين، ثم صفوف أكبر كلما اقتربوا. hh(y): طول من قدمه عند y. ok(x,y,w,h): هل في القطعة جزء من الملعب؟
+  var r=[],y=roi.y,B=roi.y+roi.h,R=roi.x+roi.w; for(var g=0;g<6;g++){ var s=Math.max(480,Math.min(Math.max(roi.w,roi.h),640*Math.max(1,hh(y+hh(y))/34))),last=y+s>=B-8,h=Math.min(s,B-y);
+    var L=[],n=Math.max(1,Math.ceil((roi.w-s*.12)/(s*.88)-.15)),w=n===1?roi.w:roi.w/(n-(n-1)*.12); for(var i=0;i<n;i++){var x=roi.x+i*w*.88; if(!ok||ok(x,y,w,h))L.push({x:x,y:y,w:Math.min(w,R-x),h:h});}
+    r=r.concat(L); if(last)break; y=y+s-Math.min(s*.5,hh(y+s)*1.05); }
   return r;
 };
 
@@ -57,6 +60,11 @@ VC.colorDist=cd;
 
 /* ---------- التتبّع ---------- */
 var CS=90, MISS=1.4, NEAR=1.6;
+// اللاعب البعيد: خطأ بكسل واحد في قدمه يساوي مترًا أو أكثر في العمق (باتجاه الكاميرا)، ولا يكاد يؤثر يمينًا ويسارًا.
+// e: كم مترًا في العمق يساوي خطأ المربع المعتاد. نقسم فرق العمق عليه حتى لا ينقطع تتبّعه، ونمهّد حركته في العمق أكثر
+var DN=.15;
+VC.blur=function(H,x,y,h){ var s=Math.max(1.5,.022*h),a=VC.map(H,x,y-s/2),b=VC.map(H,x,y+s/2); return [b[0]-a[0],b[1]-a[1]]; };
+function far(dx,dy,e){ var l=e?Math.hypot(e[0],e[1]):0; if(l<=DN)return [dx,dy,1,0,1]; var u=e[0]/l,v=e[1]/l,p=dx*u+dy*v,q=dy*u-dx*v; return [p/(l/DN),q,u,v,l/DN]; }
 VC.Tracker=function(){this.act=[];this.done=[];this.n=0;};
 VC.Tracker.prototype={
   _new:function(t,d){ var k={id:++this.n,t:[t],x:[d.x],y:[d.y],b:[d.b],c:d.c&&d.c.slice(),fx:d.x,fy:d.y,vx:0,vy:0,last:t}; this.act.push(k); return k; },
@@ -65,7 +73,7 @@ VC.Tracker.prototype={
     var me=this; this.act.slice().forEach(function(k){if(t-k.last>MISS)me._end(k);});
     var T=this.act.slice(), N=T.length, M=ds.length, out=new Array(M).fill(null), BIG=9;
     var cost=T.map(function(k){ var dt=t-k.last, px=k.fx+k.vx*Math.min(dt,.6), py=k.fy+k.vy*Math.min(dt,.6), g=Math.min(1.3+3*dt,4.5);
-      return ds.map(function(d){ var q=Math.hypot(d.x-px,d.y-py); if(q>g)return BIG; var c=cd(k.c,d.c); return c>150?BIG:q/g+.8*Math.min(1.5,c/CS); }); });
+      return ds.map(function(d){ var z=far(d.x-px,d.y-py,d.e),q=Math.hypot(z[0],z[1]); if(q>g)return BIG; var c=cd(k.c,d.c); return c>150?BIG:q/g+.8*Math.min(1.5,c/CS); }); });
     var pairs=[];
     if(N&&M){ // أعمدة وهمية: كل مسار يقدر يبقى بدون رصد
       var C=cost.map(function(r){return r.concat(new Array(N).fill(1.9));}), a=VC.assign(C);
@@ -74,14 +82,14 @@ VC.Tracker.prototype={
     // التباس: لو تبادل مسارانِ رصديهما كانت النتيجة قريبة جدًا، نقطع الاثنين ونبدأ من جديد
     var cut={};
     for(var p=0;p<pairs.length;p++)for(var q=p+1;q<pairs.length;q++){ var i=pairs[p][0],j=pairs[p][1],k=pairs[q][0],l=pairs[q][1];
-      if(Math.hypot(ds[j].x-ds[l].x,ds[j].y-ds[l].y)>NEAR*2)continue;
-      if(cost[i][l]<BIG&&cost[k][j]<BIG&&cost[i][l]+cost[k][j]-cost[i][j]-cost[k][l]<.14){cut[p]=1;cut[q]=1;} }
+      var z=far(ds[j].x-ds[l].x,ds[j].y-ds[l].y,ds[j].e); if(Math.hypot(z[0],z[1])>NEAR*2)continue;
+      if(cost[i][l]<BIG&&cost[k][j]<BIG&&cost[i][l]+cost[k][j]-cost[i][j]-cost[k][l]<.25){cut[p]=1;cut[q]=1;} }
     // التباس ثانٍ: مسار ضاع رصده بجوار مسار آخر وبقي رصد واحد يناسب الاثنين
     var got={}; pairs.forEach(function(z){got[z[0]]=1;});
-    pairs.forEach(function(z,p){ for(var i=0;i<N;i++)if(!got[i]&&cost[i][z[1]]<BIG&&cost[i][z[1]]-cost[z[0]][z[1]]<.14)cut[p]=1; });
+    pairs.forEach(function(z,p){ for(var i=0;i<N;i++)if(!got[i]&&cost[i][z[1]]<BIG&&cost[i][z[1]]-cost[z[0]][z[1]]<.25)cut[p]=1; });
     pairs.forEach(function(z,p){ var k=T[z[0]],d=ds[z[1]]; if(cut[p]){me._end(k);out[z[1]]=me._new(t,d);return;}
       var dt=Math.max(.02,t-k.last),px=k.fx+k.vx*dt,py=k.fy+k.vy*dt,rx=d.x-px,ry=d.y-py,A=.6,B=.25;
-      k.fx=px+A*rx;k.fy=py+A*ry;k.vx+=B*rx/dt;k.vy+=B*ry/dt; var sp=Math.hypot(k.vx,k.vy); if(sp>9){k.vx*=9/sp;k.vy*=9/sp;}
+      var w=far(rx,ry,d.e),wa=w[4]>1?A*w[0]:0,wb=w[4]>1?B*w[0]/w[4]:0; if(w[4]>1){ k.fx=px+wa*w[2]-A*w[1]*w[3];k.fy=py+wa*w[3]+A*w[1]*w[2];k.vx+=(wb*w[2]-B*w[1]*w[3])/dt;k.vy+=(wb*w[3]+B*w[1]*w[2])/dt; } else { k.fx=px+A*rx;k.fy=py+A*ry;k.vx+=B*rx/dt;k.vy+=B*ry/dt; } var sp=Math.hypot(k.vx,k.vy); if(sp>9){k.vx*=9/sp;k.vy*=9/sp;}
       k.last=t;k.t.push(t);k.x.push(d.x);k.y.push(d.y);k.b.push(d.b); if(d.c&&k.c)for(var i=0;i<k.c.length;i++)k.c[i]+=.05*(d.c[i]-k.c[i]); out[z[1]]=k; });
     ds.forEach(function(d,j){if(!out[j])out[j]=me._new(t,d);});
     return out;
@@ -231,6 +239,12 @@ VC.setScale=function(C,B){ var v=[]; B.forEach(function(b){ var x=b[0]+b[2]/2,y=
   v.sort(function(a,b){return a-b;}); var f=Math.max(12,Math.min(125,C.L*1.68/v[v.length>>1]))/C.L; var L=C.L,W=C.W; C.L=Math.round(L*f*10)/10; C.W=Math.round(W*f*10)/10; C.g=C.L>75?7.3:C.L>35?5:3; C.H=C.H.map(function(h,i){return i<3?h*C.L/L:i<6?h*C.W/W:h;}); return true; };
 // هل النقطة داخل الملعب، بهامش m (جزء من وحدة المعايرة)؟ وما فوق خط الأفق ليس داخله
 VC.inside=function(C,x,y,m){ var H=C.H,w=function(a,b){return H[6]*a+H[7]*b+H[8];},cx=0,cy=0; C.pts.forEach(function(p){cx+=p[0]/4;cy+=p[1]/4;}); if(w(x,y)*w(cx,cy)<=0)return false; var q=VC.map(H,x,y); return q[0]>=-m&&q[0]<=C.L+m&&q[1]>=-m&&q[1]<=C.W+m; };
+
+// قطع التعرف على اللاعبين لهذا الملعب: صغيرة للبعيدين كبيرة للقريبين، ولا قطعة خارج الملعب
+VC.fieldTiles=function(C,roi,hh){ var P=[]; for(var i=0;i<=24;i++)for(var j=0;j<=16;j++){var p=VC.unmap(C.H,C.L*i/24,C.W*j/16);if(isFinite(p[0])&&VC.inside(C,p[0],p[1],C.L*.01))P.push([p[0],p[1],hh(p[1])]);}
+  return VC.tiles(roi,hh,function(x,y,w,h){return P.some(function(p){return p[0]>x-p[2]*.3&&p[0]<x+w+p[2]*.3&&p[1]>y&&p[1]-p[2]<y+h;});}); };
+// تقاطع الخط المار بـ a و b مع الخط المار بـ c و d
+VC.cross=function(a,b,c,d){ var D=(a[0]-b[0])*(c[1]-d[1])-(a[1]-b[1])*(c[0]-d[0]),p=a[0]*b[1]-a[1]*b[0],q=c[0]*d[1]-c[1]*d[0]; return Math.abs(D)<1e-6?null:[(p*(c[0]-d[0])-(a[0]-b[0])*q)/D,(p*(c[1]-d[1])-(a[1]-b[1])*q)/D]; };
 
 /* ---------- تثبيت الصورة: الجوال المعلّق على الشبك يهتز ----------
    رقع واضحة من صورة الملعب الفارغ نبحث عن مكانها في كل لقطة، فنعرف كم انزاحت الصورة ومالت، ثم نرسمها في مكانها الأول.

@@ -41,7 +41,7 @@ function start(){
       (few?'<p style="color:var(--red);font-weight:700">سجّل حضور اللاعبين ووزّعهم على الفريقين أولًا، حتى تظهر أسماؤهم عند التسمية.</p>':'')+
       (ph?'<p style="color:var(--orange);font-weight:700" id="vuPhone">الأفضل أن تفتح هذه الصفحة من كمبيوتر بمتصفح Chrome، لأن التحليل على الجوال بطيء جدًا.</p>':'')+
       '<input type="file" id="vuFile" accept="video/*" hidden><button class="btn block" style="margin-top:12px" id="vuPick"'+(few?' disabled':'')+'>'+ic('cam','s')+'اختر الفيديو</button></div>'+
-    '<div class="card vu-c"><h2>كيف تصوّر؟</h2><ol><li>علّق الجوال بالعرض على شبك الملعب، في أعلى مكان تصل إليه. أفضل مكان منتصف الجانب الطويل، ثم الزاوية، وليس خلف المرمى.</li><li>اجعل العدسة في فتحة الشبك، حتى لا يغطيها خيط. وإذا لم يظهر الملعب كله فاختر العدسة الواسعة 0.5.</li><li>صوّر بدقة 4K. ولا يضر اهتزاز الشبك، فالبرنامج يثبّت الصورة.</li></ol></div>'+
+    '<div class="card vu-c"><h2>كيف تصوّر؟</h2><ol><li>علّق الجوال بالعرض على شبك الملعب، في زاوية الملعب، ووجّهه إلى الزاوية المقابلة. ارفعه 3 أمتار أو أكثر.</li><li>اجعل العدسة في فتحة الشبك، حتى لا يغطيها خيط. واختر العدسة الواسعة 0.5، حتى يظهر الملعب كله مع المرميين.</li><li>صوّر بدقة 4K. ولا يضر اهتزاز الشبك، فالبرنامج يثبّت الصورة.</li></ol></div>'+
     '<details class="card vu-c vu-d"><summary>ماذا يحسب؟</summary><p><b>حركة اللاعب:</b> المسافة، وأعلى سرعة، والانطلاقات.<br><b>لقطات الكرة:</b> التمريرات الصحيحة، وقطع الكرة، والتسديدات، والتصديات. اللقطة الواضحة تُحسب وحدها، والمشكوك فيها تظهر لك لتؤكدها أو ترفضها.<br><b>تضيفه أنت بضغطة على اللاعب:</b> ما فات البرنامج، والتمريرات المفتاحية، والمراوغات.<br><b>لا يعرفه وحده:</b> أسماء اللاعبين، فيسألك عنها. والأهداف تسجّلها كالمعتاد.<br><b>انتبه:</b> تفوته لقطات، خصوصًا إذا اختفت الكرة خلف اللاعبين أو ابتعدت عن الكاميرا.</p></details>');
   $('#vuPick').onclick=function(){$('#vuFile').click();};
   $('#vuFile').onchange=function(){if(this.files[0])load(this.files[0]);};
@@ -63,24 +63,28 @@ function seek(t){ return new Promise(function(ok,no){ if(!vid)return no(new Erro
 function lastPts(W,H){ try{var o=JSON.parse(localStorage.getItem('tm_vu_'+GID));if(o&&o.p&&Math.abs(o.r-W/H)<.02)return {p:o.p.map(function(q){return [q[0]*W,q[1]*H];}),sw:!!o.sw};}catch(e){} return null; }
 function corners(){
   var W=vid.videoWidth,H=vid.videoHeight,D=vid.duration,last=lastPts(W,H),tref=Math.min(1,D/2);
-  var p=last?last.p:[[W*.3,H*.35],[W*.7,H*.35],[W*.95,H*.9],[W*.05,H*.9]], sw=last?last.sw:false, drag=-1, off=[0,0], M=.3*W, T=.06*H, CW=W+2*M, CH=H*1.4+T;
-  frame('أين حدود الملعب؟','<div class="card vu-c"><p>'+(last?'وضعنا الإطار في مكانه السابق. إذا كان منطبقًا على حدود الملعب فابدأ مباشرة، وإلا فاسحب نقاطه.':'اسحب النقاط الأربع حتى ينطبق الإطار الأخضر على حدود ملعبك.')+' والزاوية التي لا تظهر في الصورة، اسحب نقطتها إلى خارجها.</p><div class="vu-v" style="margin-top:10px"><canvas id="vuCv"></canvas></div>'+
+  var p=last?last.p:[[W*.05,H*.47],[W*.4,H*.44],[W*.86,H*.5],[W*.48,H*1.75]], sw=last?last.sw:false, drag=-1, off=[0,0], M=.13*W, T=.05*H, CW=W+2*M, CH=H*1.16+T;
+  frame('أين حدود الملعب؟','<div class="card vu-c"><p>'+(last?'وضعنا الإطار في مكانه السابق. إذا كان منطبقًا على حدود الملعب فابدأ مباشرة، وإلا فاسحب نقاطه.':'اسحب النقاط حتى ينطبق الإطار الأخضر على خطوط ملعبك.')+' والزاوية التي تحت الجوال تكون خارج الصورة، فاضبطها بالنقطتين الخضراوين.</p><div class="vu-v" style="margin-top:10px"><canvas id="vuCv"></canvas></div>'+
     '<p style="margin-top:8px">الخطان الأصفران مكان المرميين. <button class="vu-ln" id="vuSwap">هما في الجهتين الأخريين</button></p>'+
     '<button class="btn block" style="margin-top:12px" id="vuGo">ابدأ التحليل</button>'+
     '<details class="vu-d" style="margin-top:12px"><summary>خيارات إضافية</summary><div class="vu-2"><label><span class="lbl">ابدأ من الدقيقة</span><input class="field num" id="vuA" inputmode="decimal" value="0"></label><label><span class="lbl">وانتهِ عند الدقيقة</span><input class="field num" id="vuZ" inputmode="decimal" value="'+Math.ceil(D/6)/10+'"></label></div>'+
     '<label style="display:block;margin-top:12px"><span class="lbl">دقة التحليل</span><select class="field" id="vuQ"><option value="10">عالية (أنصح بها)</option><option value="5">سريعة (نصف الوقت تقريبًا، وتفوتها لقطات أكثر)</option></select></label></details></div>');
   var c=$('#vuCv'),x=c.getContext('2d'),k=Math.min(1,2000/CW); c.width=Math.round(CW*k);c.height=Math.round(CH*k); var R=CW/60,cal=null;
   var path=function(a){x.beginPath();a.forEach(function(q,i){i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});};
+  var hp=function(q){return [Math.max(-M+R,Math.min(W+M-R,q[0])),Math.max(-T+R,Math.min(CH-T-R,q[1]))];}; // مقبض الزاوية البعيدة يبقى على حافة الهامش حتى تُسحب
+  // الزاوية الخارجة عن الصورة: نضبطها من خطيها. لكل خط مقبض عند خروجه من الصورة، وسحبه يدير الخط حول زاويته الأخرى
+  var grips=function(){ var o=[],e=W*.03; p.forEach(function(c,i){ if(c[0]>=0&&c[0]<=W&&c[1]>=0&&c[1]<=H)return; [1,3].forEach(function(s){ var n=(i+s)%4,q=p[n],t0=0,t1=1,ok=true; [[c[0],q[0]-c[0],e,W-e],[c[1],q[1]-c[1],e,H-e]].forEach(function(a){ if(Math.abs(a[1])<1e-6){if(a[0]<a[2]||a[0]>a[3])ok=false;return;} var u=(a[2]-a[0])/a[1],v=(a[3]-a[0])/a[1]; t0=Math.max(t0,Math.min(u,v));t1=Math.min(t1,Math.max(u,v)); }); if(ok&&t1-t0>.02)o.push({i:i,n:n,m:(i+4-s)%4,q:[c[0]+(q[0]-c[0])*t0,c[1]+(q[1]-c[1])*t0]}); }); }); return o; },grip=null;
   var draw=function(){ cal=VC.calib(p,W,H,sw); x.setTransform(k,0,0,k,0,0); x.fillStyle='#1c1c1e';x.fillRect(0,0,CW,CH); x.setTransform(k,0,0,k,M*k,T*k); x.drawImage(vid,0,0,W,H);
     path(p);x.closePath();x.fillStyle=cal?'rgba(52,199,131,.16)':'rgba(255,59,48,.25)';x.fill();x.lineWidth=CW/480;x.strokeStyle=cal?'#34C783':'#FF3B30';x.stroke();
     if(cal)[0,1].forEach(function(g){ var a=[.38,.62].map(function(t){return VC.unmap(cal.H,g,cal.W*t);}); path(a);x.lineWidth=CW/110;x.lineCap='round';x.strokeStyle='#FFD60A';x.stroke(); });
-    p.forEach(function(q,i){x.beginPath();x.arc(q[0],q[1],R,0,7);x.fillStyle=i===drag?'rgba(52,199,131,.35)':'rgba(0,0,0,.5)';x.fill();x.lineWidth=CW/480;x.strokeStyle='#fff';x.stroke();x.beginPath();x.arc(q[0],q[1],CW/500,0,7);x.fillStyle='#fff';x.fill();});
-    if(drag>=0){ var q=p[drag],z=CW*.13,X=q[0]<W/2?W+M-z*1.1:-M+z*1.1,Y=-T+z*1.1,m=4; x.save();x.beginPath();x.arc(X,Y,z,0,7);x.clip();x.fillStyle='#1c1c1e';x.fillRect(X-z,Y-z,2*z,2*z);x.drawImage(vid,0,0,W,H,X-q[0]*m,Y-q[1]*m,W*m,H*m);
+    p.map(hp).forEach(function(q,i){x.beginPath();x.arc(q[0],q[1],R,0,7);x.fillStyle=i===drag?'rgba(52,199,131,.35)':'rgba(0,0,0,.5)';x.fill();x.lineWidth=CW/480;x.strokeStyle='#fff';x.stroke();x.beginPath();x.arc(q[0],q[1],CW/500,0,7);x.fillStyle='#fff';x.fill();});
+    grips().forEach(function(g){x.beginPath();x.arc(g.q[0],g.q[1],R*.8,0,7);x.fillStyle='rgba(52,199,131,.55)';x.fill();x.lineWidth=CW/480;x.strokeStyle='#fff';x.stroke();});
+    if(drag>=0||grip){ var q=grip?grip.at:p[drag],z=CW*.13,X=q[0]<W/2?W+M-z*1.1:-M+z*1.1,Y=-T+z*1.1,m=4; x.save();x.beginPath();x.arc(X,Y,z,0,7);x.clip();x.fillStyle='#1c1c1e';x.fillRect(X-z,Y-z,2*z,2*z);x.drawImage(vid,0,0,W,H,X-q[0]*m,Y-q[1]*m,W*m,H*m);
       x.translate(X-q[0]*m,Y-q[1]*m);x.scale(m,m);path(p);x.closePath();x.lineWidth=CW/1400;x.strokeStyle='#34C783';x.stroke();x.restore(); x.beginPath();x.arc(X,Y,z,0,7);x.lineWidth=CW/300;x.strokeStyle='#fff';x.stroke(); } }; // عدسة مكبّرة أثناء السحب
   var at=function(e){var b=c.getBoundingClientRect();return [(e.clientX-b.left)*CW/b.width-M,(e.clientY-b.top)*CH/b.height-T];};
-  c.onpointerdown=function(e){var q=at(e),m=1e9;drag=-1;p.forEach(function(z,i){var d=Math.hypot(z[0]-q[0],z[1]-q[1]);if(d<m){m=d;drag=i;}}); if(m>CW/7){drag=-1;return;} off=[p[drag][0]-q[0],p[drag][1]-q[1]];c.setPointerCapture(e.pointerId);draw();};
-  c.onpointermove=function(e){if(drag<0)return;var q=at(e);p[drag]=[Math.max(-M,Math.min(W+M,q[0]+off[0])),Math.max(-T,Math.min(CH-T,q[1]+off[1]))];draw();}; c.onpointerup=c.onpointercancel=function(){drag=-1;draw();};
-  st.setPts=function(q){p=q;draw();}; $('#vuSwap').onclick=function(){sw=!sw;draw();};
+  c.onpointerdown=function(e){var q=at(e),m=1e9;drag=-1;p.map(hp).forEach(function(z,i){var d=Math.hypot(z[0]-q[0],z[1]-q[1]);if(d<m){m=d;drag=i;}}); grip=null; grips().forEach(function(g){var d=Math.hypot(g.q[0]-q[0],g.q[1]-q[1]);if(d<m){m=d;grip=g;}}); if(m>CW/7){drag=-1;grip=null;return;} if(grip){drag=-1;grip.at=grip.q;} var o=grip?grip.q:hp(p[drag]); off=[o[0]-q[0],o[1]-q[1]];c.setPointerCapture(e.pointerId);draw();};
+  c.onpointermove=function(e){if(drag<0&&!grip)return;var q=at(e); if(grip){ grip.at=[Math.max(0,Math.min(W,q[0]+off[0])),Math.max(0,Math.min(H,q[1]+off[1]))]; var z=VC.cross(p[grip.n],grip.at,p[grip.i],p[grip.m]),old=p[grip.i]; if(z&&Math.abs(z[0])<W*40&&Math.abs(z[1])<H*40){p[grip.i]=z;if(!VC.convex(p))p[grip.i]=old;} draw();return; }p[drag]=[Math.max(-M,Math.min(W+M,q[0]+off[0])),Math.max(-T,Math.min(CH-T,q[1]+off[1]))];draw();}; c.onpointerup=c.onpointercancel=function(){drag=-1;grip=null;draw();};
+  st.setPts=function(q){p=q;draw();}; st.getPts=function(){return {p:p,cal:cal,g:grips()};}; $('#vuSwap').onclick=function(){sw=!sw;draw();};
   seek(tref).then(draw,draw);
   $('#vuGo').onclick=function(){ var n=function(id){return parseFloat($(id).value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace('٫','.'));},a=n('#vuA')*60,z=Math.min(D,n('#vuZ')*60);
     if(!cal){fail('أضلاع الإطار متقاطعة. اسحب كل نقطة إلى زاويتها.');return;} if(!(a>=0&&z>a+5)){fail('تأكد من دقيقة البداية والنهاية.');return;}
@@ -120,7 +124,7 @@ async function analyse(C){
   if(me!==run)return; try{wake=await navigator.wakeLock.request('screen');}catch(e){}
   $('#vuStop').disabled=false; if(!gpu){FPS=5;$('#vuSlow').style.display='block';}
   var xs=C.pts.map(function(p){return p[0];}),ys=C.pts.map(function(p){return p[1];}),x0=Math.max(0,Math.min.apply(0,xs)-C.vw*.02),x1=Math.min(C.vw,Math.max.apply(0,xs)+C.vw*.02),y0=Math.max(0,Math.min.apply(0,ys)-C.vh*.12),y1=Math.min(C.vh,Math.max.apply(0,ys)+C.vh*.03);
-  var tiles=VC.tiles({x:x0,y:y0,w:x1-x0,h:y1-y0},760),tk=new VC.Tracker(),th={},moved=0,movedAt=0,lost=0,n=Math.floor((C.z-C.a)*FPS),t0=performance.now(),err=0,seen=0;
+  var roi={x:x0,y:y0,w:x1-x0,h:y1-y0},C1={pts:C.pts,L:45,W:45*C.W,H:C.H.map(function(h,i){return i<6?h*45:h;})},tiles=VC.fieldTiles(C1,roi,VC.heightAt([],C1)),tk=new VC.Tracker(),th={},moved=0,movedAt=0,lost=0,n=Math.floor((C.z-C.a)*FPS),t0=performance.now(),err=0,seen=0;
   var pv=$('#vuPv'),px=pv.getContext('2d'); pv.width=960;pv.height=Math.round(960*C.vh/C.vw); var k=960/C.vw,tcv=document.createElement('canvas'),tcx=tcv.getContext('2d'); tcv.width=110;tcv.height=200;
   // الكرة: لقطتان مقابل كل لقطة للاعبين، نطرح منها صورة الملعب الفارغ، ثم نختار أفضل مسار لكل دقيقتين
   var bs=Math.min(1,2560/(x1-x0)),bw=Math.round((x1-x0)*bs),bh=Math.round((y1-y0)*bs),bc=document.createElement('canvas'),bx=bc.getContext('2d',{willReadFrequently:true}),bg=null,HB=[],mh=null,bf=[],pb=[],ball=[]; bc.width=bw;bc.height=bh;
@@ -134,7 +138,7 @@ async function analyse(C){
     for(var q=0;q<15;q++){ await seek(a+(z-a)*(q+.5)/15);if(me!==run)return; if(!steady())continue; L.push(grab()); if(AL.P){put(ax,0,0,C.vw,C.vh,ac.width,ac.height);F.push(ax.getImageData(0,0,ac.width,ac.height).data);}
       if(!mh&&(q%2===0||PB.length<8)){PB=PB.concat(inF(await detect(tiles)).map(box));if(me!==run)return;} }
     if(L.length>=5||!bg&&L.length)bg=VC.median(L); if(F.length>=9){ var m=VC.median(F),g=new Float32Array(ac.width*ac.height); for(var i=0,j=0;i<g.length;i++,j+=4)g[i]=(m[j]+2*m[j+1]+m[j+2])/4; var N=new VC.Aligner(); if(N.ref(g,ac.width,ac.height))AL.P=N.P; }
-    if(!mh){ if(!VC.setScale(C,PB)){C.L=45;C.W=Math.round(450*C.W)/10;C.H=C.H.map(function(h,i){return i<6?h*45:h;});} mh=VC.heightAt(HB,C); } };
+    if(!mh){ if(!VC.setScale(C,PB)){C.L=45;C.W=Math.round(450*C.W)/10;C.H=C.H.map(function(h,i){return i<6?h*45:h;});} mh=VC.heightAt(PB,C); tiles=VC.fieldTiles(C,roi,mh); } };
   var flush=function(){ if(!bf.length)return; mh=VC.heightAt(HB,C); ball=ball.concat.apply(ball,VC.ballTrack(bf,function(t){var a=0,z=pb.length-1;while(a<z){var m=(a+z)>>1;if(pb[m].t<t-.06)a=m+1;else z=m;} return pb[a]&&Math.abs(pb[a].t-t)<.3?pb[a].b:[];},mh)); bf=[];pb=[]; };
   for(var j=0;j<n*BF&&!stop;j++){
     var i=j/BF,t=C.a+i/FPS; try{ if(j%(CHUNK*FPS*BF)===0){flush();await back(t);if(me!==run)return;} await seek(t); if(me!==run)return;
@@ -142,7 +146,7 @@ async function analyse(C){
       bf.push({t:t,c:VC.blobs(grab(),bg,bw,bh,function(y){return mh(y/bs+y0)*bs*.15;}).map(function(c){return [c[0]/bs+x0,c[1]/bs+y0,c[2]/bs,c[3]/bs].concat(c.slice(4));}).filter(near)}); if(i%1)continue;
       var B=await detect(tiles); err=0; }catch(e){ if(me!==run)return; console.warn(e); if(++err>5)break; continue; }
     if(me!==run)return;
-    var D=inF(B).map(function(b){var m=VC.map(C.H,b.x+b.w/2,b.y+b.h);return {x:m[0],y:m[1],c:b.c,b:box(b)};}); seen+=D.length; pb.push({t:t,b:D.map(function(d){return d.b;})}); if(HB.length<4000)D.forEach(function(d){HB.push(d.b);}); if(i===FPS*2||i===FPS*20)mh=VC.heightAt(HB,C);
+    var D=inF(B).map(function(b){var m=VC.map(C.H,b.x+b.w/2,b.y+b.h);return {x:m[0],y:m[1],c:b.c,b:box(b),e:VC.blur(C.H,b.x+b.w/2,b.y+b.h,b.h)};}); seen+=D.length; pb.push({t:t,b:D.map(function(d){return d.b;})}); if(HB.length<4000)D.forEach(function(d){HB.push(d.b);}); if(i===FPS*2||i===FPS*20)mh=VC.heightAt(HB,C);
     var K=tk.step(t,D);
     K.forEach(function(q,j){ var age=t-q.t[0],a=th[q.id]=th[q.id]||[],lim=[.4,4,12]; if(a.length<3&&age>=lim[a.length]){var b=D[j].b,h=b[3]*1.15,w=h*.55; tcx.fillStyle='#000';tcx.fillRect(0,0,110,200);put(tcx,b[0]+b[2]/2-w/2,b[1]-b[3]*.08,w,h,110,200);a.push(tcv.toDataURL('image/jpeg',.8));} });
     if(i%5===0){ put(px,0,0,C.vw,C.vh,pv.width,pv.height);px.lineWidth=2; D.forEach(function(d){px.strokeStyle='rgb('+d.c.slice(0,3).map(Math.round).join()+')';px.strokeRect(d.b[0]*k,d.b[1]*k,d.b[2]*k,d.b[3]*k);});
