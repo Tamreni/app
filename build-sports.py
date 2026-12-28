@@ -1,18 +1,25 @@
 # يبني تطبيق «تمريني» (sports.html) متعدد الرياضات من training.html + sports-layer.js
 # الاستخدام: python3 build-sports.py
 #   python3 build-sports.py --all  ← نسخة اختبار محلية (sports-all.html) كل الرياضات فيها مفتوحة، ما تنرفع ولا تنتشر
-import sys
+import re,sys
 ALL='--all' in sys.argv
 SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 # الرياضات المعلّقة: تظهر في القائمة بعبارة «قريبًا» وما تنفتح، وبياناتها باقية في قاعدة البيانات. لإرجاع رياضة احذفها من هنا.
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-move.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()
 
+# التطبيقان القديمان بعد نقلهما إلى مجموعتين (sports-move.js). رمز المجموعة ثابت، ومنه تُعرف خصائص التطبيق القديم:
+# root (قاعدة بياناته، وبها بصمات كلمات سر اللاعبين)، وelite = خصائص نخبة السبت. وقائمة المتأخرين وموقع الملعب من مصدرهما الأصلي.
+LATE=re.search(r"var LATE_BASE = (\{.*?\});', 1\)",open('build-elite.py',encoding='utf-8').read()).group(1)
+FIELD=re.search(r"var FIELD_DEFAULT=(\{.*?\});",s).group(1)
+OLD_DECL=("var OLD_APPS={nukhba:{name:'نخبة السبت',inv:'تمرين نخبة السبت',root:'training_elite',elite:true,field:"+FIELD+",late:"+LATE+"},"
+          "saff:{name:'تمرين ساف',inv:'تمرين ساف',root:'training',field:"+FIELD+"}}, OLDG=OLD_APPS[GID]||null; // تطبيقات قديمة منقولة إلى مجموعات\n")
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               'var SPORT=(function(){try{var s=localStorage.getItem("saff_sp_sport");return ["football","volleyball","padel"].indexOf(s)>=0&&SOON.indexOf(s)<0?s:"football";}catch(e){return "football";}})();\n'
               'var GID=(function(){var m=location.search.match(/[?&]g=([A-Za-z0-9_\\-]+)/),g=m&&m[1];try{if(g)localStorage.setItem("saff_sp_group",g);else g=localStorage.getItem("saff_sp_group");}catch(e){} if(/[?&]local(&|=|$)/.test(location.search))return "local"; return g||"";})();\n'
+              '/*OLDAPPS*/'
               'var ROOT = "tm/"+(GID||"none")+"/"+SPORT;')
 CHANGES=[
  ('var ROOT = "training";',SPORT_DECL,1),
@@ -24,7 +31,13 @@ CHANGES=[
  ('icon-saff-192.png','icon-sports-192.png',2),
  ("loadImg('saff-white.png')","loadImg('icon-sports-192.png')",2),
  # كلمة سر اللاعب مشتركة بين الرياضات
- ("var x=ROOT+'|'+id+'|'+pin+'|saff'","var x='sports|'+id+'|'+pin+'|saff'",1),
+ ("var x=ROOT+'|'+id+'|'+pin+'|saff'","var x=(OLDG?OLDG.root:'sports')+'|'+id+'|'+pin+'|saff'",1), # المجموعة المنقولة تبقى كلمات سر لاعبيها
+ # خصائص «نخبة السبت» في مجموعتها المنقولة فقط
+ ('var FEAT_TRAITS = true;','var FEAT_TRAITS = !(OLDG&&OLDG.elite);',1),
+ ('var FEAT_SELFISH = true;','var FEAT_SELFISH = !(OLDG&&OLDG.elite);',1),
+ ('POTM_DAYS=5, POTM_SAT=false;','POTM_DAYS=5, POTM_SAT=!!(OLDG&&OLDG.elite);',1),
+ ('var POTM_CROWN={};','var POTM_CROWN=OLDG&&OLDG.elite?/*CROWN*/{}:{};',1),
+ ("var INV_DEFAULT='تمرين ساف #","var INV_DEFAULT=(OLDG?OLDG.inv:'تمريني')+' #",1),
  # قيم افتراضية حسب الرياضة
  ("if(!POS[p.pos]){p.pos='CM';p._mig=true;}","if(!POS[p.pos]){p.pos=DEFPOS;p._mig=true;}",1),
  ("var w=W[pos]||W.CM;","var w=W[pos]||W[DEFPOS];",1),
@@ -155,8 +168,10 @@ for old,new,n in CHANGES:
     c=s.count(old)
     if c<n: sys.exit('خطأ: لم أجد "%s" (وجدت %d، المتوقع %d)'%(old[:60],c,n))
     s=s.replace(old,new)
-s=s.replace('/*SPORTLAYER*/',layer,1)
-s=s.replace('/*SPORTLATE*/',volley,1)
+# الفحص قبل حقن ملفاتنا: بيانات التطبيقين القديمين فيها مقصودة (OLD_APPS)
 for left in ['تمرين ساف','saff_tr_','saff_training_v1','var ROOT = "training";','saff.png','saff-white.png','icon-saff','الاتحاد السعودي','training.html','24.820861','potm-2026','🙈']:
     if left in s: sys.exit('خطأ: بقي "%s"'%left)
+s=s.replace('/*OLDAPPS*/',OLD_DECL,1).replace('/*CROWN*/{}',"{'2026-11':'potm-2026-11.jpg'}",1)
+s=s.replace('/*SPORTLAYER*/',layer,1)
+s=s.replace('/*SPORTLATE*/',volley,1)
 open(OUT,'w',encoding='utf-8').write(s); print('تم إنشاء',OUT)
