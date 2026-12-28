@@ -41,7 +41,7 @@ function start(){
       (few?'<p style="color:var(--red);font-weight:700">سجّل حضور اللاعبين ووزّعهم على الفريقين أولًا، حتى تظهر أسماؤهم عند التسمية.</p>':'')+
       (ph?'<p style="color:var(--orange);font-weight:700" id="vuPhone">الأفضل أن تفتح هذه الصفحة من كمبيوتر بمتصفح Chrome، لأن التحليل على الجوال بطيء جدًا.</p>':'')+
       '<input type="file" id="vuFile" accept="video/*" hidden><button class="btn block" style="margin-top:12px" id="vuPick"'+(few?' disabled':'')+'>'+ic('cam','s')+'اختر الفيديو</button></div>'+
-    '<div class="card vu-c"><h2>كيف تصوّر؟</h2><ol><li>ثبّت الجوال على حامل عند منتصف خط التماس، وارفعه قدر ما تستطيع (3 أمتار أو أكثر).</li><li>اجعل الجوال بالعرض، وتأكد أن زوايا الملعب الأربع ظاهرة.</li><li>لا تحرّك الجوال ولا تقرّب الصورة أثناء التصوير.</li><li>صوّر بدقة 4K إن أمكن، وإلا فبدقة 1080، حتى تظهر الكرة البعيدة.</li><li>العبوا بكرة بيضاء أو فاتحة اللون، ولا تكون ملابس الفريقين بلون واحد.</li><li>الآيفون: الإعدادات، ثم الكاميرا، ثم التنسيقات، ثم «الأكثر توافقًا».</li></ol></div>'+
+    '<div class="card vu-c"><h2>كيف تصوّر؟</h2><ol><li>ثبّت الجوال على حامل عند منتصف خط التماس، وارفعه قدر ما تستطيع (3 أمتار أو أكثر).</li><li>اجعل الجوال بالعرض، وتأكد أن الزاويتين البعيدتين والمرميين ظاهرة. استخدم العدسة الواسعة إذا لم تكفِ.</li><li>لا تحرّك الجوال ولا تقرّب الصورة أثناء التصوير.</li><li>صوّر بدقة 4K إن أمكن، وإلا فبدقة 1080، حتى تظهر الكرة البعيدة.</li><li>قِس طول الملعب وعرضه بالمتر مرة واحدة (خطوتك الواسعة متر تقريبًا)، لأن المقاس الخاطئ يفسد النتيجة.</li><li>العبوا بكرة بيضاء أو فاتحة اللون، ولا تكون ملابس الفريقين بلون واحد.</li><li>الآيفون: الإعدادات، ثم الكاميرا، ثم التنسيقات، ثم «الأكثر توافقًا».</li></ol></div>'+
     '<div class="card vu-c"><h2>ماذا يحسب؟</h2><p><b>حركة اللاعب:</b> المسافة، وأعلى سرعة، والانطلاقات.<br><b>لقطات الكرة:</b> التمريرات الصحيحة، وقطع الكرة، والتسديدات، والتصديات. اللقطة الواضحة تُحسب وحدها، والمشكوك فيها تظهر لك لتؤكدها أو ترفضها.<br><b>تضيفه أنت بضغطة على اللاعب:</b> ما فات البرنامج، والتمريرات المفتاحية، والمراوغات.<br><b>لا يعرفه وحده:</b> أسماء اللاعبين، فيسألك عنها. والأهداف تسجّلها كالمعتاد.<br><b>انتبه:</b> تفوته لقطات كثيرة، خصوصًا إذا اختفت الكرة خلف اللاعبين أو ابتعدت عن الكاميرا.</p></div>');
   $('#vuPick').onclick=function(){$('#vuFile').click();};
   $('#vuFile').onchange=function(){if(this.files[0])load(this.files[0]);};
@@ -61,8 +61,8 @@ function seek(t){ return new Promise(function(ok,no){ if(!vid)return no(new Erro
 /* ---------- 2) زوايا الملعب ---------- */
 function corners(){
   var W=vid.videoWidth,H=vid.videoHeight,last=st.clips[st.clips.length-1],D=vid.duration;
-  var p=last&&last.vw===W?clone(last.pts):[[W*.3,H*.35],[W*.7,H*.35],[W*.95,H*.9],[W*.05,H*.9]], drag=-1;
-  frame('حدّد زوايا الملعب','<div class="card vu-c"><p>اسحب النقاط الأربع إلى زوايا الملعب، بهذا الترتيب: 1 البعيدة يسارًا، 2 البعيدة يمينًا، 3 القريبة يمينًا، 4 القريبة يسارًا.</p><div class="vu-v" style="margin-top:10px"><canvas id="vuCv"></canvas></div>'+
+  var p=last&&last.vw===W?clone(last.pts):[[W*.3,H*.35],[W*.7,H*.35],[W*.95,H*.9],[W*.05,H*.9]], drag=-1,mid=last&&last.vw===W?!!last.mid:false;
+  frame('حدّد زوايا الملعب','<div class="card vu-c"><p>هل تظهر زوايا الملعب الأربع في الصورة؟</p><div class="vu-b" id="vuMid"><button class="btn" data-m="0">الأربع ظاهرة</button><button class="btn" data-m="1">البعيدتان فقط</button></div><p id="vuHow" style="margin-top:10px"></p><div class="vu-v" style="margin-top:10px"><canvas id="vuCv"></canvas></div>'+
     '<div class="vu-2"><label><span class="lbl">طول الملعب بالمتر (من مرمى إلى مرمى)</span><input class="field num" id="vuL" inputmode="decimal" value="'+(last?last.L:50)+'"></label><label><span class="lbl">عرض الملعب بالمتر</span><input class="field num" id="vuW" inputmode="decimal" value="'+(last?last.W:30)+'"></label>'+
     '<label><span class="lbl">يبدأ اللعب عند الدقيقة</span><input class="field num" id="vuA" inputmode="decimal" value="0"></label><label><span class="lbl">وينتهي عند الدقيقة</span><input class="field num" id="vuZ" inputmode="decimal" value="'+Math.ceil(D/6)/10+'"></label></div>'+
     '<label style="display:block;margin-top:12px"><span class="lbl">دقة التحليل</span><select class="field" id="vuQ"><option value="10">عالية (أنصح بها)</option><option value="5">سريعة (نصف الوقت تقريبًا، وتفوتها لقطات أكثر)</option></select></label><p style="margin-top:8px">إذا كانت الكاميرا خلف المرمى، اكتب العرض مكان الطول والطول مكان العرض.</p><button class="btn block" style="margin-top:12px" id="vuGo">ابدأ التحليل</button></div>');
@@ -73,11 +73,13 @@ function corners(){
   c.onpointerdown=function(e){var q=at(e),m=1e9;p.forEach(function(z,i){var d=Math.hypot(z[0]-q[0],z[1]-q[1]);if(d<m){m=d;drag=i;}}); if(m>W/6)drag=-1; else c.setPointerCapture(e.pointerId);};
   c.onpointermove=function(e){if(drag<0)return;var q=at(e);p[drag]=[Math.max(0,Math.min(W,q[0])),Math.max(0,Math.min(H,q[1]))];draw();}; c.onpointerup=c.onpointercancel=function(){drag=-1;};
   st.setPts=function(q){p=q;draw();};
+  var how=function(){ ov.querySelectorAll('#vuMid button').forEach(function(b){var on=+b.dataset.m===+mid;b.className='btn'+(on?'':' gray');b.setAttribute('aria-pressed',on);}); $('#vuHow').innerHTML='اسحب النقاط الأربع إلى أماكنها:<br>1 الزاوية البعيدة يسارًا<br>2 الزاوية البعيدة يمينًا<br>'+(mid?'3 منتصف المرمى الأيمن، على الأرض بين القائمين<br>4 منتصف المرمى الأيسر، على الأرض بين القائمين':'3 الزاوية القريبة يمينًا<br>4 الزاوية القريبة يسارًا'); };
+  ov.querySelectorAll('#vuMid button').forEach(function(b){b.onclick=function(){mid=b.dataset.m==='1';how();};}); how();
   seek(Math.min(1,D/2)).then(draw,draw);
   $('#vuGo').onclick=function(){ var n=function(id){return parseFloat($(id).value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace('٫','.'));},L=n('#vuL'),Wd=n('#vuW'),a=n('#vuA')*60,z=Math.min(D,n('#vuZ')*60);
     if(!(L>=10&&L<=130&&Wd>=8&&Wd<=130)){fail('تأكد من طول الملعب وعرضه بالمتر.');return;} if(!(a>=0&&z>a+5)){fail('تأكد من دقيقة البداية والنهاية.');return;}
-    var Hm=VC.convex(p)&&VC.homography(p,L,Wd); if(!Hm){fail('النقاط متقاطعة. رتّبها: 1 البعيدة يسارًا، 2 البعيدة يمينًا، 3 القريبة يمينًا، 4 القريبة يسارًا.');return;}
-    FPS=+$('#vuQ').value; analyse({pts:p,L:L,W:Wd,H:Hm,a:a,z:z,vw:W,vh:H,name:st.file.name,size:st.file.size}); };
+    var Hm=VC.convex(p)&&VC.homography(p,L,mid?Wd/2:Wd); if(!Hm){fail('النقاط متقاطعة. ضعها بالترتيب المكتوب فوق الصورة.');return;}
+    FPS=+$('#vuQ').value; analyse({pts:p,mid:mid?1:0,L:L,W:Wd,H:Hm,a:a,z:z,vw:W,vh:H,name:st.file.name,size:st.file.size}); };
 }
 /* ---------- 3) التحليل ---------- */
 function engine(){
@@ -110,7 +112,7 @@ async function analyse(C){
   try{ await engine(); }catch(e){ console.error(e); if(me!==run)return; st.busy=false; corners(); fail('تعذّر تنزيل برنامج التعرف. تحقق من الإنترنت وحاول مرة ثانية.'); return; }
   if(me!==run)return; try{wake=await navigator.wakeLock.request('screen');}catch(e){}
   $('#vuStop').disabled=false; if(!gpu){FPS=5;$('#vuSlow').style.display='block';}
-  var xs=C.pts.map(function(p){return p[0];}),ys=C.pts.map(function(p){return p[1];}),x0=Math.max(0,Math.min.apply(0,xs)-C.vw*.02),x1=Math.min(C.vw,Math.max.apply(0,xs)+C.vw*.02),y0=Math.max(0,Math.min.apply(0,ys)-C.vh*.12),y1=Math.min(C.vh,Math.max.apply(0,ys)+C.vh*.03);
+  var xs=C.pts.map(function(p){return p[0];}),ys=C.pts.map(function(p){return p[1];}),x0=Math.max(0,Math.min.apply(0,xs)-C.vw*.02),x1=Math.min(C.vw,Math.max.apply(0,xs)+C.vw*.02),y0=Math.max(0,Math.min.apply(0,ys)-C.vh*.12),y1=Math.min(C.vh,Math.max.apply(0,ys)+C.vh*.03); if(C.mid){x0=0;x1=C.vw;y1=C.vh;} // النصف القريب من الملعب يمتد إلى حواف الصورة
   var tiles=VC.tiles({x:x0,y:y0,w:x1-x0,h:y1-y0},760),tk=new VC.Tracker(),th={},cam=camCheck(C),moved=0,movedAt=0,n=Math.floor((C.z-C.a)*FPS),t0=performance.now(),err=0,seen=0;
   var pv=$('#vuPv'),px=pv.getContext('2d'); pv.width=960;pv.height=Math.round(960*C.vh/C.vw); var k=960/C.vw,tcv=document.createElement('canvas'),tcx=tcv.getContext('2d'); tcv.width=110;tcv.height=200;
   // الكرة: لقطتان مقابل كل لقطة للاعبين، نطرح منها صورة الملعب الفارغ، ثم نختار أفضل مسار لكل دقيقتين
@@ -136,7 +138,7 @@ async function analyse(C){
   var out=VC.stitch(raw).filter(function(q){return VC.dur(q)>=.8;}).map(function(q){var o=ci*1e5; return {id:'c'+ci+'_'+q.id,ci:ci,t:q.t.map(function(t){return Math.round((t+o)*100)/100;}),x:q.x.map(r2),y:q.y.map(r2),b:q.b,c:q.c.map(Math.round),th:q.th.length>3?[q.th[0],q.th[q.th.length>>1],q.th[q.th.length-1]]:q.th};});
   st.busy=false; if(wake){try{wake.release();}catch(e){}wake=null;}
   if(!out.length){corners();fail(moved>=2?'الكاميرا تحركت من بداية المقطع. حدّد دقيقة بداية بعدها.':'لم يُرصد أي لاعب. تأكد من زوايا الملعب ومن وضوح الفيديو.');return;}
-  st.clips.push({name:C.name,size:C.size,pts:C.pts,L:C.L,W:C.W,vw:C.vw,vh:C.vh,a:C.a,z:C.z,H:C.H,ball:ball.map(function(p){return [r2(p[0]),Math.round(p[1]),Math.round(p[2])];})}); st.urls[ci]=st.file.url; st.cur=ci; st.tr=st.tr.concat(out); await keep(); if(me!==run)return; naming();
+  st.clips.push({name:C.name,size:C.size,pts:C.pts,mid:C.mid,L:C.L,W:C.W,vw:C.vw,vh:C.vh,a:C.a,z:C.z,H:C.H,ball:ball.map(function(p){return [r2(p[0]),Math.round(p[1]),Math.round(p[2])];})}); st.urls[ci]=st.file.url; st.cur=ci; st.tr=st.tr.concat(out); await keep(); if(me!==run)return; naming();
   if(moved>=2)fail('الكاميرا تحركت عند الدقيقة '+mm(movedAt)+'، فتوقف التحليل عندها. لتحليل الباقي أضف المقطع نفسه بعد إعادة تسميته، وابدأ بعد هذه الدقيقة.');
   else if(err>5)fail('توقف التحليل قبل النهاية لأن المتصفح لم يستطع قراءة بقية الفيديو. ما تحلّل قبلها محفوظ.');
 }
@@ -148,7 +150,7 @@ function autoEv(){
     tr.forEach(function(k){by[k.id]=k;var p=st.nm[k.id],m=p&&teamOf(s,p); if(m&&P(p).pos!=='GK')col[m.t].push(k.c);});
     var med=function(L){return L[0].map(function(_,i){var v=L.map(function(c){return c[i];}).sort(function(a,b){return a-b;});return v[v.length>>1];});},cA=col.A.length&&med(col.A),cB=col.B.length&&med(col.B);
     var who=function(id){return st.nm[id]?'='+st.nm[id]:id;},tm={},team=function(w){ if(w in tm)return tm[w]; var r=null; if(w[0]==='='){var m=teamOf(s,w.slice(1));r=m?m.t:null;} else if(cA&&cB&&!st.skip[w]){var a=VC.colorDist(by[w].c,cA),b=VC.colorDist(by[w].c,cB); r=Math.abs(a-b)<.25*(a+b)?null:a<b?'A':'B';} return tm[w]=r; };
-    var key=ci+JSON.stringify([st.nm,st.skip,C.ball.length,tr.length,s.teams]); if(!C.memo||C.memo.k!==key)Object.defineProperty(C,'memo',{value:{k:key,E:VC.clipEvents(C,tr,ci*1e5,who,team,function(w){return w[0]==='='&&P(w.slice(1)).pos==='GK';})},enumerable:false,configurable:true}); // لا نعيد الحساب ما دامت الأسماء نفسها
+    var key=ci+JSON.stringify([st.nm,st.skip,C.L,C.ball.length,tr.length,s.teams]); if(!C.memo||C.memo.k!==key)Object.defineProperty(C,'memo',{value:{k:key,E:VC.clipEvents(C,tr,ci*1e5,who,team,function(w){return w[0]==='='&&P(w.slice(1)).pos==='GK';})},enumerable:false,configurable:true}); // لا نعيد الحساب ما دامت الأسماء نفسها
     C.memo.E.forEach(function(e){ if(e.id[0]!=='='){un++;if(!st.skip[e.id])who0[e.id]=(who0[e.id]||0)+1;return;} var p=e.id.slice(1); if(st.ev.some(function(x){return x.p===p&&x.e===e.e&&x.ci===ci&&Math.abs(x.t-e.t)<2.5;}))return; var k=ci+'|'+e.e+'|'+p+'|'+Math.round(e.t); out.push({e:e.e,p:p,t:e.t,ci:ci,q:e.q,pr:e.pr||0,k:k,a:st.ans[k]}); }); });
   return {ok:out.filter(function(x){return x.a===1||(x.q&&x.a!==0);}),ask:out.filter(function(x){return !x.q&&x.a===undefined;}),un:un,who:who0};
 }
@@ -163,13 +165,15 @@ function plist(k){ var s=ses(),ids=participants(s).filter(function(i){return P(i
   var R=ids.filter(function(i){return !teamOf(s,i);}).sort(by); if(R.length)h+='<div class="vu-tm">بدون فريق</div><div class="vu-pl">'+R.map(function(i){return pbtn(i,k);}).join('')+'</div>'; return h; }
 function naming(){
   var k=VC.nextAsk(st.tr,st.nm,st.skip),bk=!k,ids=participants(ses()).filter(function(i){return P(i);}),ok=ids.filter(function(i){return mins(i)>=VID_MIN;}).length; if(bk)k=ballAsk(); vid.pause();
-  frame('من هذا اللاعب؟','<div class="card vu-c"><p id="vuProg"><b>'+ok+' من '+ids.length+'</b> لاعبين اكتملت لهم '+VID_MIN+' دقائق. يكفي هذا القدر لكل لاعب، ولا يلزم أن تسمّي كل المقاطع.</p>'+
+  var hi=-1,hl=0; st.clips.forEach(function(C,i){ if(hi>=0||C.szOk||!C.H)return; var L=VC.sizeHint(st.tr.filter(function(q){return q.ci===i;}),C); if(L){hi=i;hl=L;} });
+  frame('من هذا اللاعب؟',(hi<0?'':'<div class="card vu-c" id="vuSz"><h2>تأكد من طول الملعب</h2><p>كتبت <b class="num">'+st.clips[hi].L+'</b> مترًا'+(st.clips.length>1?' في المقطع '+(hi+1):'')+'. وأطوال اللاعبين في الصورة تدل على نحو <b class="num">'+hl+'</b> مترًا. الطول الخاطئ يفسد المسافات ولقطات الكرة.</p><div class="vu-b"><button class="btn" id="vuSzY">اجعله '+hl+' مترًا</button><button class="btn gray" id="vuSzN">طولي صحيح</button></div></div>')+'<div class="card vu-c"><p id="vuProg"><b>'+ok+' من '+ids.length+'</b> لاعبين اكتملت لهم '+VID_MIN+' دقائق. يكفي هذا القدر لكل لاعب، ولا يلزم أن تسمّي كل المقاطع.</p>'+
     (k?(bk?'<p id="vuBk" style="margin-top:8px"><b>هذا اللاعب له لقطة بالكرة.</b> سمِّه حتى تُحسب له.</p>':'')+'<div class="vu-th" id="vuTh">'+k.th.map(function(u){return '<img src="'+u+'" alt="">';}).join('')+'</div><p style="text-align:center">ظهر '+Math.round(VC.dur(k))+' ثانية، من الدقيقة '+mm(k.t[0]-k.ci*1e5)+(st.clips.length>1?' في المقطع '+(k.ci+1):'')+'</p>'+plist(k)+
       '<div class="vu-b"><button class="btn gray" id="vuNo">لا أعرف، أو ليس لاعبًا</button><button class="btn gray" id="vuUndo"'+(st.hist.length?'':' disabled')+'>تراجع</button></div>':'<p>انتهت المقاطع التي تستحق التسمية.</p>')+'</div>'+
     '<div class="vu-b"><button class="btn tinted" id="vuEv"'+(st.urls.some(Boolean)?'':' disabled')+'>'+(st.clips.some(function(c){return c.ball;})?'راجع لقطات الكرة':'سجّل لقطات اللاعبين')+'</button><button class="btn tinted" id="vuMore">أضف مقطعًا آخر</button><button class="btn" id="vuRes">اعرض النتيجة</button></div>');
   var sc=ov.scrollTop, setn=function(v){ if(v)st.nm[k.id]=v; else st.skip[k.id]=1; st.hist.push(k.id); keep(); naming(); };
   ov.querySelectorAll('.vu-pl button').forEach(function(b){b.onclick=function(){setn(b.dataset.p);};});
   if(k){$('#vuNo').onclick=function(){setn(null);}; $('#vuUndo').onclick=function(){var i=st.hist.pop();delete st.nm[i];delete st.skip[i];keep();naming();};}
+  if(hi>=0){ var hd=function(){st.clips[hi].szOk=1;keep();naming();}; $('#vuSzN').onclick=hd; $('#vuSzY').onclick=function(){VC.resize(st.tr.filter(function(q){return q.ci===hi;}),st.clips[hi],hl);hd();toast('عدّلنا الطول والمسافات');}; }
   $('#vuEv').onclick=events; $('#vuMore').onclick=start; $('#vuRes').onclick=results;
 }
 /* ---------- 5) اللقطات: اضغط على اللاعب لحظة اللقطة ---------- */

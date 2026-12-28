@@ -147,11 +147,13 @@ VC.blobs=function(px,bg,w,h,sz){
 };
 VC.median=function(L){ // خلفية من لقطات متباعدة: وسيط كل نقطة
   var n=L[0].length,k=L.length,o=new Uint8ClampedArray(n),a=new Uint8Array(k); for(var i=0;i<n;i++){ if((i&3)===3){o[i]=255;continue;} for(var j=0;j<k;j++){var v=L[j][i],z=j-1; while(z>=0&&a[z]>v){a[z+1]=a[z];z--;} a[z+1]=v;} o[i]=a[k>>1]; } return o; };
-function bScore(c,ref){ var z=BW[0]*Math.min(1,c[7])+BW[1]*c[5]+BW[2]*c[6]/ref+BW[3]*Math.min(3,Math.max(c[2]/c[3],c[3]/c[2]))+BW[4]; return Math.max(-1,Math.min(1,z/2.5)); }
+function bScore(c,ref){ var z=BW[0]*Math.min(1,c[7])+BW[1]*c[5]+BW[2]*(1+(c[6]/ref-1)*BP.br)+BW[3]*Math.min(3,Math.max(c[2]/c[3],c[3]/c[2]))+BW[4]; return Math.max(-1,Math.min(1,z/2.5)); }
 // أفضل مسار للكرة عبر المرشّحين. f:[{t,c}]، boxes(t): مربعات اللاعبين، mh(y): طول اللاعب بالبكسل هناك. الناتج [[t,x,y],..] مسارات
-var BP={gap:1.4,min:4.5,g:.95,cap:1.2,ex:1.1,i2:.31,i1:.2,k:3,kw:2.5,o:.3,far:1.5};
+var BP={gap:1.4,min:4.5,g:.95,cap:1.2,ex:1.1,i2:.31,i1:.2,k:3,kw:2.5,o:.3,far:1.5,br:.35};
 VC.ballTrack=function(f,boxes,mh){
-  var GAP=BP.gap,VM=34,N=[],al=[]; f.forEach(function(F){F.c.forEach(function(c){al.push(c[6]);});}); if(!al.length)return []; al.sort(function(a,b){return a-b;}); var RF=al[Math.floor(al.length*.97)];
+  var GAP=BP.gap,VM=34,N=[],al=[],bl=[]; f.forEach(function(F){F.c.forEach(function(c){ al.push(c[6]); var d=Math.sqrt(c[2]*c[3]),e=mh(c[1])*.15; if(d>e*.5&&d<e*1.9&&c[7]>=.8&&c[5]>.5&&Math.max(c[2]/c[3],c[3]/c[2])<2.2)bl.push(c[6]); });}); if(!al.length)return [];
+  // لمعان الكرة المتوقع: من البقع التي تشبه الكرة وحدها. لمعان القائمين والخطوط تحت كشافات الليل أقوى من الكرة، فلا يدخل في الحساب
+  var by=function(a,b){return a-b;}; al.sort(by);bl.sort(by); var RF=bl.length>=20?bl[Math.floor(bl.length*.8)]:al[Math.floor(al.length*.97)];
   f.forEach(function(F,fi){ var bx=boxes(F.t); F.c.forEach(function(c){ var h=mh(c[1]),inb=0; bx.forEach(function(b){ var ex=b[2]*.12; if(c[0]>b[0]-ex&&c[0]<b[0]+b[2]+ex&&c[1]>b[1]-b[3]*.05&&c[1]<b[1]+b[3]*1.04)inb=Math.max(inb,c[1]>b[1]+b[3]*.62?1:2); });
     var q=bScore(c,RF),s=q-(inb===2?BP.i2:inb===1?BP.i1:0),d=Math.sqrt(c[2]*c[3]),e=h*.15; if(d>e*1.9||d<e*.3)s-=.4; N.push({fi:fi,t:F.t,x:c[0],y:c[1],h:h,s:s,o:!inb,k:!inb&&c[7]>=.8&&q>0,b:0,p:-1,vx:0,vy:0,u:0}); }); });
   var res=[];
@@ -209,6 +211,10 @@ VC.heightAt=function(B,C){
   if(n>=25&&k>0&&k<1.5){var q=(b-k*a)/n; return function(y){return Math.max(12,q+k*y);};}
   var X=(C.pts[2][0]+C.pts[3][0])/2; return function(y){ y=Math.max(y,Math.min(C.pts[0][1],C.pts[1][1])); var p=VC.map(C.H,X-20,y),r=VC.map(C.H,X+20,y); return Math.max(12,1.65*40/Math.max(.05,Math.hypot(p[0]-r[0],p[1]-r[1]))); };
 };
+// هل طول الملعب المكتوب صحيح؟ نقيس به طول اللاعبين: الوسيط الصحيح نحو 1.68 متر (قيس على ثلاثة ملاعب معروفة المقاس). الناتج: الطول الأقرب للصواب، أو null إذا كان المكتوب مقبولًا
+VC.sizeHint=function(tr,C){ var v=[]; tr.forEach(function(k){k.b.forEach(function(b){ var x=b[0]+b[2]/2,y=b[1]+b[3],p=VC.map(C.H,x-10,y),q=VC.map(C.H,x+10,y),m=Math.hypot(p[0]-q[0],p[1]-q[1]); if(m>0&&b[3]>=25)v.push(b[3]*m/20); });}); if(v.length<200)return null;
+  v.sort(function(a,b){return a-b;}); var f=1.68/v[v.length>>1]; return f>.87&&f<1.15?null:Math.round(C.L*f); };
+VC.resize=function(tr,C,L){ var f=L/C.L; C.L=L; C.H=C.H.map(function(h,i){return i<3?h*f:h;}); tr.forEach(function(k){k.x=k.x.map(function(x){return Math.round(x*f*100)/100;});}); };
 // لقطات الكرة في مقطع بعد التسمية. who(id): هوية اللاعب (مقطعان لنفس اللاعب = هوية واحدة)، team(هوية)، gk(هوية)
 VC.clipEvents=function(C,tr,shift,who,team,gk){
   if(!C.ball||C.ball.length<6)return []; var at=VC.boxAt(tr,shift),span={}; tr.forEach(function(k){var w=who(k.id);(span[w]=span[w]||[]).push([k.t[0],k.t[k.t.length-1]]);});
