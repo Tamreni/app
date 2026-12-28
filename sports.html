@@ -864,7 +864,7 @@ html{text-rendering:optimizeLegibility;}
 </style>
 <script>
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
-var BUILD='20261228072929';
+var BUILD='20261228073206';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
@@ -1615,7 +1615,10 @@ var NEWS=[
    go:'جرّبها الحين',act:'simOpenMine()'},
   {id:'guide1',coach:1,ic:'🎬',t:'جديد: دليل الإدارة',h:'كل خطواتك في مقطع واحد',s:'دقيقتان تشرحان إدارة التمرين من البداية إلى نهاية الشهر.',
    rows:[['▶️','مقطع الشرح','من إضافة اللاعبين إلى إنهاء التمرين'],['🕐','متى ترسل كل صورة؟','جدول واضح ترجع إليه في أي وقت'],['🔒','لمجلس الإدارة فقط','لا تظهر هذه الصفحة للاعبين']],
-   go:'شاهد الدليل',act:'guideOpen()'}
+   go:'شاهد الدليل',act:'guideOpen()'},
+  {id:'vid1',coach:1,ic:'🎥',t:'جديد: عين المدرب',h:'إحصائيات من فيديو التمرين',s:'صوّر التمرين بجوال ثابت، والتطبيق يحسب جري كل لاعب وسرعته.',
+   rows:[['🏃','المسافة والسرعة','تدخل في طاقتي السرعة والبدنية'],['👆','أنت تسمّي اللاعبين','يعرض لك صورة اللاعب وتختار اسمه'],['🔒','الفيديو يبقى في جهازك','ولا يُرفع إلى الإنترنت']],
+   go:'افتح عين المدرب',act:'vidHome()'}
 ];
 function newsSeen(){ try{return JSON.parse(lsGet('saff_sp_news')||'[]');}catch(e){return [];} }
 function newsPending(){ var sn=newsSeen(); return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach);}); }
@@ -2537,12 +2540,12 @@ function changeCore(p,x){
   var u={};
   if(p.pos==='GK'){ u={dv:.2,hn:.2,kc:.2+.1*a,rf:.2,ps:.2}; }
   else { var w=W[p.pos]; Object.keys(w).forEach(function(k){u[k]=w[k];}); u.sho=(u.sho||0)+.12*g; u.pas=(u.pas||0)+.12*a; }
-  var su=0; Object.keys(u).forEach(function(k){su+=u[k];}); Object.keys(u).forEach(function(k){u[k]/=su;});
+  var su=0; Object.keys(u).forEach(function(k){su+=u[k];}); Object.keys(u).forEach(function(k){u[k]/=su;}); var vd=x.vid||{}; Object.keys(vd).forEach(function(k){if(!(k in u))u[k]=0;});
   var wsum=0, Wp=W[p.pos]; Object.keys(u).forEach(function(k){wsum+=(Wp[k]||0)*u[k];});
   var xs=wsum>0?dO/wsum:0;
   var before=clone(p.attrs), after=clone(p.attrs), carry=clone(p.carry||{}), d={}, cd={}, sh={}, any=false;
   Object.keys(u).forEach(function(k){
-    var want=xs*u[k]+(carry[k]||0), whole=Math.trunc(want), nv=clamp(before[k]+whole,20,99), applied=nv-before[k];
+    var want=xs*u[k]+(vd[k]||0)+(carry[k]||0), whole=Math.trunc(want), nv=clamp(before[k]+whole,20,99), applied=nv-before[k];
     after[k]=nv; var nc=Math.round((want-applied)*1000)/1000; if(nv===99||nv===20)nc=0;
     cd[k]=Math.round((nc-(carry[k]||0))*1000)/1000; carry[k]=nc; sh[k]=xs*u[k];
     if(applied){d[k]=applied;any=true;}
@@ -2570,7 +2573,7 @@ function sessionChanges(s){
       if(t2&&t2!==tm.t) resT=.5*resOf(tm.t,halfScore(s,1))+.5*resOf(t2,halfScore(s,2)); // تبدّل بين الشوطين: كل شوط بنتيجة فريقه
       else resT=resOf(tm.t,sc); }
     var late=(s.checkin&&s.checkin[id]&&isLate(s,id))?-.25:0;
-    res[id]=changeCore(p,{r:s.ratings[id],g:gl.g[id]||0,a:gl.a[id]||0,isM:m===id,avgR:avgR,avg:avg,ev:evOf(id)-evAvg,resT:resT,late:late,apps:stats[id]?stats[id].apps:0});
+    res[id]=changeCore(p,{r:s.ratings[id],g:gl.g[id]||0,a:gl.a[id]||0,isM:m===id,avgR:avgR,avg:avg,ev:evOf(id)-evAvg,resT:resT,late:late,apps:stats[id]?stats[id].apps:0,vid:vidDelta(s,id,parts)});
   });
   return res;
 }
@@ -2859,7 +2862,7 @@ function renderHome(el){
     h+='<div class="card"><div class="empty"><div class="ei">'+ic('ball')+'</div><b>لا يوجد تمرين قادم</b>'+(isCoach?'<button class="btn sm" style="margin-top:12px" onclick="go(\'session\')">'+ic('plus','xs')+'إنشاء تمرين</button>':'سيظهر هنا عندما يُنشئ مجلس الإدارة تمريناً')+'</div></div>';
   }
 
-  h+=inviteHomeH(); h+=guideHomeH(); h+=bdayHomeH(); h+=kittyMeH(); h+=kittyOpenH(); h+=potmHomeH(); h+=totmHomeH(); h+=pushCardH(); h+=crowdCardH(); h+=injHomeH();
+  h+=inviteHomeH(); h+=vidHomeH(); h+=guideHomeH(); h+=bdayHomeH(); h+=kittyMeH(); h+=kittyOpenH(); h+=potmHomeH(); h+=totmHomeH(); h+=pushCardH(); h+=crowdCardH(); h+=injHomeH();
   if(ds.length){
     var last=ds[0], m=mvpOf(last);
     h+=gh('التمرين السابق',lnk('التفاصيل','openSessionDetail(\''+last.id+'\')'));
@@ -3410,6 +3413,7 @@ function renderSession0(el){
       h+='</div>';
     }else h+='<div class="card"><div class="cell"><div class="body"><div class="s">—</div></div></div></div>';
 
+    h+=vidSecH(s);
     h+=gh('الملاحظات')+'<textarea class="field" rows="3" placeholder="ملاحظات عن التمرين (اختياري)" onchange="put(\'sessions/'+s.id+'/notes\',this.value)">'+esc(s.notes||'')+'</textarea>';
 
     h+='<div class="stack" style="margin-top:28px">'+(s.updAt?'<div class="rpub on" id="liveUpdNote">✓ تحدّثت الطاقات من هذا التمرين · آخر تحديث '+fmtClock(s.updAt)+'<br><span class="small">وأي تعديل على التقييم أو الأهداف أو أفضل لاعب يحدّثها لحاله</span></div>':'<div class="rpub" id="liveUpdNote">الطاقات تتحدث لحالها أول ما '+(s.ratingsPub?'':'تسلّم التقييم')+(!s.ratingsPub&&!s.mvp?' و':'')+(s.mvp?'':'تعتمد أفضل لاعب')+'، أو لما تنهي التمرين.</div>')+'<button class="btn tinted block" id="updPrevBtn" onclick="openUpdPreview()">'+ic('chart','s')+'معاينة تغيّر الطاقات</button><button class="btn block" id="finishBtn" onclick="finishSession()">'+ic('flag','s')+'إنهاء التمرين وحفظه في الأرشيف</button>'+
@@ -5327,6 +5331,7 @@ function sessionDetailInner(id){
     var rows=updRows.map(function(pid){return {id:pid,c:s.upd[pid]};}).sort(function(a,b){return (b.c.ovrA-b.c.ovrB)-(a.c.ovrA-a.c.ovrB);});
     h+='<div id="updSec">'+gh('تغيّر الطاقات')+'<div class="card">'+updRowsH(rows,true)+'</div></div>';
   }
+  if(done||Object.keys(vidP(s)).length) h+=vidSecH(s);
   if(isCoach&&s.status==='done') h+='<div class="m-foot"><button class="btn tinted" onclick="reopenSession(\''+id+'\')">'+ic('pencil','s')+'إعادة فتح</button><button class="btn danger" id="delSessDetail" onclick="deleteSession(\''+id+'\')">حذف</button></div>';
   setModal(h);
 }
@@ -5889,6 +5894,70 @@ function admLogout(){
   secLs(ADM_LS,null); var p=SEC.on?db.ref('tm_admin/dev/'+secUid()).set(null):Promise.resolve(); p.then(admHome,function(e){ console.error(e); admHome(); });
 }
 function admListH(){ return '<div style="text-align:center;margin-top:22px">'+(isAdmin()?'<p class="foot" id="admOn" style="margin:0 0 4px">🛡️ أنت مدير التطبيق: كل المجموعات مفتوحة لك.</p>':'')+'<button type="button" class="lnk" id="admLink" style="background:none;border:none;color:var(--label3);font-size:13px" onclick="admOpen()">مدير التطبيق</button></div>'; }
+
+/* ---------- «عين المدرب»: إحصائيات من فيديو التمرين (كرة القدم فقط) ----------
+   التحليل نفسه في video-core.js و video-ui.js (ينزلان عند الحاجة، ومعهما مجلد vision). هنا: العرض وأثر الإحصائيات على الطاقات.
+   البيانات: sessions/<id>/vid = {at, p:{اللاعب:{m دقائق الرصد, d أمتار, ts أعلى سرعة كم/س, sp انطلاقات, hi نسبة الجري السريع, ev:{sh,kp,dr,tk,sv}}}} */
+var VID_MIN=5, VID_NEED=6; // أقل دقائق رصد للاعب، وأقل عدد لاعبين حتى تكون المقارنة عادلة
+var VID_EV={sh:['تسديدة على المرمى','sho'],kp:['تمريرة مفتاحية','pas'],dr:['مراوغة ناجحة','dri'],tk:['قطع كرة','def'],sv:['تصدٍّ','rf']};
+NOUN['انطلاقة']=['انطلاقة','انطلاقتان','انطلاقتين','انطلاقات','انطلاقةً','واحدة'];
+NOUN['مقطع']=['مقطع','مقطعان','مقطعين','مقاطع','مقطعًا','واحد'];
+function vidP(s){return (s&&s.vid&&s.vid.p)||{};}
+function vidField(s){var v=vidP(s);return Object.keys(v).filter(function(id){return P(id)&&P(id).pos!=='GK'&&(v[id].m||0)>=VID_MIN;});}
+function vidZ(list,f,floor){ var a=list.map(f),n=a.length,m=a.reduce(function(t,x){return t+x;},0)/n,sd=Math.sqrt(a.reduce(function(t,x){return t+(x-m)*(x-m);},0)/n); return function(x){return clamp((x-m)/Math.max(sd,floor),-2,2);}; }
+// أثر الفيديو على طاقات اللاعب: نقارن ترتيبه المرصود بين لاعبي التمرين بترتيبه المتوقع من طاقته الحالية، مثل فكرة «إيلو»
+function vidDelta(s,id,parts){
+  var v=vidP(s), p=P(id), r={}; if(!p||!Object.keys(v).length)return null;
+  var L=vidField(s);
+  if(L.length>=VID_NEED&&L.indexOf(id)>=0){
+    var x=v[id], pm=function(i){return v[i].d/v[i].m;}, sm=function(i){return (v[i].sp||0)/v[i].m;}, at=function(k){return function(i){return P(i).attrs[k];};};
+    var pace=.7*vidZ(L,function(i){return v[i].ts;},1.5)(x.ts)+.3*vidZ(L,sm,.1)(sm(id));
+    var eng=.6*vidZ(L,pm,6)(pm(id))+.4*vidZ(L,function(i){return v[i].hi;},4)(x.hi);
+    r.pac=clamp(.35*(pace-vidZ(L,at('pac'),4)(p.attrs.pac)),-.8,.8);
+    r.phy=clamp(.35*(eng-vidZ(L,at('phy'),4)(p.attrs.phy)),-.8,.8);
+  }
+  // اللقطات التي سجّلها المدرب: بالمقارنة بمتوسط لاعبي التمرين
+  Object.keys(VID_EV).forEach(function(e){ var gk=e==='sv'; if((p.pos==='GK')!==gk)return;
+    var el=parts.filter(function(i){return P(i)&&(P(i).pos==='GK')===gk;}), c=function(i){return ((v[i]||{}).ev||{})[e]||0;}, tot=el.reduce(function(t,i){return t+c(i);},0); if(!tot)return;
+    var d=clamp(.2*(c(id)-(gk?0:tot/el.length)),-.6,.6), k=VID_EV[e][1]; if(d)r[k]=(r[k]||0)+d; });
+  Object.keys(r).forEach(function(k){var a=p.attrs[k]; r[k]*=r[k]>0?clamp((99-a)/14,.25,1):clamp((a-20)/14,.25,1);});
+  return Object.keys(r).length?r:null;
+}
+function vidEvTxt(ev){return Object.keys(VID_EV).filter(function(e){return ev&&ev[e];}).map(function(e){return VID_EV[e][0]+' '+ev[e];}).join('، ');}
+function vidRowsH(s){
+  var v=vidP(s), ids=Object.keys(v).filter(function(id){return P(id);}).sort(function(a,b){return (v[b].m>=VID_MIN)-(v[a].m>=VID_MIN)||v[b].d/Math.max(v[b].m,.1)-v[a].d/Math.max(v[a].m,.1);});
+  return ids.map(function(id){var x=v[id],few=!(x.m>=VID_MIN),e=vidEvTxt(x.ev);
+    return '<div class="cell tap vidrow" data-id="'+id+'" onclick="openPlayer(\''+id+'\')">'+avatar(id)+'<div class="body"><div class="t">'+esc(pname(id))+'</div>'+
+      (few?'<div class="s">'+(x.m?'رُصد أقل من '+VID_MIN+' دقائق، ولا تكفي للمقارنة':'لم تُرصد حركته')+'</div>':'<div class="s">أعلى سرعة '+x.ts+' كم/س'+(x.sp?' · '+cnt(x.sp,'انطلاقة'):'')+'</div><div class="s">رُصد '+cnt(x.m,'دقيقة')+'</div>')+
+      (e?'<div class="s">'+e+'</div>':'')+'</div>'+(few?'':'<span style="text-align:center"><b class="num" style="font-size:19px">'+Math.round(x.d/x.m)+'</b><span class="small muted" style="display:block">متر/دقيقة</span></span>')+'</div>';}).join('');
+}
+function vidSecH(s){
+  if(SPORT!=='football'||SBX)return ''; var has=Object.keys(vidP(s)).length; if(!has&&!isCoach)return '';
+  var h='<div id="vidSec">'+gh('إحصائيات الفيديو');
+  if(has) h+='<div class="card" id="vidRows">'+vidRowsH(s)+'</div><div class="foot" style="margin:8px 4px 0">أرقام تقريبية من فيديو التمرين، للدقائق التي رُصد فيها اللاعب.</div>';
+  if(isCoach) h+='<button class="btn tinted block" id="vidOpen" style="margin-top:12px" onclick="vidOpen(\''+s.id+'\')">'+ic('cam','s')+(has?'تعديل إحصائيات الفيديو':'حلّل فيديو التمرين')+'</button>';
+  return h+'</div>';
+}
+var vidLd=null;
+function vidOpen(sid){
+  if(!isCoach||!S.sessions[sid])return;
+  lsSet('saff_sp_vidseen','1');
+  if(!vidLd) vidLd=['video-core.js','video-ui.js'].reduce(function(p,f){return p.then(function(){return new Promise(function(ok,no){var e=document.createElement('script');e.src=f+'?v='+BUILD;e.onload=ok;e.onerror=function(){no(new Error(f));};document.head.appendChild(e);});});},Promise.resolve());
+  vidLd.then(function(){closeModal();VU.open(sid);}).catch(function(){vidLd=null;toast('⚠️ تعذّر الفتح، تحقق من الإنترنت');});
+}
+// من الرئيسية: التمرين المفتوح إذا بدأ، وإلا آخر تمرين انتهى
+function vidLast(){var o=openSession(); if(o&&participants(o).length&&Date.now()>new Date(o.date+'T'+o.time).getTime())return o; return doneSessions()[0]||o;}
+function vidHome(){var s=vidLast(); if(!s){toast('أنشئ تمرينًا أولًا');return;} closeModal(); vidOpen(s.id);}
+function vidHomeH(){ if(!isCoach||SBX||SPORT!=='football'||lsGet('saff_sp_vidseen')||!vidLast())return '';
+  return '<div class="sim-hero" id="vidHome" style="background:linear-gradient(135deg,#7A3E00,#C46A12);box-shadow:0 8px 20px rgba(196,106,18,.24)" onclick="vidHome()"><div class="sh-ic">🎥</div><div class="sh-b"><div class="sh-t">عين المدرب</div><div class="sh-s">صوّر التمرين، واعرف سرعة كل لاعب وجريه</div></div><span class="sh-go" style="color:#8A4A06">افتح</span></div>'; }
+// حفظ النتيجة، ومعها إعادة حساب الطاقات (التمرين المنتهي أيضًا)
+function vidSave(sid,p){
+  var s=S.sessions[sid], k='sessions/'+sid+'/vid', val=p&&Object.keys(p).length?{at:Date.now(),p:p}:null;
+  if(s.status!=='done')return putSync(s,{[k]:val});
+  var mp={}, s2=clone(s); if(val)s2.vid=clone(val); else delete s2.vid;
+  if(s.upd){ var ch=withReverted(s,function(){return sessionChanges(s2);}), um=updMap(s,ch); Object.keys(um).forEach(function(x){mp[x]=um[x];}); }
+  mp[k]=val; putMany(mp); return !!s.upd;
+}
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
