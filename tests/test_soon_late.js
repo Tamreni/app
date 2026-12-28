@@ -54,11 +54,8 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   ok(await page.evaluate(()=>{lsSet('saff_sp_push','1');return localStorage.getItem('saff_sp_push_g1')==='1'&&!localStorage.getItem('saff_sp_push');}),'تفعيل التذكيرات محفوظ لكل مجموعة لحالها');
   ok(await page.evaluate(()=>pushState()==='no')&&!(await page.$('#pushCard,#pushLink')),'التذكيرات مخفية لين تشتغل للمجموعات');
   const src=fs.readFileSync(__dirname+'/../sports.html','utf8');
-  // بيانات النخبة مسموحة في سطر OLD_APPS وصورة التتويج فقط (للمجموعة المنقولة، sports-move.js)، وما توصل أي مجموعة ثانية
-  const rest=src.replace(/^var OLD_APPS=.*$/m,'').replace("OLDG&&OLDG.elite?{'2026-11':'potm-2026-11.jpg'}:{}",'');
-  ok(!/نخبة السبت'|training_elite|pmwg|potm-2026|24\.820861/.test(rest),'بيانات النخبة ليست خارج إعداد المجموعة المنقولة');
-  ok(await page.evaluate(()=>OLDG===null&&!POTM_SAT&&!Object.keys(POTM_CROWN).length&&FEAT_TRAITS&&FEAT_SELFISH&&FIELD_DEFAULT===null&&/^تمريني #/.test(INV_DEFAULT)),'المجموعة العادية لا تأخذ شيئًا من خصائص النخبة');
-  ok(await page.evaluate(()=>[simHomeH,totmTeam,openTotmArchive,totmShare,changeCore].every(f=>typeof f==='function')&&NEWS.length===3),'توقّع الطاقات وفريق الشهر وأرشيفه موجودة');
+  ok(!/نخبة السبت'|training_elite|pmwg|potm-2026|24\.820861/.test(src),'بدون بيانات خاصة بنخبة السبت');
+  ok(await page.evaluate(()=>[simHomeH,totmTeam,openTotmArchive,totmShare,changeCore].every(f=>typeof f==='function')&&NEWS.length===4),'توقّع الطاقات وفريق الشهر وأرشيفه موجودة');
   ok(errors.length===0,'بدون أخطاء '+errors.slice(0,3).join(' | '));
   await browser.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});

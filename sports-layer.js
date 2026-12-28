@@ -115,7 +115,7 @@ function showGroups(msg){
 }
 function grpRender(){
   var g=document.getElementById('grpList'), all=window._grpList||[]; if(!g)return;
-  g.innerHTML=(all.length?'<div class="search" style="margin-bottom:12px">'+ic('search','s')+'<input id="grpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث عن مجموعتك" oninput="grpRows()"></div>':'')+'<div id="grpRows"></div>'+mvListH();
+  g.innerHTML=(all.length?'<div class="search" style="margin-bottom:12px">'+ic('search','s')+'<input id="grpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث عن مجموعتك" oninput="grpRows()"></div>':'')+'<div id="grpRows"></div>';
   grpRows();
 }
 function grpRows(){ // تتغيّر الصفوف فقط، فتبقى لوحة المفاتيح مفتوحة أثناء البحث
@@ -295,7 +295,7 @@ function grpPassSave(){
 }
 
 /* ---------- قائمة المتأخرين: كل مجموعة تشغّلها من زر «مجلس الإدارة» إذا تبغاها، والحساب يبدأ من التمرين الحالي أو القادم ---------- */
-function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:l.ids||[],ok:l.ok||{},cleared:l.cleared||[]}:null; }
+function lateBase(){ var l=(S.settings||{}).late; return l&&l.on?{from:+l.from||1,ids:[]}:null; }
 function lateToggle(){
   var on=!!lateBase(), os=openSession();
   put('settings/late',on?null:{on:true,from:(os&&+os.num)||nextSessNum()});
