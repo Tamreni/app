@@ -1,7 +1,7 @@
 // Minimal service worker for PWA installability + offline shell.
 // Caches static assets; never intercepts cross-origin requests
 // (so Firebase Realtime DB / Google Fonts work normally).
-var CACHE = 'wc2026-v50';
+var CACHE = 'wc2026-v51';
 var ASSETS = [
   './',
   './index.html',
@@ -61,7 +61,27 @@ self.addEventListener('fetch', function(e){
     );
     return;
   }
-  // cache-first for static assets
+  // بيانات وأكواد: من الشبكة أولًا، والمحفوظ للطوارئ فقط (حتى لا تبقى نسخة قديمة)
+  if(/\.(json|js)$/.test(url.pathname) && !/\/vision\//.test(url.pathname)){
+    e.respondWith(
+      fetch(req).then(function(r){
+        if(r && r.ok){ var cp = r.clone(); caches.open(CACHE).then(function(c){ c.put(req, cp); }); }
+        return r;
+      }).catch(function(){ return caches.match(req).then(function(r){ return r || Response.error(); }); })
+    );
+    return;
+  }
+  // الصور: المحفوظ يظهر فورًا، ثم تتحدث من الشبكة للمرة القادمة (كان الشعار القديم يبقى محفوظًا دائمًا)
+  if(/\.(png|jpe?g|svg|webp)$/.test(url.pathname)){
+    var net = fetch(req.url, {cache:'no-cache'}).then(function(r){
+      if(r && r.ok){ var cp = r.clone(); return caches.open(CACHE).then(function(c){ return c.put(req, cp); }).then(function(){ return r; }); }
+      return r;
+    });
+    e.waitUntil(net.catch(function(){}));
+    e.respondWith(caches.match(req).then(function(r){ return r || net; }));
+    return;
+  }
+  // cache-first for the rest (videos, models)
   e.respondWith(
     caches.match(req).then(function(r){
       return r || fetch(req).then(function(rr){

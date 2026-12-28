@@ -28,5 +28,5 @@ const THEME=process.argv[2]||'light', W=__dirname+'/.work', URL='http://127.0.0.
   await b.evaluate(()=>{ putMany({'sessions/s1':{num:1,date:'2026-12-10',time:'20:00',size:5,status:'done',finished:Date.now()-9e8,created:1,att:{p1:true},teams:{A:{name:'أ',subs:{p1:1}},B:{name:'ب'}},goals:{},ratings:{p1:8}}}); }); await b.waitForFunction(()=>S.sessions.s1); await b.waitForTimeout(300); await b.evaluate(()=>openShare('s1'));
   await b.waitForSelector('#guideLink'); await b.waitForTimeout(600); await b.screenshot({path:`${W}/guide-share-${THEME}.png`}); await b.click('#guideLink'); ok(await b.isVisible('#guideTitle'),'وتفتح من قائمة المشاركة');
   await b.reload(); await b.waitForSelector('#pg-home.active'); await b.waitForTimeout(900); ok(!(await b.$('#newsBox'))&&!(await b.$('#guideHome')),'الإعلان والبطاقة لا يتكرران');
-  ok(!errors.length,'بدون أخطاء '+errors.join(' | ')); await browser.close();
+  ok(await b.evaluate(()=>/\?v=/.test(document.querySelector('.logo').getAttribute('src'))&&[...document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon],link[rel=manifest]')].every(e=>/\?v=/.test(e.href))),'الشعار في الترويسة والتبويب وأيقونة الجوال برقم نسخة'); ok(!errors.length,'بدون أخطاء '+errors.join(' | ')); await browser.close();
 })().catch(e=>{console.log('❌ CRASH '+e.message);process.exit(1);});

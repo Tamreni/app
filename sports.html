@@ -13,9 +13,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="تمريني">
-<link rel="apple-touch-icon" href="icon-sports-192.png">
-<link rel="manifest" href="manifest-sports.json">
-<link rel="icon" type="image/png" href="icon-sports-192.png">
+<link rel="apple-touch-icon" href="icon-sports-192.png?v=3">
+<link rel="manifest" href="manifest-sports.json?v=3">
+<link rel="icon" type="image/png" href="icon-sports-192.png?v=3">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Changa:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -899,7 +899,7 @@ document.addEventListener('DOMContentLoaded',function(){applyTheme();});
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <img class="logo" src="icon-sports-192.png" alt="" onclick="sportMenu()" style="cursor:pointer;border-radius:8px">
+    <img class="logo" src="icon-sports-192.png?v=3" alt="" onclick="sportMenu()" style="cursor:pointer;border-radius:8px">
     <div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="grpName">تمريني</span></div>
     <div class="ntitle" id="navTitle">تمريني</div>
     <button class="theme-btn" id="themeBtn" onclick="openTheme()" aria-label="المظهر"><svg class="i s" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
@@ -1111,7 +1111,7 @@ function grpOv(){
 function showGroups(msg){
   var o=grpOv();
   try{ msg=msg||sessionStorage.getItem('saff_sp_msg'); sessionStorage.removeItem('saff_sp_msg'); }catch(e){}
-  o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:54px">🏅</div><h1 style="text-align:center;margin:6px 0 4px;font-size:30px">تمريني</h1>'+
+  o.innerHTML='<div class="wrap"><div style="text-align:center"><img id="grpLogo" src="icon-sports-192.png?v=3" alt="" style="width:84px;height:84px;border-radius:20px;display:inline-block"></div><h1 style="text-align:center;margin:10px 0 4px;font-size:30px">تمريني</h1>'+
     '<p class="foot" style="text-align:center;margin:0 0 16px">'+esc(msg||'اختر مجموعتك، أو أنشئ مجموعة جديدة.')+'</p>'+
     '<div id="grpList"><div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">جارِ التحميل…</div></div></div></div></div>'+
     '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button>'+admListH()+'</div>';
@@ -1199,7 +1199,7 @@ function grpCreate(){
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
 }
 /* ---------- «ادعُ لاعبيك»: الرابط وصورة التثبيت ومقطع الشرح. تظهر أول ما تنشأ المجموعة، ومن داخلها في أي وقت ---------- */
-var SHARE_FILES={img:['tamrini-install.jpg','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
+var SHARE_FILES={img:['tamrini-install.jpg?v=3','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4?v=3','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
 function grpUrl(gid){ return location.origin+location.pathname+'?g='+encodeURIComponent(gid); }
 function grpShare(){ closeModal(); grpSharePage(GID,GROUP.name,''); }
 function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعرفها فقط لحظة الإنشاء (المحفوظ بصمتها)
@@ -1210,7 +1210,7 @@ function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعر�
     card('1. رابط المجموعة',jcode?'تُرسل معه كلمة سر الدخول: <b dir="ltr" id="gsCode">'+esc(jcode)+'</b>':'أرسل معه كلمة سر الدخول، فاللاعب الجديد يحتاجها.','<div class="gs-url" id="gsUrl" dir="ltr">'+esc(url)+'</div>',
       '<div class="gs-b"><button class="btn" id="gsLink" onclick="gsLink()">مشاركة الرابط</button><button class="btn gray" id="gsCopy" onclick="gsCopy()">نسخ</button></div>')+
     card('2. صورة التثبيت','ست خطوات لتثبيت التطبيق على الآيفون.','<img class="gs-img" src="'+SHARE_FILES.img[0]+'" alt="خطوات تثبيت تمريني على الآيفون">','<div class="gs-b"><button class="btn tinted" id="gsImg" onclick="gsFile(\'img\')">مشاركة الصورة</button></div>')+
-    card('3. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
+    card('3. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg?v=3" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
     '<button class="btn '+(isNew?'':'gray ')+'block" id="gsEnter" style="margin-top:18px" onclick="'+(isNew?'grpGo(\''+esc(gid)+'\')':'document.getElementById(\'grpOv\').remove()')+'">'+(isNew?'ادخل مجموعتك':'رجوع')+'</button></div>';
   o.scrollTop=0; gsLoad();
 }
@@ -4203,7 +4203,7 @@ function lineupImage(sid){
   var rf=refOf(s); if(rf&&rf.id&&ids.indexOf(rf.id)<0) ids.push(rf.id); // صورة الحكم
   toast('جارِ تجهيز الصورة…');
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['800 60px Tajawal','700 30px Tajawal','500 26px Tajawal','800 42px Changa','700 20px Changa'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
-  Promise.all([fontP,loadImg('icon-sports-192.png')].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
+  Promise.all([fontP,loadImg('icon-sports-192.png?v=3')].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
     var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});
     var url; try{url=drawLineup2(s,ph);}catch(e){console.error(e);toast('⚠️ تعذّر تجهيز الصورة');return;}
     showShareImg(url,'lineup-'+s.date+'.png','صورة التشكيلة');
@@ -4378,7 +4378,7 @@ function posterShare(kind,sid){
   toast('جارِ تجهيز الصورة…');
   var ids=(kind==='potm'?potmCands(potmCurYm()):[]).concat(participants(s),teamPlayers(s,'A'),teamPlayers(s,'B')).filter(function(id,i,a){return P(id)&&a.indexOf(id)===i;});
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['900 90px Tajawal','800 34px Tajawal','700 24px Tajawal'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
-  Promise.all([fontP,loadImg('icon-sports-192.png')].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
+  Promise.all([fontP,loadImg('icon-sports-192.png?v=3')].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
     var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});
     var url, name={sum:'summary',list:'players',rot:'rotation',mvp:'mvp',attr:'attributes',post:'after-match',final:'mvp-ratings',rates:'ratings',potm:'player-of-month'}[kind]+'-'+s.date+'.png', title={sum:'ملخص التمرين',list:'قائمة اللاعبين',rot:'ترتيب التبديل',mvp:'أفضل لاعب والتصويت',attr:'تغيّر الطاقات',post:'بعد المباراة',final:'أفضل لاعب والتقييمات',rates:'التقييمات وتغيّر الطاقات',potm:'مرشحي لاعب الشهر'}[kind];
     try{ url=drawPoster(kind,s,r[1],ph); }catch(e){console.error(e);toast('⚠️ تعذّر تجهيز الصورة');return;}

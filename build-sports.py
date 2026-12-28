@@ -16,13 +16,13 @@ SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبً
               'var ROOT = "tm/"+(GID||"none")+"/"+SPORT;')
 CHANGES=[
  ('var ROOT = "training";',SPORT_DECL,1),
- ('manifest-training.json','manifest-sports.json',1),
+ ('manifest-training.json','manifest-sports.json?v=3',1),
  ("'saff_training_v1'","'saff_sports_v1'",1),
  ('saff_tr_','saff_sp_',10),
  ('<picture><source srcset="saff-white.png" media="(prefers-color-scheme: dark)"><img class="logo" src="saff.png" alt="الاتحاد السعودي لكرة القدم"></picture>',
-  '<img class="logo" src="icon-sports-192.png" alt="" onclick="sportMenu()" style="cursor:pointer;border-radius:8px">',1),
- ('icon-saff-192.png','icon-sports-192.png',2),
- ("loadImg('saff-white.png')","loadImg('icon-sports-192.png')",2),
+  '<img class="logo" src="icon-sports-192.png?v=3" alt="" onclick="sportMenu()" style="cursor:pointer;border-radius:8px">',1),
+ ('icon-saff-192.png','icon-sports-192.png?v=3',2),
+ ("loadImg('saff-white.png')","loadImg('icon-sports-192.png?v=3')",2),
  # كلمة سر اللاعب مشتركة بين الرياضات
  ("var x=ROOT+'|'+id+'|'+pin+'|saff'","var x='sports|'+id+'|'+pin+'|saff'",1),
  # قيم افتراضية حسب الرياضة

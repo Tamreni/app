@@ -101,7 +101,7 @@ function grpOv(){
 function showGroups(msg){
   var o=grpOv();
   try{ msg=msg||sessionStorage.getItem('saff_sp_msg'); sessionStorage.removeItem('saff_sp_msg'); }catch(e){}
-  o.innerHTML='<div class="wrap"><div style="text-align:center;font-size:54px">🏅</div><h1 style="text-align:center;margin:6px 0 4px;font-size:30px">تمريني</h1>'+
+  o.innerHTML='<div class="wrap"><div style="text-align:center"><img id="grpLogo" src="icon-sports-192.png?v=3" alt="" style="width:84px;height:84px;border-radius:20px;display:inline-block"></div><h1 style="text-align:center;margin:10px 0 4px;font-size:30px">تمريني</h1>'+
     '<p class="foot" style="text-align:center;margin:0 0 16px">'+esc(msg||'اختر مجموعتك، أو أنشئ مجموعة جديدة.')+'</p>'+
     '<div id="grpList"><div class="card"><div class="cell"><div class="body"><div class="s" style="text-align:center">جارِ التحميل…</div></div></div></div></div>'+
     '<button class="btn block" id="grpNew" style="margin-top:16px" onclick="grpForm()">+ إنشاء مجموعة جديدة</button>'+admListH()+'</div>';
@@ -189,7 +189,7 @@ function grpCreate(){
   },function(){ b.disabled=false; grpErr('تعذّر الاتصال بقاعدة البيانات.'); });
 }
 /* ---------- «ادعُ لاعبيك»: الرابط وصورة التثبيت ومقطع الشرح. تظهر أول ما تنشأ المجموعة، ومن داخلها في أي وقت ---------- */
-var SHARE_FILES={img:['tamrini-install.jpg','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
+var SHARE_FILES={img:['tamrini-install.jpg?v=3','image/jpeg','tamrini-install.jpg'],vid:['tamrini-video.mp4?v=3','video/mp4','tamrini-video.mp4'],guide:['tamrini-guide.mp4','video/mp4','tamrini-guide.mp4']}, SHARE_READY={};
 function grpUrl(gid){ return location.origin+location.pathname+'?g='+encodeURIComponent(gid); }
 function grpShare(){ closeModal(); grpSharePage(GID,GROUP.name,''); }
 function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعرفها فقط لحظة الإنشاء (المحفوظ بصمتها)
@@ -200,7 +200,7 @@ function grpSharePage(gid,name,jcode){ // jcode: كلمة الدخول، نعر�
     card('1. رابط المجموعة',jcode?'تُرسل معه كلمة سر الدخول: <b dir="ltr" id="gsCode">'+esc(jcode)+'</b>':'أرسل معه كلمة سر الدخول، فاللاعب الجديد يحتاجها.','<div class="gs-url" id="gsUrl" dir="ltr">'+esc(url)+'</div>',
       '<div class="gs-b"><button class="btn" id="gsLink" onclick="gsLink()">مشاركة الرابط</button><button class="btn gray" id="gsCopy" onclick="gsCopy()">نسخ</button></div>')+
     card('2. صورة التثبيت','ست خطوات لتثبيت التطبيق على الآيفون.','<img class="gs-img" src="'+SHARE_FILES.img[0]+'" alt="خطوات تثبيت تمريني على الآيفون">','<div class="gs-b"><button class="btn tinted" id="gsImg" onclick="gsFile(\'img\')">مشاركة الصورة</button></div>')+
-    card('3. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
+    card('3. مقطع شرح التطبيق','في 38 ثانية يتعرّف اللاعب على أهم ما في التطبيق.','<video class="gs-vid" id="gsVideo" src="'+SHARE_FILES.vid[0]+'" poster="tamrini-video.jpg?v=3" controls playsinline preload="none"></video>','<div class="gs-b"><button class="btn tinted" id="gsVid" onclick="gsFile(\'vid\')">مشاركة المقطع</button></div>')+
     '<button class="btn '+(isNew?'':'gray ')+'block" id="gsEnter" style="margin-top:18px" onclick="'+(isNew?'grpGo(\''+esc(gid)+'\')':'document.getElementById(\'grpOv\').remove()')+'">'+(isNew?'ادخل مجموعتك':'رجوع')+'</button></div>';
   o.scrollTop=0; gsLoad();
 }
