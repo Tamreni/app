@@ -12,7 +12,7 @@ function stfPhoto(x){
   if(x.pid&&P(x.pid))return P(x.pid).photo||''; if(!x.pv)return '';
   if(mode!=='cloud')return (LOCAL.photos||{})[x.id]||'';
   if(PH[x.id]&&PH[x.id].v===x.pv)return PH[x.id].url;
-  if(PHF[x.id]!==x.pv){ PHF[x.id]=x.pv; db.ref(ROOT+'/photos/'+x.id).once('value').then(function(sn){var u=sn.val(); if(typeof u==='string'){phSave(x.id,x.pv,u); if(window._phRebuild)window._phRebuild();}}).catch(function(){PHF[x.id]=0;}); }
+  PHV[x.id]=1; if(PHX[x.id]!==x.pv){ PHX[x.id]=x.pv; setTimeout(function(){if(window._phNext)_phNext();},0); } // تنزل مع صور اللاعبين
   return '';
 }
 function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور

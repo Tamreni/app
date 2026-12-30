@@ -1022,7 +1022,7 @@ var QS = {}; location.search.replace(/^\?/,'').split('&').forEach(function(kv){i
 var LS_KEY = 'saff_elite_v1';
 
 var CKEYS=['players','sessions','weeks','settings','potm','crowd','pins','inj'], RAWC={};
-var PH={}, PHF={}, PHDB=null; // صور اللاعبين محفوظة في الجوال: تنزل مرة وحدة، وما تنزل من جديد إلا إذا تغيّرت
+var PH={}, PHF={}, PHV={}, PHX={}, PHDB=null; // صور اللاعبين محفوظة في الجوال: تنزل مرة وحدة، وما تنزل من جديد إلا إذا تغيّرت. PHF فشلت، PHV ظاهرة في الصفحة وناقصة، PHX لغير اللاعبين
 function phDB(){ if(PHDB)return PHDB; PHDB=new Promise(function(res){ try{ var q=indexedDB.open('saff_photos',1); q.onupgradeneeded=function(){q.result.createObjectStore('p');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){res(null);} }); return PHDB; }
 function phLoadAll(){ return phDB().then(function(d){ if(!d)return; return new Promise(function(res){ try{ var rq=d.transaction('p').objectStore('p').openCursor(), pre=ROOT+'|';
   rq.onsuccess=function(){var c=rq.result; if(c){ if(String(c.key).indexOf(pre)===0&&c.value&&c.value.url)PH[String(c.key).slice(pre.length)]=c.value; c.continue(); } else res(); }; rq.onerror=function(){res();}; }catch(e){res();} }); }).catch(function(){}); }
@@ -1133,15 +1133,32 @@ function startCloud(){
     if(CKEYS.some(function(k){return !got[k];}))return;
     var raw={}; CKEYS.forEach(function(k){raw[k]=RAWC[k];}); raw.players={}; raw.photos={};
     Object.keys(RAWC.players||{}).forEach(function(id){var p=RAWC.players[id]; if(!p)return; raw.players[id]=Object.assign({},p); if(p.pv&&PH[id]&&PH[id].v===p.pv) raw.photos[id]=PH[id].url;});
-    S=normalize(raw); ready=true; render(); maybeAskMe(); phFetchMissing(); photoMigrate();
+    phNew=0; S=normalize(raw); ready=true; render(); maybeAskMe(); phFetchMissing(); photoMigrate();
   }
   function schedRebuild(){ if(rbT)return; rbT=true; Promise.resolve().then(function(){rbT=false; rebuild();}); } // تحديثات نفس اللحظة تنجمع في رسمة وحدة
-  window._phRebuild=schedRebuild;
+  window._phNext=phFetchMissing;
+  // تنزيل الصور الناقصة: 3 معًا فقط حتى لا تنتظر التحديثات الحية خلفها، والظاهر في الصفحة أولًا
+  var phOn={}, phN=0, phRt=null, phT=null, phNew=0, phGap=0, phLast=0;
+  function phPv(id){ var p=(RAWC.players||{})[id]; return (p&&p.pv)||PHX[id]; }
   function phFetchMissing(){
-    var pl=RAWC.players||{};
-    Object.keys(pl).forEach(function(id){var p=pl[id]; if(!p||!p.pv||(PH[id]&&PH[id].v===p.pv)||PHF[id]===p.pv)return; PHF[id]=p.pv;
-      db.ref(ROOT+'/photos/'+id).once('value').then(function(sn){var u=sn.val(); if(typeof u==='string'){phSave(id,p.pv,u); schedRebuild();}}).catch(function(){PHF[id]=0;});});
+    clearTimeout(phRt); var now=Date.now(), soon=Infinity;
+    Object.keys(Object.assign({},PHV,RAWC.players,PHX)).some(function(id){
+      if(phN>=3)return true; var v=phPv(id), f=PHF[id]; if(!v||phOn[id]||(PH[id]&&PH[id].v===v))return false;
+      if(f&&f.v===v&&f.at>now)soon=Math.min(soon,f.at); else phGet(id,v); return false; });
+    if(soon<Infinity)phRt=setTimeout(phFetchMissing,soon-now);
   }
+  function phGet(id,v){ phOn[id]=1; phN++;
+    db.ref(ROOT+'/photos/'+id).once('value').then(function(sn){ var u=sn.val(); if(phPv(id)!==v)return; // تغيّرت أثناء التنزيل: تنزل الجديدة
+      if(typeof u==='string'){ phSave(id,v,u); delete PHF[id]; phNew++; if(S.players[id]&&S.players[id].pv===v)S.players[id].photo=u; } else PHF[id]={v:v,at:Infinity}; // ما لها صورة
+    }).catch(function(){ var n=PHF[id]&&PHF[id].v===v?PHF[id].n+1:0; PHF[id]={v:v,n:n,at:Date.now()+Math.min(300000,5000*Math.pow(2,n))}; }) // فشلت: نعيد بعد 5 ثوانٍ ثم 10 ثم 20…
+    .then(function(){ delete phOn[id]; phN--; phFetchMissing(); phPaint(); });
+  }
+  function phPaint(){ // أول صورة تظهر فورًا، ثم رسمة تجمع ما وصل بعد 1 ثم 2 ثم 4 ثم كل 8 ثوانٍ، وآخر رسمة عند الاكتمال
+    if(!phNew||(phT&&phN))return; clearTimeout(phT); phT=setTimeout(phDraw,phN?Math.max(0,phLast+phGap-Date.now()):0);
+  }
+  function phDraw(){ var a=document.activeElement; phT=null; if(!phNew)return;
+    if(a&&a.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])')){ phT=setTimeout(phDraw,1000); return; } // يكتب الآن: ننتظر حتى ينتهي
+    phGap=phN?Math.min(8000,phGap*2||1000):0; phLast=Date.now(); schedRebuild(); }
   // نقل الصور القديمة (داخل بيانات اللاعب) لمسارها المنفصل — مرة وحدة، من جوال مجلس الإدارة
   function photoMigrate(){
     if(migrated||!isCoach)return; var pl=RAWC.players||{}, m={}, n=0, now=Date.now();
@@ -2362,7 +2379,7 @@ function tile(color,icon,filled){return '<span class="ico-tile" style="backgroun
 var PHOK={}; // آخر صورة تأكدنا من صيغتها لكل لاعب (فحص الصورة الكبيرة بطيء، والمقارنة سريعة)
 function photoSrc(p){var u=p&&p.photo;if(typeof u!=='string')return ''; if(p.id&&PHOK[p.id]===u)return u;
   if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u))return ''; if(p.id)PHOK[p.id]=u; return u;}
-function photoHTML(p,cls){var u=photoSrc(p);return u?'<img class="'+cls+'" src="'+u+'" alt="">':'<span class="'+cls+'">'+esc((p&&p.name||'؟').trim().charAt(0))+'</span>';}
+function photoHTML(p,cls){var u=photoSrc(p);if(!u&&p&&p.pv)PHV[p.id]=1;return u?'<img class="'+cls+'" src="'+u+'" alt="">':'<span class="'+cls+'">'+esc((p&&p.name||'؟').trim().charAt(0))+'</span>';}
 function avatar(id,big){return photoHTML(P(id)||{name:pname(id)},'avatar'+(big?' big':''));}
 function mh(title){return '<div class="grabber"></div><div class="m-h"><span class="side"></span><h3>'+title+'</h3><button class="m-x" onclick="closeModal()" aria-label="إغلاق">'+ic('x','xs')+'</button></div>';}
 
@@ -2538,7 +2555,7 @@ function migratePositions(){
   playersArr().forEach(function(p){ if(p._mig&&!migTried[p.id]){ migTried[p.id]=1; m['players/'+p.id+'/pos']=p.pos; m['players/'+p.id+'/pos2']=p.pos2||''; } });
   if(Object.keys(m).length){ putMany(m); toast('تم تحويل مراكز «صانع ألعاب» و«وسط دفاعي» إلى «وسط»'); }
 }
-function render(){ if(!ready)return; MEMO=null; memoRun(render0); } // رسمة داخل رسمة (تعديل محلي) تبدأ بحساب جديد
+function render(){ if(!ready)return; MEMO=null; PHV={}; memoRun(render0); } // رسمة داخل رسمة (تعديل محلي) تبدأ بحساب جديد
 function render0(){
   applyTeamVars();
   if(isCoach) setTimeout(settleVotes,0);
@@ -4449,7 +4466,7 @@ function pitchHTML(s,C){
     sl.forEach(function(x){
       var top = t==='A' ? 96-x.y*0.48 : 4+x.y*0.48;
       var left = t==='A' ? x.x : 100-x.x;
-      var pid=s.teams[t].slots[x.id], p=pid&&P(pid);
+      var pid=s.teams[t].slots[x.id], p=pid&&P(pid); if(p)PHV[pid]=1;
       var act=C?'onclick="openSlot(\''+t+'\',\''+x.id+'\')"':(p?'onclick="openPlayer(\''+pid+'\')"':'');
       var cls='tok '+t+(act?' click':'');
       if(p){
