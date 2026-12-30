@@ -38,6 +38,7 @@ done
 for th in light dark; do
   o=$(timeout 100 node tests/test_guide.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "guide $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done
+o=$(timeout 100 node tests/test_video_index.js 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH\|Error'); echo "video-index ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH\|Error'|head -3; [ "$f" -gt 0 ] && fail=1
 for th in light dark; do
   o=$(timeout 250 node tests/test_video.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "video $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done

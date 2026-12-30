@@ -105,8 +105,11 @@ function gapCost(a,b){ // هل يمكن أن يكون b تكملة a؟
 // وصل المقاطع التي لا منافس لها فقط
 VC.stitch=function(tr){
   var used={},prev={}; tr=tr.slice();
-  tr.forEach(function(a){ var L=tr.filter(function(b){return A0(b)>Z0(a)&&A0(b)-Z0(a)<3&&gapCost(a,b)<1;}); if(L.length!==1)return; var b=L[0];
-    var R=tr.filter(function(z){return z!==a&&Z0(z)<A0(b)&&A0(b)-Z0(z)<3&&gapCost(z,b)<1;}); if(R.length)return; used[a.id]=b;prev[b.id]=a; });
+  // مرتبة بالبداية وبالنهاية، فنفحص الثواني الثلاث المجاورة فقط لا كل المقاطع
+  var S=tr.filter(function(k){return k.t.length;}).sort(function(a,b){return A0(a)-A0(b);}),E=S.slice().sort(function(a,b){return Z0(a)-Z0(b);});
+  var lo=function(a,f,v){var i=0,z=a.length;while(i<z){var m=(i+z)>>1;if(f(a[m])<v)i=m+1;else z=m;}return i;};
+  tr.forEach(function(a){ var L=[],i,t=Z0(a); for(i=lo(S,A0,t);i<S.length&&L.length<2&&A0(S[i])-t<3;i++)if(A0(S[i])>t&&gapCost(a,S[i])<1)L.push(S[i]); if(L.length!==1)return; var b=L[0],R=[],u=A0(b);
+    for(i=lo(E,Z0,u)-1;i>=0&&!R.length&&u-Z0(E[i])<3;i--)if(E[i]!==a&&gapCost(E[i],b)<1)R.push(E[i]); if(R.length)return; used[a.id]=b;prev[b.id]=a; });
   return tr.filter(function(k){return !prev[k.id];}).map(function(k){ var m=k,o={id:k.id,t:k.t.slice(),x:k.x.slice(),y:k.y.slice(),b:k.b.slice(),c:k.c,th:(k.th||[]).slice()};
     while(used[m.id]){m=used[m.id];['t','x','y','b'].forEach(function(f){Array.prototype.push.apply(o[f],m[f]);});o.th=o.th.concat(m.th||[]);} return o; });
 };
@@ -143,17 +146,20 @@ VC.statsOf=function(list){ // list: مقاطع لاعب واحد
 var BW=[1.92,5.09,20.6,-.41,-23.1];
 // px, bg: صفوف RGBA بنفس المقاس. sz(y): قطر الكرة المتوقع بالبكسل. الناتج [x,y,w,h,area,fill,bright,iso]
 VC.blobs=function(px,bg,w,h,sz){
-  var n=w*h,m=new Uint8Array(n),i,j,out=[],st=new Int32Array(4096);
-  for(i=0,j=0;i<n;i++,j+=4){ var a=px[j],b=px[j+1],c=px[j+2],v=a<b?(a<c?a:c):(b<c?b:c); if(v<90)continue; var p=bg[j],q=bg[j+1],r=bg[j+2],g=p<q?(p<r?p:r):(q<r?q:r); if(v-g>40)m[i]=1; }
-  for(i=0;i<n;i++){ if(m[i]!==1)continue; var sp=0,x0=w,x1=0,y0=h,y1=0,A=0,sx=0,sy=0,sv=0,big=false; st[sp++]=i;m[i]=2;
+  var n=w*h,i,j,out=[],K0=blobMem(bg,n),m=K0.m,st=K0.st,gm=K0.g,li=K0.li,ln=0;
+  for(i=0,j=0;i<n;i++,j+=4){ var a=px[j]; if(a<90)continue; var b=px[j+1]; if(b<90)continue; var c=px[j+2]; if(c<90)continue; if((a<b?(a<c?a:c):(b<c?b:c))-gm[i]>40){m[i]=1;li[ln++]=i;} }
+  for(var q0=0;q0<ln;q0++){ i=li[q0]; if(m[i]!==1)continue; var sp=0,x0=w,x1=0,y0=h,y1=0,A=0,sx=0,sy=0,sv=0,big=false; st[sp++]=i;m[i]=2;
     var lim=sz((i/w)|0),max=lim*lim*1.9+6;
     while(sp){ var k=st[--sp],x=k%w,y=(k/w)|0; A++; if(A<=max){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;sx+=x;sy+=y;var z=k*4;sv+=Math.min(px[z],px[z+1],px[z+2]);}else big=true;
       for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){ var X=x+dx,Y=y+dy; if(X<0||Y<0||X>=w||Y>=h)continue; var K=Y*w+X; if(m[K]===1){m[K]=2; if(sp<4096)st[sp++]=K;} } }
     var W=x1-x0+1,H=y1-y0+1; if(big||A<Math.max(4,lim*lim*.12)||W>lim*2.2||H>lim*2)continue;
     var cx=sx/A,cy=sy/A,R=Math.max(W,H)*.5+Math.max(2,lim*.3),rn=0,rc=0; for(var t=0;t<32;t++){ var e=Math.cos(t*Math.PI/16),f=Math.sin(t*Math.PI/16); for(var o=0;o<2;o++){ var u=Math.round(cx+e*(R+o*1.5)),s=Math.round(cy+f*(R+o*1.5)); if(u<0||s<0||u>=w||s>=h)continue; var l=(s*w+u)*4; rn++; if(Math.max(Math.abs(px[l]-bg[l]),Math.abs(px[l+1]-bg[l+1]),Math.abs(px[l+2]-bg[l+2]))<=32)rc++; } }
     out.push([cx,cy,W,H,A,A/(W*H),sv/A,rn?rc/rn:0]); }
+  for(i=0;i<ln;i++)m[li[i]]=0;
   return out;
 };
+// لكل خلفية: أغمق قناة في كل نقطة، وقناع نعيد استعماله. تُحذف مع الخلفية نفسها
+var BM=new WeakMap(); function blobMem(bg,n){ var K=BM.get(bg); if(!K||K.n!==n){ K={n:n,m:new Uint8Array(n),st:new Int32Array(4096),li:[],g:new Uint8Array(n)}; for(var i=0,j=0;i<n;i++,j+=4)K.g[i]=Math.min(bg[j],bg[j+1],bg[j+2]); BM.set(bg,K); } return K; }
 VC.median=function(L){ // خلفية من لقطات متباعدة: وسيط كل نقطة
   var n=L[0].length,k=L.length,o=new Uint8ClampedArray(n),a=new Uint8Array(k); for(var i=0;i<n;i++){ if((i&3)===3){o[i]=255;continue;} for(var j=0;j<k;j++){var v=L[j][i],z=j-1; while(z>=0&&a[z]>v){a[z+1]=a[z];z--;} a[z+1]=v;} o[i]=a[k>>1]; } return o; };
 function bScore(c,ref){ var z=BW[0]*Math.min(1,c[7])+BW[1]*c[5]+BW[2]*(1+(c[6]/ref-1)*BP.br)+BW[3]*Math.min(3,Math.max(c[2]/c[3],c[3]/c[2]))+BW[4]; return Math.max(-1,Math.min(1,z/2.5)); }
@@ -166,12 +172,15 @@ VC.ballTrack=function(f,boxes,mh){
   f.forEach(function(F,fi){ var bx=boxes(F.t); F.c.forEach(function(c){ var h=mh(c[1]),inb=0; bx.forEach(function(b){ var ex=b[2]*.12; if(c[0]>b[0]-ex&&c[0]<b[0]+b[2]+ex&&c[1]>b[1]-b[3]*.05&&c[1]<b[1]+b[3]*1.04)inb=Math.max(inb,c[1]>b[1]+b[3]*.62?1:2); });
     var q=bScore(c,RF),s=q-(inb===2?BP.i2:inb===1?BP.i1:0),d=Math.sqrt(c[2]*c[3]),e=h*.15; if(d>e*1.9||d<e*.3)s-=.4; N.push({fi:fi,t:F.t,x:c[0],y:c[1],h:h,s:s,o:!inb,k:!inb&&c[7]>=.8&&q>0,b:0,p:-1,vx:0,vy:0,u:0}); }); });
   var res=[];
+  // بعد كل مسار نعيد حساب النقاط التي تغيّر ما قبلها فقط. Q: النقاط التي أُخذت أو تغيّرت
   for(var it=0;it<400;it++){ var best=-1,bs=BP.min,st=0;
-    for(var j=0;j<N.length;j++){ var n=N[j]; while(N[st].t<n.t-GAP)st++; if(n.u)continue; n.b=n.s;n.p=-1;n.vx=n.vy=0;
-      for(var i=st;i<j;i++){ var m=N[i]; if(m.u||m.fi>=n.fi)continue; var dt=n.t-m.t,u=1.75/n.h,d2=Math.hypot(n.x-m.x,n.y-m.y)*u; if(d2>VM*dt+.3)continue;
+    var Q=[],qs=0; for(var j=0;j<N.length;j++){ var n=N[j]; while(N[st].t<n.t-GAP)st++; if(n.u){if(n.u===it)Q.push(j);continue;}
+      if(it){ while(qs<Q.length&&Q[qs]<st)qs++; var dirty=false; for(var z=qs;z<Q.length;z++){ var w=N[Q[z]],wx=n.x-w.x,wy=n.y-w.y,wl=(VM*(n.t-w.t)+.3)*n.h/1.75; if(w.fi<n.fi&&wx*wx+wy*wy<=wl*wl*1.000001){dirty=true;break;} } if(!dirty){if(n.b>bs){bs=n.b;best=j;}continue;} }
+      var ob=n.b,op=n.p; n.b=n.s;n.p=-1;n.vx=n.vy=0;
+      for(var i=st;i<j;i++){ var m=N[i]; if(m.u||m.fi>=n.fi)continue; var dt=n.t-m.t,ub=m.b+n.s-BP.g*Math.max(0,dt-.1); if(ub<=n.b)continue; var u=1.75/n.h,ax=n.x-m.x,ay=n.y-m.y,lm=(VM*dt+.3)/u; if(ax*ax+ay*ay>lm*lm*1.000001)continue; var d2=Math.hypot(n.x-m.x,n.y-m.y)*u; if(d2>VM*dt+.3)continue;
         var ex=m.p>=0?Math.hypot(n.x-m.x-m.vx*dt,n.y-m.y-m.vy*dt)*u:d2*.5, v=m.b+n.s-BP.g*Math.max(0,dt-.1)-Math.min(BP.cap,BP.ex*ex/(1+dt*2)); if(v>n.b){n.b=v;n.p=i;n.vx=(n.x-m.x)/dt;n.vy=(n.y-m.y)/dt;} }
-      if(n.b>bs){bs=n.b;best=j;} }
-    if(best<0)break; var P=[],k=best; while(k>=0){P.push(N[k]);k=N[k].p;} P.reverse(); P.forEach(function(n){n.u=1;});
+      if(it&&(n.b!==ob||n.p!==op))Q.push(j); if(n.b>bs){bs=n.b;best=j;} }
+    if(best<0)break; var P=[],k=best; while(k>=0){P.push(N[k]);k=N[k].p;} P.reverse(); P.forEach(function(n){n.u=it+1;});
     var ks=P.filter(function(n){return n.k;}).map(function(n){return n.t;}); P=P.filter(function(n){return ks.filter(function(t){return Math.abs(t-n.t)<=BP.kw;}).length>=BP.k;}); if(P.length<6)continue;
     var a=P[0],far=0; P.forEach(function(n){far=Math.max(far,Math.hypot(n.x-a.x,n.y-a.y)/n.h*1.75);}); if(far<BP.far||P.filter(function(n){return n.o;}).length/P.length<BP.o)continue;
     P=P.filter(function(n){return !res.some(function(r){return n.t>=r[0][0]&&n.t<=r[r.length-1][0];});}); if(P.length>=6)res.push(P.map(function(n){return [n.t,n.x,n.y];})); }
@@ -181,7 +190,8 @@ VC.ballTrack=function(f,boxes,mh){
 // مواقع اللاعبين لحظة t (نقدّر ما بين اللقطتين). shift: إزاحة وقت المقطع
 // حواف المربعات تهتز من لقطة إلى أخرى، فنمهّدها بخط مستقيم على نصف ثانية تقريبًا قبل حساب قرب الكرة من القدم
 function calm(k){ var n=k.t.length,R=TP.calm; if(!R)return k.b; return k.b.map(function(_,i){ var s0=0,s1=0,s2=0,y=[0,0,0,0],z=[0,0,0,0]; for(var j=Math.max(0,i-3);j<Math.min(n,i+4);j++){ var u=k.t[j]-k.t[i]; if(Math.abs(u)>.65)continue; var w=Math.exp(-u*u/(2*R*R)),b=k.b[j],q=[b[0]+b[2]/2,b[1]+b[3],b[2],b[3]]; s0+=w;s1+=w*u;s2+=w*u*u; for(var c=0;c<4;c++){y[c]+=w*q[c];z[c]+=w*u*q[c];} } var D=s0*s2-s1*s1,o=y.map(function(v,c){return D>1e-6?(v*s2-z[c]*s1)/D:v/s0;}); return [o[0]-o[2]/2,o[1]-o[3],o[2],o[3]]; }); }
-VC.boxAt=function(tr,shift){ var B0={}; tr.forEach(function(k,i){B0[i]=calm(k);}); return function(t){ t+=shift||0; var o=[]; tr.forEach(function(k,ki){ var n=k.t.length; if(t<k.t[0]-.25||t>k.t[n-1]+.25)return; var a=0,z=n-1; while(a<z){var m=(a+z)>>1; if(k.t[m]<t)a=m+1;else z=m;} var p=Math.max(0,a-1),h=k.t[a]-k.t[p]; if(h>1.2)return; var f=h>0?Math.max(0,Math.min(1,(t-k.t[p])/h)):0,B=B0[ki][p],Q=B0[ki][a]; o.push({id:k.id,b:B.map(function(v,i){return v+(Q[i]-v)*f;})}); }); return o; }; };
+VC.boxAt=function(tr,shift){ var B0={},IX={}; // IX: المقاطع الموجودة في كل ثانية، حتى لا نمر على كل المقاطع لكل نقطة
+   tr.forEach(function(k,i){B0[i]=calm(k); for(var s=Math.floor(k.t[0]-.25),e=Math.floor(k.t[k.t.length-1]+.25);s<=e;s++)(IX[s]=IX[s]||[]).push(i);}); return function(t){ t+=shift||0; var o=[]; (IX[Math.floor(t)]||[]).forEach(function(ki){ var k=tr[ki],n=k.t.length; if(t<k.t[0]-.25||t>k.t[n-1]+.25)return; var a=0,z=n-1; while(a<z){var m=(a+z)>>1; if(k.t[m]<t)a=m+1;else z=m;} var p=Math.max(0,a-1),h=k.t[a]-k.t[p]; if(h>1.2)return; var f=h>0?Math.max(0,Math.min(1,(t-k.t[p])/h)):0,B=B0[ki][p],Q=B0[ki][a]; o.push({id:k.id,b:B.map(function(v,i){return v+(Q[i]-v)*f;})}); }); return o; }; };
 
 /* ---------- الأحداث: تمريرة، تمريرة مقطوعة، قطع، تسديدة ----------
    ball: نقاط الكرة [t,x,y] مرتبة. at(t): [{id,b}] اللاعبون. team(id): 'A' أو 'B' أو null. C: معايرة المقطع. الناتج [{e,id,t,to}] */
@@ -195,6 +205,7 @@ function mg(s){ var m=1.5; s.L.forEach(function(q){if(q.id!==s.o.id)m=Math.min(m
 VC.touches=function(ball,at,C){
   var n=ball.length,S=ball.map(function(p){ var L=at(p[0]).map(function(q){ var b=q.b,h=b[3],x=b[0]+b[2]/2,y=b[1]+h,f=VC.map(C.H,x,y),e=VC.map(C.H,x,y+h*TP.tol),g=VC.map(C.H,p[1],p[2]+h*.06),X=g[0]-f[0],Y=g[1]-f[1],l=Math.hypot(e[0]-f[0],e[1]-f[1])||1e-6,ux=(e[0]-f[0])/l,uy=(e[1]-f[1])/l,dep=X*ux+Y*uy,lat=X*-uy+Y*ux; dep=Math.sign(dep)*Math.max(0,Math.abs(dep)-l); lat=Math.max(0,Math.abs(lat)-TP.bw); return {id:q.id,d:p[2]<b[1]+h*.3?9:Math.hypot(dep,lat),X:X,Y:Y,h:h}; });
     var g=VC.map(C.H,p[1],p[2]+(L.length?L[0].h*.06:3)); return {t:p[0],x:p[1],y:p[2],m:g,A:L,L:L.filter(function(q){return q.d<TP.far;}).sort(function(a,b){return a.d-b.d;}).slice(0,4)}; });
+  S.so=S.every(function(p,i){return !i||p.t>=S[i-1].t;}); // غالبًا مرتبة بالوقت، إلا إذا أحاط مسار للكرة بمسار آخر
   // سرعة الكرة بالنسبة لكل لاعب قريب، وأقل قيمة من عدة جيران حتى لا تخدعنا هزّة لحظية
   var dts=[]; for(var z0=1;z0<n;z0++)dts.push(S[z0].t-S[z0-1].t); dts.sort(function(a,b){return a-b;}); var step=dts[dts.length>>1]||.1,nb=Math.max(1,Math.round(.2/step)),pw=Math.min(1,step/.1); // الكلفة لكل ثانية لا لكل لقطة
   // تغيّر سرعة الكرة فجأة = لمسها أحد. والكرة الحرة لا تغيّر سرعتها فجأة
@@ -209,7 +220,7 @@ VC.touches=function(ball,at,C){
   // الركلة القوية: الكرة انطلقت فجأة، فآخر من كان قريبًا منها هو من ركلها ولو لم يطل بقاؤها عنده
   var sp=function(i,j){var a=S[i],b=S[j]; return a&&b&&b.t-a.t>.05&&b.t-a.t<.5?Math.hypot(b.m[0]-a.m[0],b.m[1]-a.m[1])/(b.t-a.t):0;};
   for(i=nb;i<n-nb;i++){ var v1=sp(i,i+nb); if(v1<TP.kv||v1<sp(i-nb,i)+TP.kd||v1<sp(i-1,i-1+nb)||v1<sp(i+1,i+1+nb))continue; var j,bq=null,bi=0; for(j=Math.max(0,i-nb);j<=i;j++)S[j].L.forEach(function(q){ if(q.d<TP.kr&&(!bq||q.d<bq.d)){bq=q;bi=j;} }); if(!bq)continue;
-    var pv=null,ps=0; O.forEach(function(l,z){if(l.a<=S[i].t+.01){pv=l;ps=z+1;}}); if(pv&&pv.z>=S[bi].t-.15)continue;
+    var ps=S.so?0:O.length,pz=O.length; while(!S.so&&ps&&!(O[ps-1].a<=S[i].t+.01))ps--; while(ps<pz){var pm=(ps+pz)>>1; if(O[pm].a<=S[i].t+.01)ps=pm+1;else pz=pm;} var pv=ps?O[ps-1]:null; if(pv&&pv.z>=S[bi].t-.15)continue;
     if(pv&&pv.id===bq.id&&S[bi].t-pv.z<1.5){pv.z=S[bi].t;pv.j=bi;pv.m1=S[bi].m;continue;} if(O[ps]&&O[ps].id===bq.id&&O[ps].a-S[bi].t<.3)continue;
     var ob={id:bq.id,c:bq.c,q:bq},old=S[bi].o; S[bi].o=ob; O.splice(ps,0,{id:bq.id,I:[bi],h:bq.h,t1:S[bi].t,i:bi,j:bi,a:S[bi].t,z:S[bi].t,m0:S[bi].m,m1:S[bi].m,n:1,m:mg(S[bi]),d:bq.d}); }
   S.pw=pw; return {S:S,T:O};
@@ -263,13 +274,14 @@ function cut(l,t,cx,cy,o){ var r=t.r,n=0,m=0; if(cx<r+2||cy<r+2||cx>l.w-r-3||cy>
 VC.Aligner.prototype.step=function(g){
   var L=pyr(g,this.w,this.h),A=this.A,l2=L[2],buf=new Float32Array(225),P=this.P,self=this;
   // 1) إزاحة عامة على الصورة المصغّرة
-  var bx=0,by=0,bs=1e18,Q=P.filter(function(p){return p.T[2];}),cost=function(dx,dy){ var s=0,n=0; for(var i=0;i<Q.length;i++){ var p=Q[i],x=(A[0]*p.x+A[1]*p.y+A[2]+.5)/4-.5+dx,y=(A[3]*p.x+A[4]*p.y+A[5]+.5)/4-.5+dy; if(!cut(l2,p.T[2],x,y,buf))continue; var e=0,t=p.T[2].v; for(var k=0;k<81;k+=2)e+=Math.min(50,Math.abs(buf[k]-t[k])); s+=e;n++; } return n>=5?s/n+(Math.abs(dx)+Math.abs(dy))*2:1e18; };
-  var S=this.lost?16:6; for(var y=-S;y<=S;y++)for(var x=-S;x<=S;x++){var c=cost(x,y);if(c<bs){bs=c;bx=x;by=y;}}
+  // lim: نترك الموضع حالما يصير أسوأ من أفضل موضع
+  var bx=0,by=0,bs=1e18,Q=P.filter(function(p){return p.T[2];}),cost=function(dx,dy,lim){ var s=0,n=0,pen=(Math.abs(dx)+Math.abs(dy))*2; for(var i=0;i<Q.length;i++){ var p=Q[i],x=(A[0]*p.x+A[1]*p.y+A[2]+.5)/4-.5+dx,y=(A[3]*p.x+A[4]*p.y+A[5]+.5)/4-.5+dy; if(!cut(l2,p.T[2],x,y,buf))continue; var e=0,t=p.T[2].v; for(var k=0;k<81;k+=2)e+=Math.min(50,Math.abs(buf[k]-t[k])); s+=e;n++; if(s/Q.length+pen>lim)return 1e18; } return n>=5?s/n+pen:1e18; };
+  var S=this.lost?16:6,c0=cost(0,0,1e18); for(var y=-S;y<=S;y++)for(var x=-S;x<=S;x++){var c=cost(x,y,Math.min(bs,c0)+1e-6);if(c<bs){bs=c;bx=x;by=y;}}
   if(bs>=1e18)return this.miss();
   // 2) ضبط أدق لكل رقعة
   var M=[]; P.forEach(function(p){ var X=A[0]*p.x+A[1]*p.y+A[2]+bx*4,Y=A[3]*p.x+A[4]*p.y+A[5]+by*4,ok=true;
     [1,0].forEach(function(z){ var t=p.T[z],l=L[z],s=1<<z; if(!t||!ok){ok=ok&&z===1;return;} var cx=(X+.5)/s-.5,cy=(Y+.5)/s-.5,r=t.r,w=2*r+1;
-      var a=0,b=0,d=0,gx=[],gy=[]; for(var v=0;v<w;v++)for(var u=0;u<w;u++){var k=v*w+u,ex=(t.v[v*w+Math.min(w-1,u+1)]-t.v[v*w+Math.max(0,u-1)])/((u===0||u===w-1)?1:2),ey=(t.v[Math.min(w-1,v+1)*w+u]-t.v[Math.max(0,v-1)*w+u])/((v===0||v===w-1)?1:2);gx[k]=ex;gy[k]=ey;a+=ex*ex;b+=ex*ey;d+=ey*ey;}
+      var a=0,b=0,d=0,gx,gy; if(t.gx){gx=t.gx;gy=t.gy;a=t.a;b=t.bb;d=t.d;} else { gx=new Float64Array(w*w);gy=new Float64Array(w*w); for(var v=0;v<w;v++)for(var u=0;u<w;u++){var k=v*w+u,ex=(t.v[v*w+Math.min(w-1,u+1)]-t.v[v*w+Math.max(0,u-1)])/((u===0||u===w-1)?1:2),ey=(t.v[Math.min(w-1,v+1)*w+u]-t.v[Math.max(0,v-1)*w+u])/((v===0||v===w-1)?1:2);gx[k]=ex;gy[k]=ey;a+=ex*ex;b+=ex*ey;d+=ey*ey;} t.gx=gx;t.gy=gy;t.a=a;t.bb=b;t.d=d; }
       var D=a*d-b*b,ox=cx,oy=cy; if(D<1e-3){ok=false;return;} for(var it=0;it<8;it++){ if(!cut(l,t,cx,cy,buf)){ok=false;return;} var p1=0,p2=0,er=0; for(var k2=0;k2<w*w;k2++){var e=t.v[k2]-buf[k2];p1+=e*gx[k2];p2+=e*gy[k2];er+=Math.abs(e);} var dx=(d*p1-b*p2)/D,dy=(a*p2-b*p1)/D; dx=Math.max(-2,Math.min(2,dx));dy=Math.max(-2,Math.min(2,dy)); cx+=dx;cy+=dy; if(Math.abs(dx)+Math.abs(dy)<.02)break; }
       if(Math.hypot(cx-ox,cy-oy)>6){ok=false;return;} X=(cx+.5)*s-.5;Y=(cy+.5)*s-.5; });
     if(ok)M.push([p.x,p.y,X,Y]); });
@@ -294,7 +306,7 @@ VC.events=function(ball,at,team,C,diff){
   var q=VC.touches(ball,at,C),S=q.S,T=q.T,E=[];
   T.forEach(function(a,n){ var b=T[n+1],next=b&&b.a-a.z<4?b:null,ta=team(a.id),tb=next&&team(next.id);
     // التسديدة: كرة سريعة متجهة إلى المرمى، ولا يستلمها زميل
-    var F=S.slice(a.j,next?next.i+1:S.length).filter(function(p){return p.t-a.z<1.6;}),shot=false;
+    var F=[],shot=false; for(var fz=a.j,fe=next?next.i+1:S.length;fz<fe;fz++){ if(S[fz].t-a.z<1.6)F.push(S[fz]); else if(S.so)break; }
     if(ta&&F.length>=3&&!(next&&tb===ta)){ var M=F.map(function(p){var m=VC.map(C.H,p.x,p.y);return [m[0],m[1],p.t];}),p0=M[0],pz=M[M.length-1],v=0; M.forEach(function(m,i){for(var z=i+1;z<M.length;z++){var dt=M[z][2]-m[2]; if(dt<.18)continue; v=Math.max(v,Math.hypot(M[z][0]-m[0],M[z][1]-m[1])/dt); break;}});
       if(v>=8&&v<50)[0,C.L].forEach(function(g){ var q=M.reduce(function(b,m){return Math.abs(m[0]-g)<Math.abs(b[0]-g)?m:b;},p0),dx=q[0]-p0[0],D=Math.abs(g-p0[0]),dist=Math.hypot(D,C.W/2-p0[1]); if((g-p0[0])*dx<=0||Math.abs(dx)<Math.min(1.5,D*.4))return;
         var y=p0[1]+(q[1]-p0[1])*(g-p0[0])/dx; if(Math.abs(y-C.W/2)<=(C.g||5)/2+2.5&&dist<=Math.min(30,C.L*.6)&&Math.abs(g-q[0])<=Math.max(4,D*.45))shot=true; }); }
