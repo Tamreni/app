@@ -2,42 +2,55 @@
 // Caches static assets; never intercepts cross-origin requests
 // (so Firebase Realtime DB / Google Fonts work normally).
 var CACHE = 'wc2026-v51';
-var ASSETS = [
-  './',
-  './index.html',
-  './saff-ar.html',
-  './gulf27.html',
-  './manifest-en.json',
-  './manifest-ar.json',
-  './manifest-gulf.json',
-  './icon-en-192.png',
-  './icon-en-512.png',
-  './icon-saff-192.png',
-  './icon-saff-512.png',
-  './icon-gulf-192.png',
-  './icon-gulf-512.png',
-  './gulf27-trophy.png',
-  './prize-jersey.png',
-  './gulf27-logo.png',
-  './wc26.png',
-  './saff-white.png',
-  './logo-dark.png'
-];
+// لكل تطبيق ملفات أول شاشة عنده بس (الصفحة نفسها تنحفظ معها). أول زيارة تحفظ التطبيق المفتوح فقط،
+// وبقية تطبيقات الموقع تنحفظ لما تنفتح: كان التثبيت ينزّل ملفاتها كلها ويزاحم أول تحميل.
+var SHELL = {
+  'index.html':    ['./manifest-en.json', './wc26.png', './logo-dark.png'],
+  'saff-ar.html':  ['./manifest-ar.json', './wc26.png', './saff-white.png'],
+  'gulf27.html':   ['./manifest-gulf.json', './saff-white.png'],
+  'training.html': ['./manifest-training.json', './saff.png', './saff-white.png'],
+  'elite.html':    ['./manifest-elite.json', './emblem.png?v=3'],
+  'sports.html':   ['./manifest-sports.json?v=3', './icon-sports-192.png?v=3']
+};
+// مفتاح الصفحة بدون ?g= وغيره: نفس الملف لكل الروابط، فتفتح بدون إنترنت من أي رابط لها
+function pageKey(u){ return new URL(u, self.location).pathname.replace(/\/$/, '/index.html'); }
+// force-cache: الصفحة نزّلتها قبل لحظات، فتُؤخذ من ذاكرة المتصفح بدون تنزيل ثاني. والناقص ما يوقف التثبيت
+function keep(c, u, key, only){
+  return fetch(new Request(u, only ? {cache:'only-if-cached', mode:'same-origin'} : {cache:'force-cache'})).then(function(r){ if(r.ok) return c.put(key, r); }).catch(function(){});
+}
 
+// نسخة أقدم من المحفوظ: انقل صفحاتها وصورها الناقصة قبل حذفها، عشان ما يفقد أحد تطبيقًا كان يفتح عنده بدون إنترنت
+function moveOld(k){
+  return Promise.all([caches.open(CACHE), caches.open(k)]).then(function(x){
+    var c = x[0], o = x[1];
+    return o.keys().then(function(rs){
+      return Promise.all(rs.filter(function(q){
+        var u = new URL(q.url);
+        return /(\/|\.(html|json|js|png|jpe?g|svg|webp))$/.test(u.pathname) && !/\/vision\//.test(u.pathname) && !/[?&]v=\d{10}/.test(u.search);
+      }).map(function(q){
+        return c.match(q).then(function(has){ return has || o.match(q).then(function(r){ return r && c.put(q, r); }); });
+      }));
+    });
+  }).then(function(){ return caches.delete(k); }).catch(function(){});
+}
 self.addEventListener('install', function(e){
   e.waitUntil(
-    caches.open(CACHE).then(function(c){
-      return Promise.all(ASSETS.map(function(a){
-        return c.add(a).catch(function(){/* ignore missing */});
-      }));
-    }).then(function(){ return self.skipWaiting(); })
+    Promise.all([caches.open(CACHE), self.clients.matchAll({type:'window', includeUncontrolled:true})]).then(function(x){
+      var seen = {}, jobs = [];
+      x[1].forEach(function(w){
+        var k = pageKey(w.url); if(seen[k]) return; seen[k] = 1;
+        jobs.push(keep(x[0], w.url.split('#')[0], k));
+        (SHELL[k.split('/').pop().replace('-rooms', '')] || []).forEach(function(a){ jobs.push(keep(x[0], a, a, /training/.test(k))); }); // شعار ساف: نسخة لكل مظهر، نحفظ اللي نزّلته الصفحة بس
+      });
+      return Promise.all(jobs);
+    }).catch(function(){}).then(function(){ return self.skipWaiting(); })
   );
 });
 
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(ks){
-      return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));
+      return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(moveOld));
     }).then(function(){ return self.clients.claim(); })
   );
 });
@@ -52,11 +65,10 @@ self.addEventListener('fetch', function(e){
   if(req.mode === 'navigate'){
     e.respondWith(
       fetch(req).then(function(r){
-        var cp = r.clone();
-        caches.open(CACHE).then(function(c){ c.put(req, cp); });
+        if(r.ok){ var cp = r.clone(); e.waitUntil(caches.open(CACHE).then(function(c){ return c.put(pageKey(req.url), cp); }).catch(function(){})); }
         return r;
       }).catch(function(){
-        return caches.match(req).then(function(r){ return r || caches.match('./index.html'); });
+        return caches.match(pageKey(req.url)).then(function(r){ return r || caches.match(req); }).then(function(r){ return r || caches.match('./index.html'); }).then(function(r){ return r || Response.error(); });
       })
     );
     return;
