@@ -76,8 +76,8 @@ function weekAfter(s){ var n=weekNext(startTs(s)); return n?startTs(n):startTs(s
 function mgrOf(s){ if(!s)return null; if(s.mgr&&P(s.mgr))return {id:s.mgr,name:pname(s.mgr)}; var n=String(s.mgrName||'').trim(); return n?{name:n}:null; }
 function staffHTML(s,C){
   var one=function(id,r,t,icon,act){ if(!r&&!C)return '';
-    var face=r&&r.id?avatar(r.id):'<span class="avatar">'+(r?esc(r.name.charAt(0)):ic(icon,'s'))+'</span>';
-    var click=C&&!(MGR&&id==='mgr')?act:r.id?'openPlayer(\''+r.id+'\')':'';
+    var sx=r&&r.st&&stfGet(r.st), face=r&&r.id?avatar(r.id):sx?stfFace(sx,'avatar'):'<span class="avatar">'+(r?esc(r.name.charAt(0)):ic(icon,'s'))+'</span>';
+    var click=C&&!(MGR&&id==='mgr')?act:r.id?'openPlayer(\''+r.id+'\')':sx?'stfView(\''+r.st+'\')':'';
     return '<div class="cell'+(click?' tap':'')+'" id="'+id+'Row"'+(click?' onclick="'+click+'"':'')+'>'+face+'<div class="body"><div class="s">'+t+'</div><div class="t" id="'+id+'Name">'+(r?esc(r.name):'<span class="muted">اختر</span>')+'</div></div></div>'; };
   var h=one('ref',refOf(s),'الحكم','whistle','openRef()')+one('mgr',mgrOf(s),'الإداري','people','openMgr()');
   return h?'<div class="card ss-staff" id="staffCard">'+h+'</div>':'';

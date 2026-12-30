@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-padel.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-padel.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()+'\n'+open('sports-staff.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               # رابط التجربة ?try=padel يفتح رياضة معلّقة على هذا الجهاز وحده
@@ -123,7 +123,7 @@ CHANGES=[
  # ===== الجولة: التصويت قد يكون متوقفًا، واللاعب يستطيع إضافة نفسه =====
  ("function tourVote(){return true;}","function tourVote(){return !!ruleCfg('vo');}",1),
  ("بعدها تستطيع التصويت وتسجيل حضورك.'","وإذا لم تجد اسمك فأضف نفسك من صفحة الدخول.'",1),
- ("return NEWS.filter(function(n){return sn.indexOf(n.id)<0;});","return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach);});",1),
+ ("return NEWS.filter(function(n){return sn.indexOf(n.id)<0;});","return NEWS.filter(function(n){return sn.indexOf(n.id)<0&&(!n.coach||isCoach)&&(!n.need||n.need());});",1),
  ("تطلع صورة جاهزة ترسلها في القروب.</div>'","تطلع صورة جاهزة ترسلها في القروب.</div><button class=\"btn gray block\" id=\"guideLink\" style=\"margin-top:12px\" onclick=\"closeModal();guideOpen()\">متى أرسل كل صورة؟</button>'",1),
  (".sim-hero .sh-ic{",'''.gd-row{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:.5px solid var(--sep)}.gd-row>div{flex:1;min-width:0}.gd-row b{display:block;font-size:16px}.gd-row div span{display:block;font-size:14px;color:var(--label2);line-height:1.5}
 .gd-n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}.gd-warn{margin-top:10px;padding:12px;border-radius:12px;background:var(--fill);font-size:14px;font-weight:700;line-height:1.6}
@@ -228,6 +228,12 @@ CHANGES=[
  ('الحفظ مرفوض من قاعدة البيانات. تأكد أنك نشرت القواعد الجديدة في Firebase.','الحفظ مرفوض. حدّث الصفحة، وإذا تكرر ادخل بكلمة السر من جديد.',1),
  # ===== طلبات المستخدم (27 ديسمبر): بدون «الإعدادات والنسخ الاحتياطي»، والعمر والجوال اختياريان، وبدون رمز القرد =====
  ('  if(isCoach) h+=\'<div class="card" style="margin-top:26px"><div class="cell tap ind" onclick="openSettings()">\'+tile(\'#8E8E93\',\'gear\')+\'<div class="body"><div class="t">الإعدادات والنسخ الاحتياطي</div></div>\'+chev()+\'</div></div>\';\n','  if(isCoach) h+=rulesCell(26);\n',1),
+ # ===== «الإدارة والحكام» (sports-staff.js) =====
+ ("archive:renderArchive,stats:renderStats})[curTab]","archive:renderArchive,stats:renderStats,staff:renderStaff})[curTab]",1),
+ ("h+=crowdCardH(); h+=injHomeH();","h+=crowdCardH(); h+=stfHomeH(); h+=injHomeH();",1),
+ ("if(rf&&rf.id&&ids.indexOf(rf.id)<0) ids.push(rf.id);","var rk=rf&&(rf.id||rf.st); if(rk&&ids.indexOf(rk)<0) ids.push(rk);",1),
+ ("return loadImg(photoSrc(P(id)));}))).then(function(r){\n    var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});\n    var url; try{url=drawLineup2(","return loadImg(photoSrc(P(id)||stfP(id)));}))).then(function(r){\n    var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});\n    var url; try{url=drawLineup2(",1),
+ ("im=REF.id&&ph[REF.id];","im=ph[REF.id||REF.st];",1),
  ('🙈 ','',4),
  ('رقم الجوال (للواتساب، يشوفه مجلس الإدارة بس)','رقم الجوال (اختياري، للواتساب ويشوفه مجلس الإدارة بس)',1),
  ('\'<span class="lbl">العمر</span><input class="field num" id="f_age"','\'<span class="lbl">العمر (اختياري)</span><input class="field num" id="f_age"',1),

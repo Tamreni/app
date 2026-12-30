@@ -1,0 +1,131 @@
+/* ===== «الإدارة والحكام»: صفحة مستقلة ببطاقات مثل بطاقات اللاعبين — «تمريني» فقط =====
+   settings/staff/<id> = {n: الاسم، b: 1 في مجلس الإدارة، r: 1 حكم، t: المنصب، pid: اللاعب إذا كان مسجّلًا، pv: رقم نسخة الصورة، at: وقت الإضافة}
+   الصورة في photos/<id>. إذا كان pid موجودًا فالاسم والصورة من ملف اللاعب. ما تحتاج قواعد Firebase جديدة (يكتبها مجلس الإدارة ويقرؤها الجميع).
+   الحكم في التمرين: لاعب = sessions/<id>/ref، وغيره = refName بالاسم، والصورة تُعرف من الاسم (stfByName). */
+var STF_Q='', STF=null;
+function stfGet(id){ var x=((S.settings||{}).staff||{})[id]; return x&&(x.n||x.pid)&&(x.b||x.r)?Object.assign({},x,{id:id}):null; }
+function stfName(x){ return x.pid&&P(x.pid)?pname(x.pid):(x.n||'؟'); }
+function stfRank(x){ var t=nmAr(x.t); return !t?2:/نايب/.test(t)?1:/رييس/.test(t)?0:2; } // الرئيس ثم النائب ثم الباقون بترتيب إضافتهم
+function stfArr(k){ return Object.keys((S.settings||{}).staff||{}).map(stfGet).filter(function(x){return x&&(!k||x[k]);}).sort(function(a,b){return (k==='b'?stfRank(a)-stfRank(b):0)||(a.at||0)-(b.at||0);}); }
+function stfPhoto(x){
+  if(x.pid&&P(x.pid))return P(x.pid).photo||''; if(!x.pv)return '';
+  if(mode!=='cloud')return (LOCAL.photos||{})[x.id]||'';
+  if(PH[x.id]&&PH[x.id].v===x.pv)return PH[x.id].url;
+  if(PHF[x.id]!==x.pv){ PHF[x.id]=x.pv; db.ref(ROOT+'/photos/'+x.id).once('value').then(function(sn){var u=sn.val(); if(typeof u==='string'){phSave(x.id,x.pv,u); if(window._phRebuild)window._phRebuild();}}).catch(function(){PHF[x.id]=0;}); }
+  return '';
+}
+function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
+function stfFace(x,cls){ return photoHTML(stfP(x.id),cls); }
+function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
+function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
+function stfCnt(n){ return n===1?'تمرين واحد':n===2?'تمرينين':n+(n%100>=3&&n%100<=10?' تمارين':' تمرينًا'); }
+function stfNum(b,r){ var o=[]; if(b)o.push(b===1?'عضو إدارة':b===2?'عضوا إدارة':b+(b%100>=3&&b%100<=10?' أعضاء إدارة':' عضو إدارة')); if(r)o.push(r===1?'حكم واحد':r===2?'حكمان':r+(r%100>=3&&r%100<=10?' حكام':' حكمًا')); return o.join(' · '); }
+
+/* ---------- الصفحة ---------- */
+TITLES.staff='الإدارة والحكام';
+(function(){ var e=document.createElement('section'); e.className='page'; e.id='pg-staff'; var a=document.getElementById('pg-stats'); a.parentNode.insertBefore(e,a.nextSibling); })();
+function stfOpen(){ if(curTab!=='staff')STF_Q=''; go('staff'); var b=document.querySelector('.tab[data-t=home]'); if(b)b.classList.add('active'); }
+function stfCard(x,k){
+  var n=k==='r'?stfRefs(x).length:0, sub=k==='b'?(x.t?esc(x.t):'عضو مجلس الإدارة'):(n?'حكّم '+stfCnt(n):'حكم');
+  return '<div class="pcard stf-c" data-id="'+x.id+'" data-n="'+esc(stfName(x))+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
+}
+function renderStaff(el){
+  var B=stfArr('b'), R=stfArr('r'), all=stfArr(), C=isCoach&&!MGR;
+  var h='<button class="rl-back" id="stfBack" onclick="go(\'home\')">‹ الرئيسية</button>'+largeTitle('الإدارة والحكام',all.length?stfNum(B.length,R.length):'',C?'<button class="round-btn" id="stfAdd" onclick="stfForm()" aria-label="إضافة عضو إدارة أو حكم">'+ic('plus','s')+'</button>':'');
+  if(!all.length) h+=emptyBox('people','لم يُضف أحد بعد',C?'أضف أعضاء مجلس الإدارة والحكام، فيعرفهم الجميع.<br><button class="btn sm" id="stfFirst" style="margin-top:14px" onclick="stfForm()">'+ic('plus','xs')+'إضافة أول شخص</button>':'سيظهر هنا أعضاء مجلس الإدارة والحكام.');
+  else {
+    if(all.length>=5) h+='<div class="search" style="margin-bottom:6px">'+ic('search','s')+'<input id="stfQ" type="search" autocomplete="off" placeholder="بحث بالاسم" aria-label="بحث بالاسم" value="'+esc(STF_Q)+'" oninput="STF_Q=this.value;stfFilter()"></div>'; else STF_Q='';
+    var sec=function(L,t,k){ return L.length?'<div class="stf-sec">'+gh(t)+'<div class="cards">'+L.map(function(x){return stfCard(x,k);}).join('')+'</div></div>':''; };
+    h+=sec(B,'مجلس الإدارة','b')+sec(R,'الحكام','r')+'<div id="stfNone" style="display:none">'+emptyBox('search','لا توجد نتائج','')+'</div>';
+  }
+  // الصفحة تُرسم من جديد مع كل تحديث: نحافظ على مكان الكتابة في البحث
+  var f=document.activeElement&&document.activeElement.id==='stfQ'; el.innerHTML=h; stfFilter(); if(f){var i=document.getElementById('stfQ'); if(i){i.focus({preventScroll:true}); try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}}}
+}
+function stfFilter(){
+  var q=STF_Q.trim(), n=0; document.querySelectorAll('#pg-staff .stf-sec').forEach(function(s){ var k=0; s.querySelectorAll('.stf-c').forEach(function(c){ var ok=!q||qHit(c.getAttribute('data-n'),q); c.style.display=ok?'':'none'; if(ok)k++; }); s.style.display=k?'':'none'; n+=k; });
+  var e=document.getElementById('stfNone'); if(e)e.style.display=n?'none':'';
+}
+// بطاقة الرئيسية: للإدارة دائمًا، وللاعبين بعد إضافة أول شخص
+function stfHomeH(){
+  if(SBX)return ''; var L=stfArr('b').concat(stfArr('r')).filter(function(x,i,a){return a.findIndex(function(y){return y.id===x.id;})===i;}); if(!L.length&&!isCoach)return '';
+  return '<div class="sim-hero" id="staffHome" style="background:linear-gradient(135deg,#0B4F4A,#17857A);box-shadow:0 8px 20px rgba(11,79,74,.24)" onclick="stfOpen()">'+(L.length?'<div class="stf-stack">'+L.slice(0,3).map(function(x){return stfFace(x,'avatar');}).join('')+'</div>':'<div class="sh-ic">🤝</div>')+
+    '<div class="sh-b"><div class="sh-t">الإدارة والحكام</div><div class="sh-s">'+(L.length?stfNum(stfArr('b').length,stfArr('r').length):'عرّف اللاعبين بمن يدير التمرين ويحكّمه')+'</div></div><span class="sh-go" style="color:#0B4F4A">'+(L.length?'عرض':'أضف')+'</span></div>';
+}
+
+/* ---------- ملف الشخص ---------- */
+function stfView(id){
+  if(!stfGet(id))return; openModal('');
+  var draw=function(){ var x=stfGet(id); if(!x){closeModal();return;}
+    var C=isCoach&&!MGR, L=x.r?stfRefs(x):[], h=mh(''), pl=x.pid&&P(x.pid)&&(!P(x.pid).hidden||isCoach); if(C)h=h.replace('<span class="side"></span>','<button class="m-edit" id="stfEdit" onclick="stfForm(\''+id+'\')">'+ic('pencil','xs')+'تعديل</button>');
+    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big')+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(x.t||'عضو مجلس الإدارة')+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
+    if(pl) h+='<div class="card" style="margin-top:16px"><div class="cell tap ind" id="stfPl" onclick="openPlayer(\''+x.pid+'\')">'+tile('var(--tint)','people')+'<div class="body"><div class="t">ملفه لاعبًا</div><div class="s">تقييمه وطاقاته وإحصائياته</div></div>'+chev()+'</div></div>';
+    if(x.r) h+=gh('<span style="font-size:17px">التمارين التي حكّمها'+(L.length?' <span class="num muted">'+L.length+'</span>':'')+'</span>')+'<div class="card">'+(L.length?L.slice(0,10).map(function(s){return '<div class="cell tap ind stf-ses" onclick="openSessionDetail(\''+s.id+'\')">'+dateTile(s.date)+'<div class="body"><div class="t">'+(sessLabel(s)?esc(sessLabel(s)):'تمرين')+'</div><div class="s">'+niceDate(s.date)+'</div></div>'+chev()+'</div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لم يحكّم أي تمرين منتهٍ بعد.</div></div></div>')+'</div>'+(L.length>10?'<div class="foot">تظهر آخر 10 تمارين.</div>':'');
+    setModal(h); };
+  draw(); modalRefresh=draw;
+}
+
+/* ---------- الإضافة والتعديل (مجلس الإدارة) ---------- */
+function stfForm(id){
+  if(!isCoach||MGR)return; var x=id&&stfGet(id); if(id&&!x)return;
+  var taken={}; stfArr().forEach(function(y){if(y.pid&&y.id!==id)taken[y.pid]=1;});
+  STF={id:id||'',b:x?!!x.b:false,r:x?!!x.r:false,src:x?(x.pid&&P(x.pid)?'p':'o'):(playersArr().length?'p':'o'),old:x?stfPhoto(x):''};
+  pf={id:null,p:{name:x&&STF.src==='o'?stfName(x):'',photo:x&&STF.src==='o'?STF.old:''}};
+  var ps=playersArr().filter(function(p){return !taken[p.id];}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
+  if(x&&x.pid&&P(x.pid)&&!ps.some(function(p){return p.id===x.pid;}))ps.unshift(P(x.pid));
+  openModal(mh(x?'تعديل البيانات':'إضافة شخص')+
+    '<span class="lbl">دوره <span style="opacity:.7">(يمكن اختيار الاثنين)</span></span><div class="stf-two"><button type="button" class="stf-role" id="stfB" onclick="STF.b=!STF.b;stfSync()">'+ic('people','s')+'مجلس الإدارة</button><button type="button" class="stf-role" id="stfR" onclick="STF.r=!STF.r;stfSync()">'+ic('whistle','s')+'حكم</button></div>'+
+    '<span class="lbl">من هو؟</span><div class="seg" id="stfSrc"><button type="button" data-k="p" onclick="STF.src=\'p\';stfSync()">لاعب مسجّل</button><button type="button" data-k="o" onclick="STF.src=\'o\';stfSync()">من خارج اللاعبين</button></div>'+
+    '<div id="stfBoxP" style="margin-top:12px"><select class="field" id="stfPid" aria-label="اختر اللاعب"><option value="">— اختر اللاعب —</option>'+ps.map(function(p){return '<option value="'+p.id+'"'+(x&&x.pid===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('')+'</select><div class="foot" style="margin-top:8px">اسمه وصورته من ملفه، ويتحدّثان معه.</div></div>'+
+    '<div id="stfBoxO" style="margin-top:14px"><div class="photo-edit"><div id="f_pv">'+pfPhotoBox()+'</div><div class="hstack"><label class="btn sm tinted" style="cursor:pointer">'+ic('cam','xs')+'اختيار صورة<input type="file" accept="image/*" id="f_file" style="display:none" onchange="pickPhoto(this)"></label><button type="button" class="btn sm gray" onclick="pf.p.photo=\'\';document.getElementById(\'f_pv\').innerHTML=pfPhotoBox()">إزالة</button></div></div><span class="lbl">الاسم</span><input class="field" id="stfN" maxlength="30" autocomplete="off" placeholder="مثال: أبو سالم" value="'+esc(pf.p.name)+'" oninput="pf.p.name=this.value"></div>'+
+    '<div id="stfBoxT"><span class="lbl">المنصب (اختياري)</span><input class="field" id="stfT" maxlength="30" autocomplete="off" placeholder="مثال: رئيس مجلس الإدارة" value="'+esc(x&&x.t||'')+'"></div>'+
+    '<div class="m-foot">'+(x?'<button class="btn danger" id="stfDel" onclick="stfDelete(\''+id+'\')">حذف</button>':'')+'<button class="btn" id="stfSave" onclick="stfSaveForm()">حفظ</button></div>');
+  stfSync();
+}
+function stfSync(){
+  var g=function(i){return document.getElementById(i);}; g('stfB').classList.toggle('on',STF.b); g('stfR').classList.toggle('on',STF.r); g('stfB').setAttribute('aria-pressed',STF.b); g('stfR').setAttribute('aria-pressed',STF.r);
+  document.querySelectorAll('#stfSrc button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-k')===STF.src);});
+  g('stfBoxP').style.display=STF.src==='p'?'':'none'; g('stfBoxO').style.display=STF.src==='o'?'':'none'; g('stfBoxT').style.display=STF.b?'':'none';
+}
+function stfSaveForm(){
+  if(!isCoach||MGR||!STF)return; var old=STF.id&&stfGet(STF.id), pid=STF.src==='p'?document.getElementById('stfPid').value:'', n=(STF.src==='p'?(pid&&P(pid)?pname(pid):''):document.getElementById('stfN').value).trim().replace(/\s+/g,' ');
+  if(!STF.b&&!STF.r){toast('⚠️ اختر دوره: مجلس الإدارة أو حكم');return;}
+  if(!n){toast(STF.src==='p'?'⚠️ اختر اللاعب':'⚠️ اكتب الاسم');return;}
+  if(stfArr().some(function(y){return y.id!==STF.id&&((pid&&y.pid===pid)||nmAr(stfName(y))===nmAr(n));})){toast('⚠️ هذا الاسم موجود في القائمة. عدّل بطاقته بدل إضافته مرة ثانية');return;}
+  var id=STF.id||uid('f'), rec={n:n,at:old&&old.at||Date.now()}, m={}, t=document.getElementById('stfT').value.trim(), u=pid?'':photoSrc(pf.p);
+  if(STF.b)rec.b=1; if(STF.r)rec.r=1; if(STF.b&&t)rec.t=t; if(pid)rec.pid=pid;
+  if(u){ if(u===STF.old&&old&&old.pv&&!old.pid)rec.pv=old.pv; else { rec.pv=Date.now(); m['photos/'+id]=u; if(mode==='cloud')phSave(id,rec.pv,u); } }
+  else if(old&&old.pv)m['photos/'+id]=null;
+  // تغيّر اسم حكم من خارج اللاعبين: نحدّث اسمه في التمارين التي حكّمها حتى يبقى سجله
+  if(old&&old.r){ var on=nmAr(stfName(old)); if(on!==nmAr(n)||pid)sessArr().forEach(function(s){ if(!(s.ref&&P(s.ref))&&s.refName&&nmAr(s.refName)===on){ if(pid){m['sessions/'+s.id+'/ref']=pid;m['sessions/'+s.id+'/refName']=null;} else m['sessions/'+s.id+'/refName']=n; } }); }
+  m['settings/staff/'+id]=rec; putMany(m); closeModal(); toast(old?'تم الحفظ':'تمت إضافة '+n);
+}
+function stfDelete(id){ var x=stfGet(id); if(!x)return; askConfirm('<b>حذف '+esc(stfName(x))+' من القائمة؟</b><br><span class="small">'+(x.pid?'يبقى لاعبًا كما هو. ':'')+'التمارين التي حكّمها لا تتغيّر.</span>',function(){ var m={}; m['settings/staff/'+id]=null; if(x.pv)m['photos/'+id]=null; putMany(m); closeModal(); toast('تم الحذف'); },'حذف'); }
+
+/* ---------- اختيار حكم التمرين: الحكام المسجّلون أولًا ---------- */
+var _stfRefOf=refOf;
+refOf=function(s){ var r=_stfRefOf(s); if(r&&!r.id){ var x=stfByName(r.name); if(x)r.st=x.id; } return r; };
+openRef=function(){
+  var s=openSession(); if(!s||!isCoach)return; var r=refOf(s), other=!!(r&&!r.id&&!r.st), R=stfArr('r'), inR={};
+  R.forEach(function(x){if(x.pid&&P(x.pid))inR[x.pid]=1;});
+  var opt=function(v,n,on){return '<option value="'+v+'"'+(on?' selected':'')+'>'+esc(n)+'</option>';};
+  var L=R.map(function(x){ var pl=x.pid&&P(x.pid); return opt(pl?x.pid:'@'+x.id,stfName(x)+' (حكم)',r&&(pl?r.id===x.pid:r.st===x.id)); });
+  var ps=playersArr().filter(function(p){return !inR[p.id];}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');}).map(function(p){return opt(p.id,p.name,r&&r.id===p.id);});
+  openModal(mh('الحكم')+'<div class="card pad"><select class="field" id="refSel" onchange="document.getElementById(\'refOtherBox\').style.display=this.value===\'__other\'?\'block\':\'none\'">'+
+    '<option value="">بدون حكم</option>'+L.concat(ps).join('')+'<option value="__other"'+(other?' selected':'')+'>اسم آخر…</option></select>'+
+    '<div id="refOtherBox" style="display:'+(other?'block':'none')+';margin-top:10px"><input class="field" id="refOther" placeholder="اسم الحكم" value="'+(other?esc(r.name):'')+'"></div>'+
+    '<div class="foot" style="margin-top:8px">'+(R.length?'الحكام المسجّلون في أول القائمة، وصورهم تظهر في صورة التشكيلة.':'أضف حكامك في صفحة «الإدارة والحكام» من الرئيسية، فيظهرون هنا أول القائمة.')+'</div></div>'+
+    '<div class="m-foot"><button class="btn" id="refSave" onclick="saveRef()">حفظ</button></div>');
+};
+var _stfSaveRef=saveRef;
+saveRef=function(){
+  var s=openSession(), v=document.getElementById('refSel').value; if(!s||v.charAt(0)!=='@')return _stfSaveRef();
+  var x=stfGet(v.slice(1)), m={}; if(!x)return; m['sessions/'+s.id+'/ref']=null; m['sessions/'+s.id+'/refName']=stfName(x); putMany(m); closeModal(); toast('تم حفظ الحكم');
+};
+
+/* ---------- الإعلان والجولة ---------- */
+if(!SETS_SPORT) NEWS.push({id:'staff1',ic:'🤝',need:function(){return isCoach||stfArr().length>0;},t:'جديد: الإدارة والحكام',h:'اعرف من يدير التمرين ويحكّمه',s:'صفحة مستقلة ببطاقات مثل بطاقات اللاعبين.',
+   rows:[['👥','مجلس الإدارة','كل عضو بصورته ومنصبه'],['🟨','الحكام','وعدد التمارين التي حكّمها كل حكم'],['🏠','مكانها','بطاقة «الإدارة والحكام» في الرئيسية']],
+   go:'افتح الصفحة',act:'stfOpen()'});
+var _stfTour=tourSteps;
+tourSteps=function(){ var L=_stfTour(), i=L.findIndex(function(x){return x.tab==='players';}); L.splice(i<0?L.length:i,0,{sel:'#staffHome',need:1,ic:'🤝',t:'الإدارة والحكام',p:'هنا أعضاء مجلس الإدارة وحكام التمرين بصورهم. اضغط على أي حكم لترى التمارين التي حكّمها.'}); return L; };
+(function(){var st=document.createElement('style');st.textContent='.stf-c{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 12px 16px;min-width:0}.stf-ph,.stf-big{border-radius:50%;object-fit:cover;background:var(--fill);color:var(--label2);display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none}.stf-ph{width:76px;height:76px;font-size:28px}.stf-big{width:112px;height:112px;font-size:42px}.stf-n{margin-top:12px;font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.stf-s{margin-top:4px;font-size:13px;color:var(--label2);line-height:1.45;overflow-wrap:anywhere}.stf-two{display:flex;gap:10px}.stf-role{flex:1;min-width:0;height:50px;border:1.5px solid transparent;border-radius:14px;background:var(--fill);color:var(--label);font:inherit;font-size:16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.stf-role.on{border-color:var(--tint);color:var(--tint);background:var(--card)}.stf-stack{display:flex;gap:5px;flex:none}.stf-stack .avatar{width:33px;height:33px;font-size:14px;border:2px solid #fff;background:#DDEFEA;color:#0B4F4A}';document.head.appendChild(st);})();

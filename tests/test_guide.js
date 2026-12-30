@@ -11,12 +11,12 @@ const THEME=process.argv[2]||'light', W=__dirname+'/.work', URL='http://127.0.0.
     await p.addInitScript(()=>{window.__PERSIST=true;}); await p.goto(URL+'?g=g1'); await p.waitForSelector('#pg-home.active',{timeout:8000}); await p.waitForTimeout(900); return p; };
   const fit=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   // اللاعب
-  const a=await open(false,'["totm2","sim1","vid2","rules1","week1","mgr1","tour2"]');
+  const a=await open(false,'["totm2","sim1","vid2","rules1","week1","mgr1","staff1","tour2"]');
   ok(await a.evaluate(()=>!isCoach&&!newsPending().length&&!document.getElementById('newsBox')),'اللاعب لا يصله إعلان الدليل');
   ok(!(await a.$('#guideHome')),'ولا بطاقة في الرئيسية'); await a.evaluate(()=>{closeModal();}); await a.waitForTimeout(500); await a.evaluate(()=>sportMenu()); ok(!(await a.$('#guideRow')),'ولا في قائمة المجموعة');
   await a.evaluate(()=>guideOpen()); ok(!(await a.$('#guideTitle')),'ولا تفتح له الصفحة');
   // الإدارة
-  const b=await open(true,'["totm2","sim1","vid2","rules1","week1","mgr1","tour2"]'); await b.waitForSelector('#newsBox'); ok(await b.evaluate(()=>isCoach)&&(await b.textContent('#ov')).includes('دليل الإدارة'),'الإدارة يصلها إعلان الدليل'); await b.screenshot({path:`${W}/guide-news-${THEME}.png`});
+  const b=await open(true,'["totm2","sim1","vid2","rules1","week1","mgr1","staff1","tour2"]'); await b.waitForSelector('#newsBox'); ok(await b.evaluate(()=>isCoach)&&(await b.textContent('#ov')).includes('دليل الإدارة'),'الإدارة يصلها إعلان الدليل'); await b.screenshot({path:`${W}/guide-news-${THEME}.png`});
   await b.click('#newsLater'); await b.waitForTimeout(600); ok(await b.isVisible('#guideHome'),'بطاقة «دليل الإدارة» في الرئيسية'); await b.screenshot({path:`${W}/guide-home-${THEME}.png`});
   await b.click('#guideHome'); await b.waitForSelector('#guideTitle'); ok((await b.$$('.gd-row')).length===8,'جدول المواعيد فيه 8 صفوف'); ok(await fit(b),'الصفحة بعرض الشاشة'); await b.waitForTimeout(500); await b.screenshot({path:`${W}/guide-1-${THEME}.png`});
   const v=await b.evaluate(async()=>{ const r=await fetch(document.getElementById('guideVideo').src), q=await fetch('tamrini-guide.jpg'); return [r.status,(await r.blob()).size,q.status]; }); ok(v[0]===200&&v[1]>3e6&&v[2]===200,'المقطع وصورته موجودان ('+v+')');
