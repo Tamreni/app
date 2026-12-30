@@ -149,6 +149,7 @@ function grpDelete(){
     if(r!=='ok'){ stop(SEC_MSG[r]); return; }
     var m={}; m['tm_groups/'+gid]=null; m['tm/'+gid]=null; if(SEC.on)m['tm_secrets/'+gid]=null; // دفعة وحدة: كلها تنحذف أو لا شيء
     return db.ref().update(m).then(function(){
+      snapWipe();
       ['coach_','join_','ch_'].forEach(function(k){secLs('saff_sp_'+k+gid,null);});
       if(secLs('saff_sp_group')===gid)secLs('saff_sp_group',null);
       try{sessionStorage.setItem('saff_sp_msg','تم حذف المجموعة '+name+'.');}catch(e){}
