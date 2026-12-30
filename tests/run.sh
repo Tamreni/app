@@ -65,4 +65,9 @@ done
 for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 100 node tests/test_search.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "search $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
+# الصفحة الساكنة ما تشتغل بلا توقف (لمعة «في الفورمة» وساعة المباراة)
+for app in training elite sports; do case "$1" in ""|$app) for th in light dark; do
+  o=$(timeout 60 node tests/test_idle_motion.js $app $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "idle-motion $app $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+done;; esac; done
 exit $fail

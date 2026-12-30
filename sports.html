@@ -798,7 +798,8 @@ body.v2 .pcard:has(.ovr.t-bronze){background:linear-gradient(180deg,rgba(196,131
 }
 @keyframes fxRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fxBump{0%{transform:scale(1)}25%{transform:scale(1.28);filter:drop-shadow(0 0 14px rgba(255,214,102,.9))}60%{transform:scale(.96)}100%{transform:scale(1);filter:none}}
-@keyframes fxShine{0%{left:-70%}55%,100%{left:140%}}
+/* transform وليس left: تحريك left يعيد ترتيب الصفحة بلا توقف. 466.667% = مسافة 210% من البطاقة ÷ عرض اللمعة 45% */
+@keyframes fxShine{0%{transform:translateX(0) rotate(14deg)}55%,100%{transform:translateX(466.667%) rotate(14deg)}}
 @keyframes fxTag{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @keyframes fxPop{0%{transform:scale(.6);opacity:.2}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
 @keyframes fxRing{0%{box-shadow:0 0 0 0 rgba(52,199,89,.5)}100%{box-shadow:0 0 0 22px rgba(52,199,89,0)}}
@@ -5153,8 +5154,8 @@ function timerHTML(s){
     (hist?'<div class="tm-hist">'+hist+'</div>':'')+
     '<div class="tm-btns">'+btns+'</div>'+endBtn+'</div>';
 }
-// تحديث الأرقام كل ثانية بدون إعادة رسم الصفحة
-setInterval(function(){document.querySelectorAll('[data-tm]').forEach(function(e){var s=S.sessions[e.getAttribute('data-tm')];if(!s)return;var t=tmOf(s);var v=(e.getAttribute('data-tm-pre')||'')+tmFmt(tmElapsed(t));if(e.textContent!==v)e.textContent=v;});},1000);
+// تحديث الأرقام كل ثانية بدون إعادة رسم الصفحة. نغيّر النص نفسه (n.data) لأن textContent يبدّل العنصر فيصحّي مراقب القوائم (scanLists) كل ثانية
+setInterval(function(){document.querySelectorAll('[data-tm]').forEach(function(e){var s=S.sessions[e.getAttribute('data-tm')];if(!s)return;var t=tmOf(s);var v=(e.getAttribute('data-tm-pre')||'')+tmFmt(tmElapsed(t));var n=e.firstChild;if(!n||n.nodeType!==3||n.nextSibling)e.textContent=v;else if(n.data!==v)n.data=v;});},1000);
 function saveGoal(){
   var s=openSession(), g=window._g;
   var ae=document.getElementById('g_a'), a=g.og||!ae?'':ae.value; if(a===g.s)a='';
