@@ -877,9 +877,12 @@ var BUILD='20261227162002';
 (function(){
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
-    var u=location.pathname+'?v='+Date.now();
-    fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
-      var m=/var BUILD='([^']+)'/.exec(t||''); if(!m||m[1]===BUILD)return;
+    var get=function(u){return fetch(u+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});};
+    // ملف صغير فيه رقم النسخة (يكتبه stamp-build.py). إذا غاب أو كان تالفًا أو أقدم من هذه النسخة نقرأ الصفحة كلها كما كان
+    get(location.pathname.replace(/(\.html)?$/,'-version.json')).then(function(t){
+      var m=/^\s*\{"build":"(\d+)"\}\s*$/.exec(t); return m&&m[1]>=BUILD?m:get(location.pathname).then(function(h){return /var BUILD='([^']+)'/.exec(h);});
+    }).then(function(m){
+      if(!m||m[1]===BUILD)return;
       var k='saff_reload_'+m[1]; try{ if(sessionStorage.getItem(k))return; sessionStorage.setItem(k,'1'); }catch(e){}
       location.reload();
     }).catch(function(){});

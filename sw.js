@@ -34,12 +34,19 @@ self.addEventListener('install', function(e){
   );
 });
 
+// فحص النسخة (?v=الوقت) لا يُحفظ: كان كل فتح للتطبيق يترك نسخة كاملة من الصفحة في الجوال
+function isVerCheck(u){ return /^\?v=\d{13}$/.test(new URL(u).search); }
+
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(ks){
       return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));
     }).then(function(){ return self.clients.claim(); })
   );
+  // تنظيف النسخ القديمة المتراكمة (بدون تغيير CACHE حتى تبقى المقاطع والنماذج المحفوظة)
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return c.keys().then(function(qs){ return Promise.all(qs.filter(function(q){return isVerCheck(q.url);}).map(function(q){return c.delete(q);})); });
+  }).catch(function(){}));
 });
 
 self.addEventListener('fetch', function(e){
@@ -48,6 +55,7 @@ self.addEventListener('fetch', function(e){
   var url = new URL(req.url);
   // do not intercept cross-origin (Firebase, Google Fonts, gstatic, etc.)
   if(url.origin !== self.location.origin) return;
+  if(req.mode !== 'navigate' && isVerCheck(req.url)) return;
   // network-first for HTML navigations -> always get fresh content when online
   if(req.mode === 'navigate'){
     e.respondWith(

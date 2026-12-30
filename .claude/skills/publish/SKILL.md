@@ -16,8 +16,10 @@ description: ينشر تطبيقي «تمرين ساف» و«تمرين نخبة
    cd $L && git fetch -q origin claude/weekly-volleyball-app-jsjjbd && git reset -q --hard origin/claude/weekly-volleyball-app-jsjjbd
    cp /home/user/SAFF/training.html /home/user/SAFF/elite.html .   # + manifest-*.json / sw.js إذا تغيّرت
    python3 /home/user/SAFF/stamp-build.py training.html elite.html
-   git add training.html elite.html && git commit -q -m "تحديث: <وصف>" && git push -q origin HEAD:claude/weekly-volleyball-app-jsjjbd
+   git add training.html elite.html training-version.json elite-version.json && git commit -q -m "تحديث: <وصف>" && git push -q origin HEAD:claude/weekly-volleyball-app-jsjjbd
    ```
+   (تمريني: نفس الشي مع sports.html و`sports-version.json`، وباقي ملفاته المذكورة في CLAUDE.md)
+   **ملف `<الصفحة>-version.json` يكتبه stamp-build.py في مجلد الموقع ولازم يرتفع مع صفحته في نفس الـ commit.** الجوال يعرف منه إن فيه تحديث. تأكد: `git show --stat HEAD` فيه الصفحة وملفها.
    لا تلمس ملفات التطبيقات الثانية في هذا الفرع.
 4. تأكد من النشر: `mcp__github__actions_list` (method list_workflow_runs, owner Tamreni, repo app, perPage 1) لين يصير `completed` + `success` لنفس الـ head_sha. الحالة أحياناً تتأخر بالتحديث؛ انتظر بـ `timeout 90 true` بين كل فحص.
 5. قل للمستخدم: انتشر، ويسكّر التطبيق ويفتحه من جديد.
