@@ -40,6 +40,10 @@ done;; esac; done
 for app in training elite; do case "$1" in ""|$app)
   o=$(timeout 100 node tests/test_photo_queue.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "photo-queue $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac
+# مصغّرات الصور للعرض، والأصل للحفظ والمشاركة
+for app in training elite sports; do case "$1" in ""|$app)
+  o=$(timeout 150 node tests/test_thumbs.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "thumbs $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac
 done
 # مؤشرات الطاقات: السحب سلس (ما يعيد ترتيب العناصر)
 for app in training elite; do case "$1" in ""|$app)

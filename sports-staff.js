@@ -16,7 +16,7 @@ function stfPhoto(x){
   return '';
 }
 function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
-function stfFace(x,cls){ return photoHTML(stfP(x.id),cls); }
+function stfFace(x,cls,full){ return photoHTML(stfP(x.id),cls,full); }
 function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
 function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
 function stfCnt(n){ return n===1?'تمرين واحد':n===2?'تمرينين':n+(n%100>=3&&n%100<=10?' تمارين':' تمرينًا'); }
@@ -32,7 +32,7 @@ render=function(){ _stfRender(); if(!ready)return; document.querySelector('.tab[
 function stfOpen(){ go('staff'); }
 function stfCard(x,k,cls){
   var n=k==='r'?stfRefs(x).length:0, sub=k==='b'?esc(stfTitle(x)):k==='r'?(n?'حكّم '+stfCnt(n):'حكم'):[x.b?esc(stfTitle(x)):'',x.r?'حكم':''].filter(Boolean).join(' · ');
-  return '<div class="pcard stf-c'+(cls?' '+cls:'')+'" data-id="'+x.id+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
+  return '<div class="pcard stf-c'+(cls?' '+cls:'')+'" data-id="'+x.id+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph',cls==='org-0')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
 }
 // الهيكل: خط في الوسط، والبطاقات اثنتان حوله، والمفردة تحته في الوسط. يبدأ بالرئيس ثم النواب ثم الأعضاء
 function stfOrg(B){
@@ -66,7 +66,7 @@ function stfView(id){
   if(!stfGet(id))return; openModal('');
   var draw=function(){ var x=stfGet(id); if(!x){closeModal();return;}
     var C=isCoach&&!MGR, L=x.r?stfRefs(x):[], h=mh(''), pl=x.pid&&P(x.pid)&&(!P(x.pid).hidden||isCoach); if(C)h=h.replace('<span class="side"></span>','<button class="m-edit" id="stfEdit" onclick="stfForm(\''+id+'\')">'+ic('pencil','xs')+'تعديل</button>');
-    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big')+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(stfTitle(x))+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
+    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big',true)+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(stfTitle(x))+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
     if(pl) h+='<div class="card" style="margin-top:16px"><div class="cell tap ind" id="stfPl" onclick="openPlayer(\''+x.pid+'\')">'+tile('var(--tint)','people')+'<div class="body"><div class="t">ملفه لاعبًا</div><div class="s">تقييمه وطاقاته وإحصائياته</div></div>'+chev()+'</div></div>';
     if(x.r) h+=gh('<span style="font-size:17px">التمارين التي حكّمها'+(L.length?' <span class="num muted">'+L.length+'</span>':'')+'</span>')+'<div class="card">'+(L.length?L.slice(0,10).map(function(s){return '<div class="cell tap ind stf-ses" onclick="openSessionDetail(\''+s.id+'\')">'+dateTile(s.date)+'<div class="body"><div class="t">'+(sessLabel(s)?esc(sessLabel(s)):'تمرين')+'</div><div class="s">'+niceDate(s.date)+'</div></div>'+chev()+'</div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لم يحكّم أي تمرين منتهٍ بعد.</div></div></div>')+'</div>'+(L.length>10?'<div class="foot">تظهر آخر 10 تمارين.</div>':'');
     setModal(h); };
