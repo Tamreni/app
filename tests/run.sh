@@ -65,4 +65,8 @@ done
 for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 100 node tests/test_search.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "search $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
+# ذاكرة الرسمة: نفس الصفحات والحسابات مع الذاكرة وبدونها
+for app in training elite; do case "$1" in ""|$app)
+  o=$(timeout 100 node tests/test_render_memo.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "render-memo $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
 exit $fail

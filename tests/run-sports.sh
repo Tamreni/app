@@ -64,4 +64,9 @@ for sp in football volleyball padel; do for th in light dark; do
   echo "selfreg $sp $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done; done
 o=$(timeout 150 node tests/test_selfreg_cloud.js 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "selfreg-cloud ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+# ذاكرة الرسمة: نفس الصفحات والحسابات مع الذاكرة وبدونها
+for sp in football volleyball padel; do
+  o=$(timeout 100 node tests/test_render_memo.js sports-all $sp 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "render-memo $sp ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+done
 exit $fail
