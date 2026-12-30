@@ -8,7 +8,7 @@ SRC='training.html'; OUT='sports-all.html' if ALL else 'sports.html'
 SOON=[] if ALL else ['volleyball','padel']
 s=open(SRC,encoding='utf-8').read()
 layer=open('sports-layer.js',encoding='utf-8').read()
-volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-padel.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()+'\n'+open('sports-staff.js',encoding='utf-8').read()
+volley=open('sports-sets.js',encoding='utf-8').read()+'\n'+open('sports-self.js',encoding='utf-8').read()+'\n'+open('sports-secure.js',encoding='utf-8').read()+'\n'+open('sports-admin.js',encoding='utf-8').read()+'\n'+open('sports-video.js',encoding='utf-8').read()+'\n'+open('sports-settings.js',encoding='utf-8').read()+'\n'+open('sports-week.js',encoding='utf-8').read()+'\n'+open('sports-padel.js',encoding='utf-8').read()+'\n'+open('sports-mgr.js',encoding='utf-8').read()+'\n'+open('sports-staff.js',encoding='utf-8').read()+'\n'+open('sports-snap.js',encoding='utf-8').read()
 
 SPORT_DECL = ('var SOON='+repr(SOON)+'; // رياضات معلّقة (قريبًا)\n'
               # رابط التجربة ?try=padel يفتح رياضة معلّقة على هذا الجهاز وحده
@@ -81,6 +81,11 @@ CHANGES=[
  # ===== المجموعات =====
  ("if(typeof firebase!=='undefined' && !('local' in QS)) startCloud(); else startLocal();",
   "if(typeof firebase!=='undefined' && !('local' in QS)){ if('admin' in QS) admOpen(); else if(!GID) showGroups(); else grpBoot(); } else startLocal();",1),
+ # ===== الفتح الفوري (sports-snap.js): وصول البيانات كلها، ورفض الاستماع =====
+ ("    S=normalize(raw); ready=true;","    if(!snapLive())return; S=normalize(raw); ready=true;",1),
+ ("      if(!subOn)return; offAll();","      if(!subOn)return; offAll(); snapErr(err,subTries);",1),
+ ("var subOn=false, subTries=0,","var snRun=SN.run, subOn=false, subTries=0,",1),
+ ("if(subOn) return; subOn=true;","if(subOn||snRun!==SN.run) return; subOn=true;",1),
  ("document.getElementById('cc').value.trim()===COACH_CODE","coachOk(document.getElementById('cc').value.trim())",1),
  ('<div class="org" onclick="sportMenu()" style="cursor:pointer">تمريني</div>','<div class="org" onclick="sportMenu()" style="cursor:pointer"><span id="grpName">تمريني</span></div>',1),
  ("'saff_sp_coach'","'saff_sp_coach_'+GID",3),
