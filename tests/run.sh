@@ -65,4 +65,7 @@ done
 for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 100 node tests/test_search.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "search $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
+# مهمة التذكيرات: قراءة أقل ونفس التذكيرات
+case "$1" in "") o=$(timeout 60 node tests/test_push_light.js 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "push-light ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; if [ "$f" -gt 0 ] || [ "$n" -eq 0 ]; then fail=1; fi;; esac
 exit $fail
