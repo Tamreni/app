@@ -65,4 +65,8 @@ done
 for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 100 node tests/test_search.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "search $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
+# فحص النسخة الجديدة (ملف صغير بدل الصفحة كلها)
+for app in training elite sports; do case "$1" in ""|$app)
+  o=$(timeout 120 node tests/test_version_check.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "version-check $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
 exit $fail
