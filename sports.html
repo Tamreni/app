@@ -1338,9 +1338,36 @@ var LS_KEY = 'saff_sports_v1';
 var CKEYS=['players','sessions','weeks','settings','potm','crowd','pins','inj'], RAWC={};
 var PH={}, PHF={}, PHDB=null; // صور اللاعبين محفوظة في الجوال: تنزل مرة وحدة، وما تنزل من جديد إلا إذا تغيّرت
 function phDB(){ if(PHDB)return PHDB; PHDB=new Promise(function(res){ try{ var q=indexedDB.open('saff_photos',1); q.onupgradeneeded=function(){q.result.createObjectStore('p');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){res(null);} }); return PHDB; }
-function phLoadAll(){ return phDB().then(function(d){ if(!d)return; return new Promise(function(res){ try{ var rq=d.transaction('p').objectStore('p').openCursor(), pre=ROOT+'|';
-  rq.onsuccess=function(){var c=rq.result; if(c){ if(String(c.key).indexOf(pre)===0&&c.value&&c.value.url)PH[String(c.key).slice(pre.length)]=c.value; c.continue(); } else res(); }; rq.onerror=function(){res();}; }catch(e){res();} }); }).catch(function(){}); }
+function phLoadAll(){ return Promise.all([thLoad(),phDB().then(function(d){ if(!d)return; return new Promise(function(res){ try{ var rq=d.transaction('p').objectStore('p').openCursor(), pre=ROOT+'|';
+  rq.onsuccess=function(){var c=rq.result; if(c){ if(String(c.key).indexOf(pre)===0&&c.value&&c.value.url)PH[String(c.key).slice(pre.length)]=c.value; c.continue(); } else res(); }; rq.onerror=function(){res();}; }catch(e){res();} }); }).catch(function(){})]); }
 function phSave(pid,v,url){ PH[pid]={v:v,url:url}; phDB().then(function(d){ if(!d)return; try{ d.transaction('p','readwrite').objectStore('p').put({v:v,url:url},ROOT+'|'+pid); }catch(e){} }); }
+/* مصغّرات الصور: نسخة صغيرة من كل صورة تُصنع مرة واحدة في الجوال، للعرض في القوائم والبطاقات والملعب فقط (thumbSrc).
+   الحفظ والتعديل وصور المشاركة تستخدم الأصل دائمًا (photoSrc). المفتاح من محتوى الصورة نفسها، فالصورة الجديدة لا تظهر بمصغّرة قديمة.
+   محفوظة في قاعدة مستقلة: saff_photos مشتركة مع التطبيقات الأخرى فلا نغيّر نسختها. */
+var TH={}, THX={}, THDB=null, thT=0, thC=null, TH_PX=256; // 256 تكفي 84 نقطة على شاشة 3x. الأكبر منها يعرض الأصل
+function thDB(){ if(THDB)return THDB; THDB=new Promise(function(res){ try{ var q=indexedDB.open('saff_thumbs',1); q.onupgradeneeded=function(){q.result.createObjectStore('t');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){res(null);} }); return THDB; }
+function thKey(u){return u.length+'|'+u.substr(u.length>>1,32);}
+function thLoad(){ return new Promise(function(res){ setTimeout(res,800); thDB().then(function(d){ if(!d)return res(); var q=d.transaction('t').objectStore('t').getAll(IDBKeyRange.bound(ROOT+'|',ROOT+'|\uffff')); q.onsuccess=function(){q.result.forEach(function(x){TH[x.k]=x.t;}); res();}; q.onerror=function(){res();}; }).catch(function(){res();}); }); } // لا تؤخّر الفتح مهما حصل
+function thStore(fn){ thDB().then(function(d){ if(d)fn(d.transaction('t','readwrite').objectStore('t')); }).catch(function(){}); }
+function thLive(){ var o={}; [RAWC.players,(RAWC.settings||{}).staff].forEach(function(m){ Object.keys(m||{}).forEach(function(id){var x=m[id], h=PH[id]; if(x&&x.pv&&h&&h.v===x.pv&&h.url.length>40000)o[thKey(h.url)]=h.url;}); }); return o; }
+function thCanvas(){ // بعض المتصفحات تشوّه قراءة الرسم لحماية الخصوصية: نتأكد مرة، وإلا يبقى الأصل
+  if(!thC){ var c=document.createElement('canvas'), x=c.getContext('2d'); c.width=c.height=8; x.fillStyle='#c86432'; x.fillRect(0,0,8,8); var d=x.getImageData(0,0,8,8).data; for(var i=0;i<256;i+=4)if(Math.abs(d[i]-200)+Math.abs(d[i+1]-100)+Math.abs(d[i+2]-50)>12)throw new Error('canvas'); thC=c; }
+  return thC;
+}
+function thMake(k,url){
+  return fetch(url).then(function(r){return r.blob();}).then(function(b){ var mk=function(o){o.resizeQuality='high'; return createImageBitmap(b,o);};
+    return mk({resizeWidth:TH_PX}).then(function(m){ if(m.height>=TH_PX)return m; m.close(); return mk({resizeHeight:TH_PX}); }); }).then(function(m){ // أقصر ضلع = TH_PX
+      try{ var c=thCanvas(), s=TH_PX/Math.min(m.width,m.height); c.width=Math.round(m.width*s); c.height=Math.round(m.height*s); var x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(m,0,0,c.width,c.height); }finally{ m.close(); }
+      var t=c.toDataURL(/^data:image\/jpeg/.test(url)?'image/jpeg':'image/png',.85); if(t.length<2000||t.length>=url.length)throw new Error('thumb');
+      TH[k]=t; thStore(function(o){o.put({k:k,t:t},ROOT+'|'+k);}); });
+}
+function thSoon(){ if(!thT&&window.createImageBitmap&&window.fetch) thT=setTimeout(thNext,1500); } // بعد أول رسمة، صورة صورة
+function thNext(){
+  var L=thLive(), k=Object.keys(L).filter(function(k){return !TH[k]&&!THX[k];})[0];
+  if(k){ (photoSrc({photo:L[k]})?thMake(k,L[k]):Promise.reject()).catch(function(){THX[k]=1;}).then(function(){setTimeout(thNext,30);}); return; }
+  thT=0; if(thC)thC.width=thC.height=0;
+  Object.keys(TH).forEach(function(k){ if(!L[k]){ delete TH[k]; thStore(function(o){o.delete(ROOT+'|'+k);}); } }); // لاعب انحذف أو تغيّرت صورته
+}
 var SBX=false, SBX_PLAYER=false, SBX_HERE=false, RAW_SBX=null; // وضع التجربة (لمجلس الإدارة فقط)
 function lk(k){if(/^saff_sp_(me|meh|me_skip|push|pushkey|pushskip)$/.test(k))k=k+'_'+GID; return SBX&&/^saff_sp_(me|meh|me_skip|tour)/.test(k)?k+'_sbx':k;}
 function lsGet(k){try{return localStorage.getItem(lk(k));}catch(e){return null;}}
@@ -1437,7 +1464,7 @@ function startCloud(){
     if(CKEYS.some(function(k){return !got[k];}))return;
     var raw={}; CKEYS.forEach(function(k){raw[k]=RAWC[k];}); raw.players={}; raw.photos={};
     Object.keys(RAWC.players||{}).forEach(function(id){var p=RAWC.players[id]; if(!p)return; raw.players[id]=Object.assign({},p); if(p.pv&&PH[id]&&PH[id].v===p.pv) raw.photos[id]=PH[id].url;});
-    S=normalize(raw); ready=true; render(); maybeAskMe(); phFetchMissing(); photoMigrate();
+    S=normalize(raw); ready=true; render(); maybeAskMe(); phFetchMissing(); photoMigrate(); thSoon();
   }
   function schedRebuild(){ if(rbT)return; rbT=true; Promise.resolve().then(function(){rbT=false; rebuild();}); } // تحديثات نفس اللحظة تنجمع في رسمة وحدة
   window._phRebuild=schedRebuild;
@@ -2287,7 +2314,7 @@ function cmpSel(side){var other=CMP[side==='a'?'b':'a'];
 function cmpHead(id){var p=P(id);
   if(!p) return '<div class="cmp-ph empty">؟</div><div class="cmp-nm muted">اختر لاعب</div>';
   var o=ovr(p);
-  return '<div class="cmp-ph" onclick="openPlayer(\''+id+'\')">'+photoHTML(p,'cmp-img')+'<span class="cmp-ovr '+tier(o)+'"><b class="num">'+o+'</b></span></div><div class="cmp-nm">'+esc(p.name)+'</div><div class="cmp-pos">'+(POS[p.pos]?POS[p.pos].ar:'')+(injOf(id)?' · 🩹':'')+'</div>';}
+  return '<div class="cmp-ph" onclick="openPlayer(\''+id+'\')">'+photoHTML(p,'cmp-img',true)+'<span class="cmp-ovr '+tier(o)+'"><b class="num">'+o+'</b></span></div><div class="cmp-nm">'+esc(p.name)+'</div><div class="cmp-pos">'+(POS[p.pos]?POS[p.pos].ar:'')+(injOf(id)?' · 🩹':'')+'</div>';}
 function cmpRow(label,va,vb,opt){ opt=opt||{};
   var na=typeof va==='number'?va:null, nb=typeof vb==='number'?vb:null, mx=opt.max||Math.max(na||0,nb||0,1);
   var win=na!=null&&nb!=null&&na!==nb?((opt.low?na<nb:na>nb)?'a':'b'):'';
@@ -2672,7 +2699,8 @@ function largeTitle(title,sub,action){return '<div class="lt"><div><h1>'+title+'
 function emptyBox(icon,title,text){return '<div class="card"><div class="empty"><div class="ei">'+ic(icon)+'</div><b>'+title+'</b>'+(text||'')+'</div></div>';}
 function tile(color,icon,filled){return '<span class="ico-tile" style="background:'+color+'">'+(filled?icF(icon,'s'):ic(icon,'s'))+'</span>';}
 function photoSrc(p){var u=p&&p.photo;return (typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u))?u:'';}
-function photoHTML(p,cls){var u=photoSrc(p);return u?'<img class="'+cls+'" src="'+u+'" alt="">':'<span class="'+cls+'">'+esc((p&&p.name||'؟').trim().charAt(0))+'</span>';}
+function thumbSrc(p){var u=p&&p.photo; return (typeof u==='string'&&u&&TH[thKey(u)])||photoSrc(p);} // للعرض الصغير فقط
+function photoHTML(p,cls,full){var u=full?photoSrc(p):thumbSrc(p);return u?'<img class="'+cls+'" src="'+u+'" alt="">':'<span class="'+cls+'">'+esc((p&&p.name||'؟').trim().charAt(0))+'</span>';}
 function avatar(id,big){return photoHTML(P(id)||{name:pname(id)},'avatar'+(big?' big':''));}
 function mh(title){return '<div class="grabber"></div><div class="m-h"><span class="side"></span><h3>'+title+'</h3><button class="m-x" onclick="closeModal()" aria-label="إغلاق">'+ic('x','xs')+'</button></div>';}
 
@@ -4766,7 +4794,7 @@ function pitchHTML(s,C){
       var cls='tok '+t+(act?' click':'');
       if(p){
         var fin=ratingsVisible(s), rr=s.ratings&&s.ratings[pid], badge=fin&&typeof rr==='number'?'<span class="ov rt num '+(rr>=7.5?'hi':rr>=5.5?'mid':'lo')+'">'+rr+'</span>':'';
-        var face=photoSrc(p)?'<img src="'+photoSrc(p)+'" alt="">':esc(p.name.trim().charAt(0));
+        var face=thumbSrc(p)?'<img src="'+thumbSrc(p)+'" alt="">':esc(p.name.trim().charAt(0));
         var pin=C&&s.status!=='done'&&locksOf(s)[pid]?'<span class="pin">'+ic('lock','xs')+'</span>':'';
         h+='<div class="'+cls+'" data-pid="'+pid+'" style="top:'+top+'%;left:'+left+'%" '+act+'><div class="sh">'+face+badge+pin+'</div><div class="nm">'+esc(shortName(pid))+'</div></div>';
       }else{
@@ -4776,7 +4804,7 @@ function pitchHTML(s,C){
     // البديل في الزاوية بجانب منطقة جزاء فريقه
     subsOf(s,t).filter(function(id){return P(id);}).slice(0,1).forEach(function(id){
       var p=P(id), top=t==='A'?91:9, fin=ratingsVisible(s), rr=s.ratings&&s.ratings[id];
-      var face=photoSrc(p)?'<img src="'+photoSrc(p)+'" alt="">':esc(p.name.trim().charAt(0));
+      var face=thumbSrc(p)?'<img src="'+thumbSrc(p)+'" alt="">':esc(p.name.trim().charAt(0));
       var badge=fin&&typeof rr==='number'?'<span class="ov rt num '+(rr>=7.5?'hi':rr>=5.5?'mid':'lo')+'">'+rr+'</span>':'';
       h+='<div class="tok '+t+' click subtok" data-pid="'+id+'" style="top:'+top+'%;left:89%" onclick="'+(C?'openSubPicker(\''+t+'\')':'openPlayer(\''+id+'\')')+'"><span class="subtag">بديل</span><div class="sh">'+face+badge+'</div><div class="nm">'+esc(shortName(id))+'</div></div>';
     });
@@ -6641,7 +6669,7 @@ function stfPhoto(x){
   return '';
 }
 function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
-function stfFace(x,cls){ return photoHTML(stfP(x.id),cls); }
+function stfFace(x,cls,full){ return photoHTML(stfP(x.id),cls,full); }
 function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
 function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
 function stfCnt(n){ return n===1?'تمرين واحد':n===2?'تمرينين':n+(n%100>=3&&n%100<=10?' تمارين':' تمرينًا'); }
@@ -6657,7 +6685,7 @@ render=function(){ _stfRender(); if(!ready)return; document.querySelector('.tab[
 function stfOpen(){ go('staff'); }
 function stfCard(x,k,cls){
   var n=k==='r'?stfRefs(x).length:0, sub=k==='b'?esc(stfTitle(x)):k==='r'?(n?'حكّم '+stfCnt(n):'حكم'):[x.b?esc(stfTitle(x)):'',x.r?'حكم':''].filter(Boolean).join(' · ');
-  return '<div class="pcard stf-c'+(cls?' '+cls:'')+'" data-id="'+x.id+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
+  return '<div class="pcard stf-c'+(cls?' '+cls:'')+'" data-id="'+x.id+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph',cls==='org-0')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
 }
 // الهيكل: خط في الوسط، والبطاقات اثنتان حوله، والمفردة تحته في الوسط. يبدأ بالرئيس ثم النواب ثم الأعضاء
 function stfOrg(B){
@@ -6691,7 +6719,7 @@ function stfView(id){
   if(!stfGet(id))return; openModal('');
   var draw=function(){ var x=stfGet(id); if(!x){closeModal();return;}
     var C=isCoach&&!MGR, L=x.r?stfRefs(x):[], h=mh(''), pl=x.pid&&P(x.pid)&&(!P(x.pid).hidden||isCoach); if(C)h=h.replace('<span class="side"></span>','<button class="m-edit" id="stfEdit" onclick="stfForm(\''+id+'\')">'+ic('pencil','xs')+'تعديل</button>');
-    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big')+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(stfTitle(x))+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
+    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big',true)+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(stfTitle(x))+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
     if(pl) h+='<div class="card" style="margin-top:16px"><div class="cell tap ind" id="stfPl" onclick="openPlayer(\''+x.pid+'\')">'+tile('var(--tint)','people')+'<div class="body"><div class="t">ملفه لاعبًا</div><div class="s">تقييمه وطاقاته وإحصائياته</div></div>'+chev()+'</div></div>';
     if(x.r) h+=gh('<span style="font-size:17px">التمارين التي حكّمها'+(L.length?' <span class="num muted">'+L.length+'</span>':'')+'</span>')+'<div class="card">'+(L.length?L.slice(0,10).map(function(s){return '<div class="cell tap ind stf-ses" onclick="openSessionDetail(\''+s.id+'\')">'+dateTile(s.date)+'<div class="body"><div class="t">'+(sessLabel(s)?esc(sessLabel(s)):'تمرين')+'</div><div class="s">'+niceDate(s.date)+'</div></div>'+chev()+'</div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لم يحكّم أي تمرين منتهٍ بعد.</div></div></div>')+'</div>'+(L.length>10?'<div class="foot">تظهر آخر 10 تمارين.</div>':'');
     setModal(h); };
