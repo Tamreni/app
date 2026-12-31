@@ -1177,7 +1177,45 @@ function startLocal(){
 }
 function showErr(html){var b=document.getElementById('bnErr');b.innerHTML=tile('var(--red)','warn')+'<div class="body"><b>تنبيه</b>'+html+'</div>';b.classList.add('show');}
 
-function sesCut(){ return 's'+(Date.now()-40*864e5).toString(36); }
+function sesCut(){ return SD.cut||(SD.cut='s'+(Date.now()-40*864e5).toString(36)); }
+/* بصمة السجل: التمارين المحفوظة في الجوال لا تنزل مرة ثانية. نرسل مع طلب التمارين بصمة المحفوظ (نفس طريقة مكتبة Firebase بعد انقطاع الاتصال)،
+   فإذا طابقت ردت قاعدة البيانات «نعم» بلا بيانات، وإلا أرسلت كل شيء كالمعتاد. لا يُعرض المحفوظ أبدًا قبل ردها، فلا يظهر قديم ولا ما سُحبت صلاحيته.
+   محفوظ لكل مجموعة ورياضة في قاعدة مستقلة saff_seed: قسمان، كل واحد مع بصمته. للإيقاف: SD.on=false. وأي شيء غير متوقع في المكتبة = تنزيل كالمعتاد */
+var SD={on:true,v:1,cut:'',p:[],h:[],val:[],new:[],inj:-1,t:0,bad:0,max:75*864e5};
+function sdDb(rw,fn){ return new Promise(function(res){ try{ var q=indexedDB.open('saff_seed',1); q.onupgradeneeded=function(){q.result.createObjectStore('s');}; q.onerror=function(){res(null);};
+  q.onsuccess=function(){ var d=q.result, r; try{ var tx=d.transaction('s',rw?'readwrite':'readonly'); r=fn(tx.objectStore('s')); tx.oncomplete=function(){d.close();res(r?r.result:null);}; tx.onabort=tx.onerror=function(){d.close();res(null);}; }catch(e){d.close();res(null);} }; }catch(e){res(null);} }); }
+function sdSrv(){ try{ var r=firebase.database()._delegate._repo, s=r.server_; return s&&s.listens instanceof Map&&typeof s.listen==='function'&&typeof s.onDataUpdate_==='function'&&Array.isArray(r.serverSyncTree_.pendingWriteTree_.allWrites)?{s:s,w:r.serverSyncTree_.pendingWriteTree_}:null; }catch(e){return null;} }
+function sdAge(c){ return Date.now()-parseInt(String(c).slice(1),36); } // الحد يبقى ثابتًا حتى 75 يومًا، ثم يتجدد (وينزل السجل كاملًا مرة)
+function sdIdx(q){ return q._queryParams.startSet_?0:1; } // 0 الحديث، 1 القديم
+function sdLoad(){ // قبل طلب التمارين، ولا تؤخّر الفتح أكثر من ثانية
+  if(!SD.on||SD.ld)return Promise.resolve(); SD.ld=1; var root=ROOT, late=0;
+  return Promise.race([new Promise(function(r){setTimeout(function(){late=1;r();},1000);}), sdDb(false,function(o){return o.getAll(IDBKeyRange.bound(root+'|',root+'|\uffff'));}).then(function(L){
+    if(late||!L)return; L=L.filter(function(x){return x&&x.v===SD.v&&x.h&&sdAge(x.cut)>35*864e5&&sdAge(x.cut)<SD.max;}); var o=L.filter(function(x){return x.i===1;})[0]; if(!o||!sdSrv())return;
+    SD.cut=o.cut; L.forEach(function(x){ if(x.cut===o.cut){SD.p[x.i]=x;SD.h[x.i]=x.h;} }); sdHook(); })]);
+}
+function sdSum(t){ for(var h=5381,i=0,n=t.length;i<n;i++)h=(h*33^t.charCodeAt(i))|0; return n+'.'+h; } // هل النص سليم كما حُفظ (أسرع بكثير من البصمة)
+// بصمة قسم كامل ثقيلة: نحسبها تمرينًا تمرينًا والجوال فاضٍ، والمكتبة تحتفظ بها، فلا تتجمّد الشاشة لا هنا ولا بعد انقطاع الاتصال
+function sdWarm(snap,fn){ var L=[]; try{ snap._delegate._node.children_.inorderTraversal(function(k,n){L.push(n);}); }catch(e){}
+  (function go(){ var t=performance.now(); while(L.length&&performance.now()-t<8)L.pop().hash(); if(L.length)setTimeout(go,30); else fn(); })(); }
+function sdHook(){ var s=sdSrv().s; if(s.sdL)return; s.sdL=s.listen; var up=s.onDataUpdate_, wait=[];
+  s.onDataUpdate_=function(path,d,m,tag){ wait.forEach(function(w){if(w.tag===tag)w.got=1;}); return up.apply(this,arguments); };
+  s.listen=function(q,hashFn,tag,done){ var i=/\/sessions$/.test(q._path.toString())&&tag!=null?sdIdx(q):-1, x=SD.p[i], w={tag:tag}; if(!x||q._path.toString()!=='/'+ROOT+'/sessions')return s.sdL.apply(s,arguments);
+    SD.p[i]=null; wait.push(w);
+    return s.sdL(q,function(){return w.got?hashFn():x.h;},tag,function(st,r){ wait=wait.filter(function(y){return y!==w;});
+      if(st==='ok'&&!w.got){ w.got=1; var d; try{d=sdSum(x.d)===x.c?JSON.parse(x.d):undefined;}catch(e){}
+        if(d===undefined){ sdDrop(); setTimeout(sdAgain,0); return; }
+        SD.inj=i; try{ up.call(s,q._path.toString().slice(1),d,false,tag); }finally{ SD.inj=-1; } SD.hit=(SD.hit||0)+1;
+        if(!x.ok)setTimeout(function(){ var n=SD.val[i], root=ROOT; if(n)sdWarm(n,function(){ if(SD.val[i]!==n)return; if(hashFn()!==x.h){ console.error('seed'); sdDrop(); sdAgain(); } else{ x.ok=1; sdDb(true,function(o){return o.put(x,root+'|'+i);}); } }); },3000); } // أول استعمال لكل محفوظ: هل ما أُدخل يطابق بصمته فعلًا
+      done(st,r); }); };
+}
+function sdAgain(){ SD.on=false; if(window._sdAgain)_sdAgain(); }
+function sdDrop(all){ SD.p=[]; SD.h=[]; clearTimeout(SD.t); SD.t=0; var root=ROOT; return sdDb(true,function(o){ if(all)o.clear(); else o.delete(IDBKeyRange.bound(root+'|',root+'|\uffff')); }); }
+function sdSave(){ if(!SD.on||SBX||SD.t)return; SD.t=setTimeout(function(){ SD.t=0; (window.requestIdleCallback||setTimeout)(sdPut); },4000); }
+function sdPut(){ [0,1].forEach(function(i){ var n=SD.val[i], root=ROOT; if(!n||!SD.new[i]||!SD.on||SBX||!sdSrv())return; sdWarm(n,function(){
+  var k=sdSrv(), m=k&&k.s.listens.get('/'+root+'/sessions'); if(!m||SD.val[i]!==n||root!==ROOT)return; if(k.w.allWrites.length){ sdSave(); return; } // حفظ لم يصل بعد
+  m.forEach(function(e){ if(sdIdx(e.query)!==i)return; var h=e.hashFn(), d; SD.new[i]=0; if(!h||h===SD.h[i])return; SD.h[i]=h; d=JSON.stringify(n.val()); // نسخة جديدة: normalize تضيف حقولًا إلى الأولى
+    sdDb(true,function(o){return o.put({v:SD.v,i:i,cut:SD.cut,at:Date.now(),h:h,c:sdSum(d),d:d},root+'|'+i);}); }); }); }); }
+document.addEventListener('visibilitychange',function(){ if(document.hidden&&SD.t){ clearTimeout(SD.t); SD.t=0; sdPut(); } });
 function startCloud(){
   mode='cloud';
   try{
@@ -1232,20 +1270,21 @@ function startCloud(){
     if(subOn) return; subOn=true; got={}; Object.keys(PHF).forEach(function(i){if(PHF[i].at<Infinity)delete PHF[i];}); // رجعنا بعد انقطاع: الصور الفاشلة تُعاد الآن
     // التمارين قسمان حسب المفتاح (يبدأ بوقت الإنشاء): آخر 40 يومًا وما قبلها. بعد الانقطاع ينزل القسم الذي تغيّر وحده، لا السجل كله.
     // الحد نفسه داخل القسمين (startAt وendAt)، فلا يضيع بينهما أي مفتاح مهما كان شكله أو كانت ساعة الجوال
+    window._sdAgain=function(){ if(!subOn)return; offAll(); subOn=false; subscribe(); };
     var cut=sesCut(), ses=db.ref(ROOT+'/sessions').orderByKey(), part=[];
     function listen(k,ref,i){ refs.push(ref);
       ref.on('value',function(snap){
         clearTimeout(to); subTries=0;
         document.getElementById('bnErr').classList.remove('show');
         if(i===undefined)RAWC[k]=snap.val();
-        else{ part[i]={v:snap.val()}; if(!part[0]||!part[1])return; RAWC[k]=part[0].v||part[1].v?Object.assign({},part[1].v,part[0].v):null; }
+        else{ part[i]={v:snap.val()}; SD.val[i]=snap; if(SD.inj!==i){SD.new[i]=1;sdSave();} if(!part[0]||!part[1])return; RAWC[k]=part[0].v||part[1].v?Object.assign({},part[1].v,part[0].v):null; }
         var first=!got[k]; got[k]=true; if(first&&CKEYS.every(function(x){return got[x];}))rebuild(); else schedRebuild();
       },onErr); }
     CKEYS.forEach(function(k){ if(k!=='sessions')listen(k,db.ref(ROOT+'/'+k)); });
     listen('sessions',ses.startAt(cut),0); listen('sessions',ses.endAt(cut),1);
   }
   function onErr(err){
-      if(!subOn)return; offAll();
+      if(!subOn)return; offAll(); if(/permission/i.test(String((err&&err.code)||'')+err))sdDrop();
       subOn=false; console.error(err); subTries++;
       if(subTries<=5){ // نحاول من جديد بهدوء قبل ما نظهر أي تنبيه
         setTimeout(function(){
@@ -1258,7 +1297,7 @@ function startCloud(){
       showErr('🔒 انقطع الاتصال بقاعدة البيانات. <a href="#" onclick="event.preventDefault();location.reload()">حدّث الصفحة</a>، وإذا تكرر تأكد من الإنترنت.');
       document.getElementById('loading').style.display='none';
   }
-  firebase.auth().onAuthStateChanged(function(user){ if(user) phLoadAll().then(subscribe); });
+  firebase.auth().onAuthStateChanged(function(user){ if(user) Promise.all([phLoadAll(),sdLoad()]).then(subscribe); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!subOn&&firebase.auth().currentUser){ subTries=0; subscribe(); } });
   firebase.auth().signInAnonymously().catch(function(e){
     clearTimeout(to); console.error(e);
