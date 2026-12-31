@@ -1,4 +1,4 @@
-// التمارين تنزل قسمين (startCloud): المعروض يطابق قاعدة البيانات دائمًا. مع محاكي Firebase محلي
+// التمارين تنزل قسمين (startCloud) ويظهر الجديد قبل اكتمال السجل (sports-fresh.js): المعروض يطابق قاعدة البيانات دائمًا. مع محاكي Firebase محلي
 const L=require('./lib.js'),{ok,hash,admin}=L, fs=require('fs'), path=require('path'), net=require('net'), {chromium}=require('playwright');
 // بوابة: تعدّ ما ينزل، وتقطع الاتصال (down)، أو تقطعه بعد عدد من البايتات (cutAt)، أو تبطئه (slow)
 let down=false, bytes=0, cutAt=0, slow=false; const socks=new Set(), kill=()=>socks.forEach(c=>c.destroy());
@@ -52,9 +52,16 @@ let sd=+process.env.SEED||7; const rnd=()=>(sd=sd*48271%2147483647)/2147483647, 
     if(/^mine/.test(a+b))await p.waitForTimeout(120); if(await eq(p)<0)miss.push(i+how+a+b); }
   ok(!miss.length,N+' تغييرًا عشوائيًا، كلها مطابقة للتنزيل الكامل '+JSON.stringify(cnt)+' '+miss.join());
 
-  await admin(D,f.sessions); await p.context().close();
+  /* 4) الجديد قبل اكتمال السجل: يظهر للعرض فقط، ثم تحل البيانات الكاملة محله */
+  await admin(D,f.sessions); await same(p,'رجوع البيانات الأولى'); await p.evaluate(()=>snapPut()); await p.waitForTimeout(500); await p.goto('about:blank');
+  const NEW=key(now+1000); await admin(D+'/'+SID+'/status','done'); await admin(D+'/'+ks[58],null); await admin(D+'/'+NEW,{...mk(99,now),status:'open'}); await admin(D+'/'+OLD+'/title','قديم تغيّر'); await admin('tm/'+g+'/football/players/p2/name','فهد الجديد'); const was=JSON.stringify(await admin('tm/'+g));
+  slow=true; await p.goto(url); await p.waitForFunction(()=>SNAP&&SN.fresh,null,{timeout:20000,polling:5});
+  const r=await p.evaluate(([n,d,o])=>{ const x={n:!!S.sessions[n],d:!S.sessions[d],cur:(openSession()||{}).id===n,p:P('p2').name,cnt:Object.keys(S.sessions).length,o:S.sessions[o].title,hint:!!document.getElementById('snHint')}; put('settings/x',1); putVote('sessions/'+n+'/votes/p1','p2'); putMany({'settings/y':1}); x.toast=document.getElementById('toast').textContent; x.snap=SNAP; x.st=[SN.fail,SN.slow,navigator.onLine,Math.round(performance.now())]; return x; },[NEW,ks[58],OLD]);
+  ok(r.n&&r.d&&r.cur&&r.p==='فهد الجديد'&&r.cnt===60,'ظهر التمرين الجديد واختفى المحذوف قبل اكتمال السجل '+JSON.stringify(r)); ok(r.snap&&r.hint&&/لحظة|يمكنك العرض فقط/.test(r.toast)&&!r.o,'والقفل باقٍ، والقديم من المحفوظ حتى يكتمل التحديث');
+  slow=false; await live(p); await p.waitForTimeout(300); await same(p,'وبعد الاكتمال كل شيء مطابق'); ok(JSON.stringify(await admin('tm/'+g))===was&&await p.evaluate(()=>SN.raw===null),'ولم يُكتب شيء أثناء القفل');
+  await p.context().close();
 
-  /* 4) ساعة الجوال غلط */
-  for(const [d,m] of [[400*864e5,'متقدمة سنة'],[-400*864e5,'متأخرة سنة'],[-now+864e5,'سنة 1970']]){ const q=await dev(d); await open(q); await same(q,'ساعة الجوال '+m); await admin(D+'/'+SID+'/title',m); await admin(D+'/'+OLD+'/title',m); await same(q,'  والتعديل يصل'); await q.context().close(); }
+  /* 5) ساعة الجوال غلط */
+  for(const [d,m] of [[400*864e5,'متقدمة سنة'],[-400*864e5,'متأخرة سنة'],[-now+864e5,'سنة 1970']]){ const q=await dev(d); await open(q); await same(q,'ساعة الجوال '+m); await admin(D+'/'+NEW+'/title',m); await admin(D+'/'+OLD+'/title',m); await same(q,'  والتعديل يصل'); await q.context().close(); }
   ok(!errs.length&&!warns.length,'بدون أخطاء ولا تحذير فهرس '+errs.concat(warns).join(' | ').slice(0,300)); await br.close(); process.exit();
 })().catch(e=>{console.log('CRASH',e);process.exit(1);});

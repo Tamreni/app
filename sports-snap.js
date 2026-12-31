@@ -66,7 +66,7 @@ function snapBoot(no){ // no: ماذا نفعل إذا لا يوجد محفوظ
     if(ready||gen!==SN.gen)return; var raw=null;
     if(v&&v.i===k.id&&v.k===snapSig())try{ raw=JSON.parse(v.d); }catch(e){}
     if(!raw||!raw.players){ snapDrop(); no(); return; }
-    mode='cloud'; SNAP=SN.ro=true; SN.at=k.at; if(typeof firebase==='undefined')SN.fail=1; // قبل الرسم: لا شيء يُحفظ في وضع «هذا الجهاز»
+    SN.raw=raw; mode='cloud'; SNAP=SN.ro=true; SN.at=k.at; if(typeof firebase==='undefined')SN.fail=1; // قبل الرسم: لا شيء يُحفظ في وضع «هذا الجهاز»
     secLs(SN_RUN,String(Date.now()));
     try{ S=normalize(raw); ready=true; if(!GROUP.name){GROUP.name=v.n||'';applyGroupName();} render(); }catch(e){ snapTrip(e); no(); return; }
     secLs(SN_RUN,null);
