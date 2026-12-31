@@ -17,7 +17,7 @@ var CSS='#vidOv{position:fixed;inset:0;z-index:75;background:var(--bg);overflow:
 '.vu-go{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}.vu-y,.vu-n{border:0;border-radius:10px;min-height:40px;padding:0 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.vu-y{background:rgba(52,199,89,.16);color:var(--green)}.vu-n{background:var(--fill);color:var(--label2)}.vu-tm{font-weight:800;margin:14px 0 0;font-size:15px}.vu-b{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.vu-b .btn{flex:1;min-width:130px}';
 function frame(title,body){ ov.innerHTML='<div class="wrap"><div class="vu-top"><h1>'+title+'</h1><button class="m-x" id="vuX" aria-label="إغلاق">'+ic('x','xs')+'</button></div><div id="vuErr"></div>'+body+'</div>'; ov.scrollTop=0;
   $('#vuX').onclick=function(){ if(st.busy){askConfirm('<b>إيقاف التحليل والخروج؟</b><br><span class="small">يضيع ما تحلّل من هذا المقطع.</span>',function(){closeModal();close();});return;} close(); }; }
-function close(){ run++; if(wake){try{wake.release();}catch(e){}wake=null;} if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid=null;} (st&&st.urls||[]).forEach(function(u){if(u)URL.revokeObjectURL(u);}); st=null; if(ov){ov.remove();ov=null;} render(); }
+function close(){ run++; poolEnd(); if(wake){try{wake.release();}catch(e){}wake=null;} if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid=null;} (st&&st.urls||[]).forEach(function(u){if(u)URL.revokeObjectURL(u);}); st=null; if(ov){ov.remove();ov=null;} render(); }
 
 /* ---------- الحفظ في هذا الجهاز: حتى لا يضيع التحليل إذا أُغلقت الصفحة ---------- */
 function idb(mode,fn){ return new Promise(function(ok,no){ var r=indexedDB.open('tamrini_vid',1); r.onupgradeneeded=function(){r.result.createObjectStore('a');}; r.onerror=function(){no(r.error);};
@@ -94,26 +94,60 @@ function corners(){
 /* ---------- 3) التحليل ---------- */
 function engine(){
   if(sess)return Promise.resolve();
-  return (window.ort?Promise.resolve():new Promise(function(ok,no){var e=document.createElement('script');e.src=ORT;e.onload=ok;e.onerror=no;document.head.appendChild(e);})).then(function(){
-    ort.env.wasm.wasmPaths=new URL('vision/',location.href).href; ort.env.wasm.numThreads=1; ort.env.logLevel='error';
-    return navigator.gpu?navigator.gpu.requestAdapter().catch(function(){return null;}):null; }).then(function(a){ gpu=!!a;
-      var mk=function(ep){return ort.InferenceSession.create(MODEL,{executionProviders:ep});}; return gpu?mk(['webgpu']).catch(function(e){console.warn(e);gpu=false;return mk(['wasm']);}):mk(['wasm']); }).then(function(s){sess=s;});
+  return (navigator.gpu?navigator.gpu.requestAdapter().catch(function(){return null;}):Promise.resolve(null)).then(function(a){ gpu=!!a;
+    return gpu?main('webgpu').catch(function(e){console.warn(e);gpu=false;return cpu();}):cpu(); });
 }
+function main(ep){ return (window.ort?Promise.resolve():new Promise(function(ok,no){var e=document.createElement('script');e.src=ORT;e.onload=ok;e.onerror=no;document.head.appendChild(e);})).then(function(){
+    ort.env.wasm.wasmPaths=new URL('vision/',location.href).href; ort.env.wasm.numThreads=1; ort.env.logLevel='error'; return ort.InferenceSession.create(MODEL,{executionProviders:[ep]}); }).then(function(s){sess=s;}); }
+/* بدون كرت شاشة: نسخة من النموذج في كل نواة من المعالج (Web Worker)، وكل قطعة من الصورة تذهب إلى نواة فارغة. النتيجة مطابقة تمامًا للنواة الواحدة.
+   ولا نستخدم numThreads لأنها تحتاج ترويستي COOP وCOEP، و GitHub Pages لا ترسلهما */
+var pool=null;
+// ثلاث نسخ على الأكثر: الرابعة لم تسرّع التحليل حين قسناها، وتأخذ ذاكرة أكثر. والجوال يبقى كما كان
+function cores(){ var n=navigator.hardwareConcurrency||1; if(/iPhone|Android|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))return 1; return Math.min(n,navigator.deviceMemory<=4?2:3); }
+function cpu(){ if(pool)return Promise.resolve(); var me=run,n=cores(); return n<2||!window.Worker?main('wasm'):poolStart(n).catch(function(e){ if(me!==run)throw e; console.warn(e);poolEnd();return main('wasm');}); }
+function poolStart(n){
+  var V=new URL('vision/',location.href).href,W='ort-wasm-simd-threaded.asyncify',bl=function(u,t){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.arrayBuffer();}).then(function(b){return URL.createObjectURL(new Blob([b],{type:t}));});};
+  var P=pool={w:[],q:[],urls:[],on:false};
+  // نسخة توقفت بلا رسالة: بعد دقيقتين نعدّها متعطلة. نعدّ بالنبضات لا بالساعة حتى لا يخدعنا نوم الجهاز
+  P.tm=setInterval(function(){ P.w.slice().forEach(function(w){ if((w.job||!w.up)&&++w.n>24)die(P,w,new Error('timeout')); }); },5000);
+  // تنزيل واحد يكفي كل النسخ
+  return Promise.all([bl(V+W+'.wasm','application/wasm'),bl(new URL(MODEL,location.href).href,'application/octet-stream')]).then(function(u){
+    var src='var S0='+S0+',VC={};VC.decode='+VC.decode+';'+mean+tensor+boxes+infer+'('+worker+')('+JSON.stringify([new URL(ORT,location.href).href,V+W+'.mjs',u[0],u[1]])+')'; u.push(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    P.urls=u; if(pool!==P){u.forEach(function(x){URL.revokeObjectURL(x);});throw new Error('closed');}
+    var up=function(){ return new Promise(function(ok,no){ var w=new Worker(u[2]); w.n=0; w.no=no; P.w.push(w);
+      w.onmessage=function(e){ var j=w.job; if(e.data.err){die(P,w,new Error(e.data.err));return;} w.n=0; if(!j){w.up=true;ok();return;} w.job=null; j.ok(e.data.B); next(P); };
+      w.onerror=function(e){ if(e.preventDefault)e.preventDefault(); die(P,w,new Error(e.message||'worker')); }; }); };
+    return up().then(function(){ var L=[]; for(var i=1;i<n;i++)L.push(up().catch(function(e){console.warn(e);})); return Promise.all(L); }); }).then(function(){ if(pool!==P)throw new Error('closed'); if(!P.w.length)throw new Error('pool'); P.on=true; });
+}
+// نسخة تعطلت: قطعتها ترجع إلى أول الصف لنسخة أخرى، فلا تضيع أي لقطة
+function die(P,w,er){ var i=P.w.indexOf(w); if(i<0)return; P.w.splice(i,1); w.terminate(); w.no(er); if(w.job){P.q.unshift(w.job);w.job=null;} if(P.on){console.warn(er);next(P);} }
+function poolEnd(){ var P=pool,er=new Error('closed'); pool=null; if(!P)return; clearInterval(P.tm); P.on=false; P.w.splice(0).forEach(function(w){w.terminate();w.no(er);if(w.job)w.job.no(er);}); P.q.splice(0).forEach(function(j){j.no(er);}); P.urls.forEach(function(u){URL.revokeObjectURL(u);}); }
+function next(P){ if(!P.w.length){alone(P);return;} P.w.forEach(function(w){ if(w.job||!P.q.length)return; var j=w.job=P.q.shift(); w.n=0; w.postMessage(j.m); }); }
+// تعطلت كل النسخ: نكمل الباقي في الصفحة نفسها كما كان قبل النسخ
+function alone(P){ if(P.al||!P.q.length)return; P.al=true; (sess?Promise.resolve():main('wasm')).then(async function(){ while(P.q.length){ var j=P.q.shift(); try{j.ok(await infer(sess,inp,j.m));}catch(e){j.no(e);} } P.al=false; },function(e){ P.al=false; P.q.splice(0).forEach(function(j){j.no(e);}); }); }
+// يعمل داخل كل نسخة
+function worker(u){ var S=null,I=new Float32Array(3*S0*S0),bad=function(e){postMessage({err:String(e)});}; importScripts(u[0]); ort.env.wasm.wasmPaths={mjs:u[1],wasm:u[2]}; ort.env.wasm.numThreads=1; ort.env.logLevel='error';
+  ort.InferenceSession.create(u[3],{executionProviders:['wasm']}).then(function(s){S=s;postMessage({});}).catch(bad);
+  onmessage=function(e){ infer(S,I,e.data).then(function(B){postMessage({B:B});}).catch(bad); }; }
 var tc=null,tx=null,inp=null;
 function mean(d,x0,y0,x1,y1){ var r=0,g=0,b=0,n=0; x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(S0,Math.max(x0+1,x1|0));y1=Math.min(S0,Math.max(y0+1,y1|0)); for(var y=y0;y<y1;y++)for(var x=x0;x<x1;x++){var i=(y*S0+x)*4;r+=d[i];g+=d[i+1];b+=d[i+2];n++;} n=n||1; return [r/n,g/n,b/n]; }
+function tensor(d,I){ var n=S0*S0; for(var i=0,j=0;i<n;i++,j+=4){I[i]=d[j+2];I[n+i]=d[j+1];I[2*n+i]=d[j];} } // YOLOX: ترتيب الألوان أزرق ثم أخضر ثم أحمر
+function boxes(o,d,sc,X,Y){ var B=VC.decode(o,S0,.2,sc,X,Y); B.forEach(function(b){var x=(b.x-X)*sc,y=(b.y-Y)*sc,w=b.w*sc,h=b.h*sc; b.c=mean(d,x+w*.32,y+h*.2,x+w*.68,y+h*.45).concat(mean(d,x+w*.32,y+h*.52,x+w*.68,y+h*.64));}); return B; }
+// قطعة واحدة m: {d: ألوانها، sc: التصغير، x و y: مكانها}
+async function infer(S,I,m){ tensor(m.d,I); var f={};f[S.inputNames[0]]=new ort.Tensor('float32',I,[1,3,S0,S0]); var o=await S.run(f),k=o[S.outputNames[0]],B=boxes(k.data,m.d,m.sc,m.x,m.y); if(k.dispose)k.dispose(); return B; }
+// تقرأ الصورة قبل أن ترجع، فيمكن الانتقال إلى اللقطة التالية قبل وصول النتيجة (إذا كانت pool تعمل)
 async function detect(tiles){
   if(!tc){tc=document.createElement('canvas');tc.width=tc.height=S0;tx=tc.getContext('2d',{willReadFrequently:true});inp=new Float32Array(3*S0*S0);}
-  var all=[];
-  for(var q=0;q<tiles.length;q++){ var t=tiles[q],sc=Math.min(S0/t.w,S0/t.h),n=S0*S0; tx.fillStyle='rgb(114,114,114)';tx.fillRect(0,0,S0,S0);put(tx,t.x,t.y,t.w,t.h,t.w*sc,t.h*sc);
-    var d=tx.getImageData(0,0,S0,S0).data; for(var i=0,j=0;i<n;i++,j+=4){inp[i]=d[j+2];inp[n+i]=d[j+1];inp[2*n+i]=d[j];} // YOLOX: ترتيب الألوان أزرق ثم أخضر ثم أحمر
-    var f={};f[sess.inputNames[0]]=new ort.Tensor('float32',inp,[1,3,S0,S0]); var o=await sess.run(f),k=o[sess.outputNames[0]],B=VC.decode(k.data,S0,.2,sc,t.x,t.y); if(k.dispose)k.dispose();
-    B.forEach(function(b){var x=(b.x-t.x)*sc,y=(b.y-t.y)*sc,w=b.w*sc,h=b.h*sc; b.c=mean(d,x+w*.32,y+h*.2,x+w*.68,y+h*.45).concat(mean(d,x+w*.32,y+h*.52,x+w*.68,y+h*.64));}); all=all.concat(B); }
+  var all=[],P=pool,L=[];
+  for(var q=0;q<tiles.length;q++){ var t=tiles[q],sc=Math.min(S0/t.w,S0/t.h); tx.fillStyle='rgb(114,114,114)';tx.fillRect(0,0,S0,S0);put(tx,t.x,t.y,t.w,t.h,t.w*sc,t.h*sc);
+    var m={d:tx.getImageData(0,0,S0,S0).data,sc:sc,x:t.x,y:t.y}; if(P)L.push(new Promise(function(ok,no){P.q.push({m:m,ok:ok,no:no});})); else all=all.concat(await infer(sess,inp,m)); }
+  if(P){ next(P); all=all.concat.apply(all,await Promise.all(L)); }
   return VC.nms(all,.5);
 }
 // رسم جزء من اللقطة بعد تثبيتها: الجوال المعلّق يهتز، و AL يعرف كم انزاحت الصورة عن مكانها الأول
 var AL=null,ac=null,ax=null;
-function put(x,sx,sy,sw,sh,dw,dh){ var A=AL&&AL.A,s=AL?vid.videoWidth/AL.w:1; if(!A||AL.still){x.drawImage(vid,sx,sy,sw,sh,0,0,dw,dh);return;}
-  var D=A[0]*A[4]-A[1]*A[3],a=A[4]/D,b=-A[1]/D,c=-A[3]/D,d=A[0]/D,X=A[2]*s,Y=A[5]*s,kx=dw/sw,ky=dh/sh; x.save();x.beginPath();x.rect(0,0,dw,dh);x.clip();x.fillStyle='#000';x.fillRect(0,0,dw,dh); x.transform(kx*a,ky*c,kx*b,ky*d,-kx*(a*X+b*Y+sx),-ky*(c*X+d*Y+sy)); x.drawImage(vid,0,0);x.restore(); }
+function put(x,sx,sy,sw,sh,dw,dh,F){ var A=F?F.A:AL&&AL.A,s=AL?vid.videoWidth/AL.w:1,V=F?F.v:vid; if(!A||(F?F.still:AL.still)){x.drawImage(V,sx,sy,sw,sh,0,0,dw,dh);return;}
+  var D=A[0]*A[4]-A[1]*A[3],a=A[4]/D,b=-A[1]/D,c=-A[3]/D,d=A[0]/D,X=A[2]*s,Y=A[5]*s,kx=dw/sw,ky=dh/sh; x.save();x.beginPath();x.rect(0,0,dw,dh);x.clip();x.fillStyle='#000';x.fillRect(0,0,dw,dh); x.transform(kx*a,ky*c,kx*b,ky*d,-kx*(a*X+b*Y+sx),-ky*(c*X+d*Y+sy)); x.drawImage(V,0,0);x.restore(); }
 function gray(){ var d=ax.getImageData(0,0,ac.width,ac.height).data,g=new Float32Array(ac.width*ac.height); for(var i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]+2*d[j+1]+d[j+2])/4; return g; }
 function steady(){ ax.drawImage(vid,0,0,ac.width,ac.height); if(!AL.P)return true; var r=AL.step(gray()); AL.still=r.ok&&r.shift<.06; return r.ok; }
 async function analyse(C){
@@ -134,22 +168,30 @@ async function analyse(C){
   ac=ac||document.createElement('canvas');ax=ac.getContext('2d',{willReadFrequently:true});ac.width=960;ac.height=Math.round(960*C.vh/C.vw); AL=new VC.Aligner();
   try{ await seek(C.tref||0); if(me!==run)return; steady(); if(!AL.ref(gray(),ac.width,ac.height))AL.P=null; }catch(e){console.warn(e);}
   // صورة الملعب الفارغ: وسيط 15 لقطة مثبّتة. ومنها أيضًا رقع التثبيت، حتى لا تكون على لاعب. وأول مرة نقيس من أطوال اللاعبين مقاس الملعب
-  var back=async function(a){ var L=[],F=[],z=Math.min(vid.duration,a+CHUNK),PB=[]; a=Math.max(0,z-CHUNK);
+  var back=async function(a){ var L=[],F=[],z=Math.min(vid.duration,a+CHUNK),PB=[],W=[],got=async function(){while(W.length)PB=PB.concat(inF(await W.shift()).map(box));}; a=Math.max(0,z-CHUNK);
     for(var q=0;q<15;q++){ await seek(a+(z-a)*(q+.5)/15);if(me!==run)return; if(!steady())continue; L.push(grab()); if(AL.P){put(ax,0,0,C.vw,C.vh,ac.width,ac.height);F.push(ax.getImageData(0,0,ac.width,ac.height).data);}
-      if(!mh&&(q%2===0||PB.length<8)){PB=PB.concat(inF(await detect(tiles)).map(box));if(me!==run)return;} }
+      if(!mh){ if(q%2&&PB.length<8)await got(); if(q%2===0||PB.length<8){var dp=detect(tiles);dp.catch(function(){});W.push(dp);if(!pool)await got();} if(me!==run)return; } }
+    await got(); if(me!==run)return;
     if(L.length>=5||!bg&&L.length)bg=VC.median(L); if(F.length>=9){ var m=VC.median(F),g=new Float32Array(ac.width*ac.height); for(var i=0,j=0;i<g.length;i++,j+=4)g[i]=(m[j]+2*m[j+1]+m[j+2])/4; var N=new VC.Aligner(); if(N.ref(g,ac.width,ac.height))AL.P=N.P; }
     if(!mh){ if(!VC.setScale(C,PB)){C.L=45;C.W=Math.round(450*C.W)/10;C.H=C.H.map(function(h,i){return i<6?h*45:h;});} mh=VC.heightAt(PB,C); tiles=VC.fieldTiles(C,roi,mh); } };
   var flush=function(){ if(!bf.length)return; mh=VC.heightAt(HB,C); ball=ball.concat.apply(ball,VC.ballTrack(bf,function(t){var a=0,z=pb.length-1;while(a<z){var m=(a+z)>>1;if(pb[m].t<t-.06)a=m+1;else z=m;} return pb[a]&&Math.abs(pb[a].t-t)<.3?pb[a].b:[];},mh)); bf=[];pb=[]; };
+  // PQ: لقطات تنتظر نتيجة الرصد. مع عدة نوى ننتقل إلى اللقطة التالية ونحن ننتظر، ثم نأخذ النتائج بترتيب الوقت. فتبقى صورة اللقطة عندنا (keepF) للصور المصغّرة
+  var PQ=[],FR=[],keepF=function(){ if(!pool)return null; var f=FR.pop()||document.createElement('canvas'); if(f.width!==C.vw||f.height!==C.vh){f.width=C.vw;f.height=C.vh;} f.getContext('2d').drawImage(vid,0,0); return {v:f,A:AL.A.slice(),still:AL.still}; };
+  var drain=async function(m){ while(PQ.length>m){ var q=PQ.shift(),B=null; try{B=await q.p; err=0;}catch(e){ if(me!==run)return; console.warn(e); err++; } if(me!==run)return; if(B)took(q.i,q.t,B,q.F); if(q.F)FR.push(q.F.v); } };
   for(var j=0;j<n*BF&&!stop;j++){
-    var i=j/BF,t=C.a+i/FPS; try{ if(j%(CHUNK*FPS*BF)===0){flush();await back(t);if(me!==run)return;} await seek(t); if(me!==run)return;
+    var i=j/BF,t=C.a+i/FPS; try{ if(j%(CHUNK*FPS*BF)===0){await drain(0);if(me!==run)return;flush();await back(t);if(me!==run)return;} await seek(t); if(me!==run)return;
       if(!steady()){ if(!lost)lost=t; if(t-lost>20){moved=2;movedAt=lost+5;break;} continue; } lost=0; if(!bg)throw new Error('bg');
       bf.push({t:t,c:VC.blobs(grab(),bg,bw,bh,function(y){return mh(y/bs+y0)*bs*.15;}).map(function(c){return [c[0]/bs+x0,c[1]/bs+y0,c[2]/bs,c[3]/bs].concat(c.slice(4));}).filter(near)}); if(i%1)continue;
-      var B=await detect(tiles); err=0; }catch(e){ if(me!==run)return; console.warn(e); if(++err>5)break; continue; }
-    if(me!==run)return;
+      var p=detect(tiles); p.catch(function(){}); PQ.push({i:i,t:t,p:p,F:keepF()}); }catch(e){ if(me!==run)return; console.warn(e); if(++err>5)break; continue; }
+    // بعد الثانيتين والعشرين يتغيّر mh، فننتظر كل النتائج
+    await drain(pool&&i!==FPS*2&&i!==FPS*20?Math.min(4,Math.ceil(pool.w.length/tiles.length)+1):0); if(me!==run)return; if(err>5)break;
+  }
+  await drain(0); if(me!==run)return; poolEnd();
+  function took(i,t,B,F){
     var D=inF(B).map(function(b){var m=VC.map(C.H,b.x+b.w/2,b.y+b.h);return {x:m[0],y:m[1],c:b.c,b:box(b),e:VC.blur(C.H,b.x+b.w/2,b.y+b.h,b.h)};}); seen+=D.length; pb.push({t:t,b:D.map(function(d){return d.b;})}); if(HB.length<4000)D.forEach(function(d){HB.push(d.b);}); if(i===FPS*2||i===FPS*20)mh=VC.heightAt(HB,C);
     var K=tk.step(t,D);
-    K.forEach(function(q,j){ var age=t-q.t[0],a=th[q.id]=th[q.id]||[],lim=[.4,4,12]; if(a.length<3&&age>=lim[a.length]){var b=D[j].b,h=b[3]*1.15,w=h*.55; tcx.fillStyle='#000';tcx.fillRect(0,0,110,200);put(tcx,b[0]+b[2]/2-w/2,b[1]-b[3]*.08,w,h,110,200);a.push(tcv.toDataURL('image/jpeg',.8));} });
-    if(i%5===0){ put(px,0,0,C.vw,C.vh,pv.width,pv.height);px.lineWidth=2; D.forEach(function(d){px.strokeStyle='rgb('+d.c.slice(0,3).map(Math.round).join()+')';px.strokeRect(d.b[0]*k,d.b[1]*k,d.b[2]*k,d.b[3]*k);});
+    K.forEach(function(q,j){ var age=t-q.t[0],a=th[q.id]=th[q.id]||[],lim=[.4,4,12]; if(a.length<3&&age>=lim[a.length]){var b=D[j].b,h=b[3]*1.15,w=h*.55; tcx.fillStyle='#000';tcx.fillRect(0,0,110,200);put(tcx,b[0]+b[2]/2-w/2,b[1]-b[3]*.08,w,h,110,200,F);a.push(tcv.toDataURL('image/jpeg',.8));} });
+    if(i%5===0){ put(px,0,0,C.vw,C.vh,pv.width,pv.height,F);px.lineWidth=2; D.forEach(function(d){px.strokeStyle='rgb('+d.c.slice(0,3).map(Math.round).join()+')';px.strokeRect(d.b[0]*k,d.b[1]*k,d.b[2]*k,d.b[3]*k);});
       var f=(i+1)/n,el=(performance.now()-t0)/1000; $('#vuBar').style.width=f*100+'%'; $('#vuSt').innerHTML='الدقيقة <b class="num">'+mm(t)+'</b> من <span class="num">'+mm(C.z)+'</span> · في الملعب الآن: '+cnt(D.length,'لاعب')+(i>15?' · الباقي نحو '+cnt(Math.max(1,Math.ceil(el/f*(1-f)/60)),'دقيقة'):''); }
   }
   flush(); if(moved>=2)ball=ball.filter(function(p){return p[0]<movedAt-5;});
@@ -237,5 +279,5 @@ function results(){
   ov.querySelectorAll('.vidrow').forEach(function(b){b.removeAttribute('onclick');}); $('#vuBack').onclick=naming;
   $('#vuSave').onclick=function(){ var up=vidSave(st.sid,r); keep().then(function(){close();toast(up?'تم الحفظ وتحدّثت الطاقات':'تم الحفظ، وتدخل في الطاقات عند تحديثها');}); };
 }
-return {open:open,close:close,_:function(){return st;},gpu:function(){return gpu;},naming:naming,events:events,auto:autoEv,results:results};
+return {open:open,close:close,_:function(){return st;},gpu:function(){return gpu;},cores:cores,pool:function(){return pool&&pool.w.length;},naming:naming,events:events,auto:autoEv,results:results};
 })();
