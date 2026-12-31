@@ -7080,7 +7080,7 @@ function freshShow(o,cut){
 }
 function sesRecent(v,cut){ var o={}; CKEYS.forEach(function(k){ if(k!=='pins')o[k]=RAWC[k]; }); o.sessions=v; freshShow(o,cut); }
 var _frLive=snapLive; snapLive=function(){ var r=_frLive(); if(r)SN.raw=null; return r; };
-var _frWipe=snapWipe; snapWipe=function(){ SN.raw=null; SN.fresh=0; _frWipe(); };
+var _frHide=snapHide; snapHide=function(keep){ SN.raw=null; SN.fresh=0; _frHide(keep); }; // المعروض انشال: لا نبني عليه
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
