@@ -1519,13 +1519,14 @@ function startCloud(){
     // التمارين قسمان حسب المفتاح (يبدأ بوقت الإنشاء): آخر 40 يومًا وما قبلها. بعد الانقطاع ينزل القسم الذي تغيّر وحده، لا السجل كله.
     // الحد نفسه داخل القسمين (startAt وendAt)، فلا يضيع بينهما أي مفتاح مهما كان شكله أو كانت ساعة الجوال
     var cut=sesCut(), ses=db.ref(ROOT+'/sessions').orderByKey(), part=[];
+    function recent(){ if(part[0]&&!part[1]&&CKEYS.every(function(x){return x==='sessions'||got[x];}))sesRecent(part[0].v,cut); }
     function listen(k,ref,i){ refs.push(ref);
       ref.on('value',function(snap){
         clearTimeout(to); subTries=0;
         document.getElementById('bnErr').classList.remove('show');
         if(i===undefined)RAWC[k]=snap.val();
-        else{ part[i]={v:snap.val()}; if(!part[0]||!part[1])return; RAWC[k]=part[0].v||part[1].v?Object.assign({},part[1].v,part[0].v):null; }
-        var first=!got[k]; got[k]=true; if(first&&CKEYS.every(function(x){return got[x];}))rebuild(); else schedRebuild();
+        else{ part[i]={v:snap.val()}; if(!part[0]||!part[1]){recent();return;} RAWC[k]=part[0].v||part[1].v?Object.assign({},part[1].v,part[0].v):null; }
+        var first=!got[k]; got[k]=true; if(first&&CKEYS.every(function(x){return got[x];}))rebuild(); else schedRebuild(); recent();
       },onErr); }
     CKEYS.forEach(function(k){ if(k!=='sessions')listen(k,db.ref(ROOT+'/'+k)); });
     listen('sessions',ses.startAt(cut),0); listen('sessions',ses.endAt(cut),1);
@@ -6900,7 +6901,7 @@ function snapBoot(no){ // no: ماذا نفعل إذا لا يوجد محفوظ
     if(ready||gen!==SN.gen)return; var raw=null;
     if(v&&v.i===k.id)try{ raw=JSON.parse(v.d); }catch(e){}
     if(!raw||!raw.players){ snapDrop(); no(); return; }
-    mode='cloud'; SNAP=true; SN.at=k.at; if(typeof firebase==='undefined')SN.fail=1; // قبل الرسم: لا شيء يُحفظ في وضع «هذا الجهاز»
+    SN.raw=raw; mode='cloud'; SNAP=true; SN.at=k.at; if(typeof firebase==='undefined')SN.fail=1; // قبل الرسم: لا شيء يُحفظ في وضع «هذا الجهاز»
     try{ S=normalize(raw); ready=true; if(!GROUP.name){GROUP.name=v.n||'';applyGroupName();} render(); }catch(e){ console.error(e); snapWipe(); no(); return; }
     SN.sc=SESS_CUR; snapHint(); setTimeout(function(){SN.slow=1;snapHint();},12000);
     setTimeout(function(){ phLoadAll().then(function(){ // الصور بعد الرسمة الأولى
@@ -6968,6 +6969,24 @@ function snapErr(e,n){
   secCan(ROOT+'/settings').then(function(ok){ SN.re=0; if(ok)return; SN.run++; snapWipe(); _snGrp(); },function(){SN.re=0;}); // run: الاستماع القديم لا يرجع بعد الدخول من جديد
 }
 (function(){var st=document.createElement('style');st.textContent='body .nav .org.stale{line-height:1.25;padding:2px;margin:0;background:none}.org.stale #grpName{display:block;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(90deg,var(--label),var(--tint));-webkit-background-clip:text;background-clip:text}#snHint{display:block;font-size:12px;font-weight:600;line-height:1.35;color:var(--label2);-webkit-text-fill-color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';document.head.appendChild(st);})();
+
+/* ===== الجديد يظهر قبل اكتمال السجل — «تمريني» فقط =====
+   عند الفتح يصل اللاعبون والإعدادات وآخر التمارين أولًا، والتمارين القديمة آخرًا (startCloud). لا ننتظرها: نعرض الجديد فوق المحفوظ (sports-snap.js).
+   للعرض فقط: SNAP والقفل باقيان حتى يكتمل كل شيء، وبعدها تحل البيانات الكاملة محل هذا العرض. */
+function freshMix(raw,o,cut){ // تمارين المحفوظ من cut فما بعد تُستبدل كلها (فالمحذوف يختفي)، والأقدم تبقى من المحفوظ
+  var s={}, out=Object.assign({},o,{players:{},photos:{}});
+  Object.keys(raw.sessions||{}).forEach(function(k){ if(k<cut)s[k]=raw.sessions[k]; }); out.sessions=Object.assign(s,o.sessions);
+  Object.keys(o.players||{}).forEach(function(id){ var p=out.players[id]=Object.assign({},o.players[id]); if(p.pv&&PH[id]&&PH[id].v===p.pv)out.photos[id]=PH[id].url; });
+  return out;
+}
+function freshShow(o,cut){
+  if(!SNAP||!SN.raw||!o.players)return; var same=SESS_CUR===SN.sc;
+  SN.raw=freshMix(SN.raw,o,cut); SN.at=Date.now(); SN.fresh=1; if(same)SESS_CUR=''; // التمرين المعروض اختاره التطبيق لا المستخدم: يُختار من الجديد
+  S=normalize(SN.raw); render(); if(same)SN.sc=SESS_CUR; snapHint();
+}
+function sesRecent(v,cut){ var o={}; CKEYS.forEach(function(k){ if(k!=='pins')o[k]=RAWC[k]; }); o.sessions=v; freshShow(o,cut); }
+var _frLive=snapLive; snapLive=function(){ var r=_frLive(); if(r)SN.raw=null; return r; };
+var _frWipe=snapWipe; snapWipe=function(){ SN.raw=null; SN.fresh=0; _frWipe(); };
 
 /* ---------- التشغيل ---------- */
 isCoach = lsGet('saff_sp_coach_'+GID)==='1';
