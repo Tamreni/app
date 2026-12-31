@@ -2,58 +2,38 @@
 // Caches static assets; never intercepts cross-origin requests
 // (so Firebase Realtime DB / Google Fonts work normally).
 var CACHE = 'wc2026-v51';
-// لكل تطبيق ملفات أول شاشة عنده بس (الصفحة نفسها تنحفظ معها). أول زيارة تحفظ التطبيق المفتوح فقط،
-// وبقية تطبيقات الموقع تنحفظ لما تنفتح: كان التثبيت ينزّل ملفاتها كلها ويزاحم أول تحميل.
-var SHELL = {
-  'index.html':    ['./manifest-en.json', './wc26.png', './logo-dark.png'],
-  'saff-ar.html':  ['./manifest-ar.json', './wc26.png', './saff-white.png'],
-  'gulf27.html':   ['./manifest-gulf.json', './saff-white.png'],
-  'training.html': ['./manifest-training.json', './saff.png', './saff-white.png'],
-  'elite.html':    ['./manifest-elite.json', './emblem.png?v=3'],
-  'sports.html':   ['./manifest-sports.json?v=3', './icon-sports-192.png?v=3']
-};
+// لا تغيّر هذا الاسم: فيه الصفحات والمقاطع والنماذج المحفوظة عند الناس، ولا يُحذف منه شيء عند التحديث.
+// شعارات أول شاشة في كل التطبيقات. يُحفظ منها ما نزّلته الصفحة المفتوحة فقط، بدون تنزيل جديد
+var LOGOS = ['icon-sports-192.png?v=3', 'emblem.png?v=3', 'saff.png', 'saff-white.png', 'wc26.png', 'logo-dark.png', 'gulf27-trophy.png', 'prize-jersey.png'];
 // مفتاح الصفحة بدون ?g= وغيره: نفس الملف لكل الروابط، فتفتح بدون إنترنت من أي رابط لها
 function pageKey(u){ return new URL(u, self.location).pathname.replace(/\/$/, '/index.html'); }
-// force-cache: الصفحة نزّلتها قبل لحظات، فتُؤخذ من ذاكرة المتصفح بدون تنزيل ثاني. والناقص ما يوقف التثبيت
-function keep(c, u, key, only){
-  return fetch(new Request(u, only ? {cache:'only-if-cached', mode:'same-origin'} : {cache:'force-cache'})).then(function(r){ if(r.ok) return c.put(key, r); }).catch(function(){});
+function keep(c, u, key, opt){ return fetch(u, opt).then(function(r){ if(r.ok) return c.put(key, r); }).catch(function(){/* الناقص ما يوقف التثبيت */}); }
+// المخزن الحالي أولًا، ثم مخازن الإصدارات القديمة. وتعذّر الوصول إلى التخزين = غير محفوظ
+function look(q){ return caches.open(CACHE).then(function(c){ return c.match(q); }).then(function(r){ return r || caches.match(q); }).catch(function(){}); }
+// الصفحة بدون إنترنت: المحفوظ بمفتاحها، وإلا آخر نسخة بأي رابط (الإصدار السابق كان يحفظها مع ?g=)
+function savedPage(k){
+  return caches.open(CACHE).then(function(c){ return c.match(k).then(function(r){ return r || c.matchAll(k, {ignoreSearch:true}).then(function(a){ return a.pop(); }); }); })
+    .then(function(r){ return r || caches.match(k, {ignoreSearch:true}); }).catch(function(){});
+}
+// تطبيق ما انفتح من قبل على هذا الجهاز: رسالة واضحة بدل صفحة تطبيق آخر
+function notSaved(){
+  return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لا يوجد إنترنت</title>'
+    + '<body style="margin:25vh 24px 0;text-align:center;font:18px/1.8 system-ui,sans-serif;background:#0f1a14;color:#fff"><b style="font-size:22px">لا يوجد إنترنت</b>'
+    + '<p>افتح هذا التطبيق مرة واحدة والإنترنت يعمل، وبعدها يفتح بدون إنترنت.</p><p dir="ltr" style="font-size:15px;opacity:.75">You are offline. Open this app once while online first.</p>'
+    + '<button onclick="location.reload()" style="font:inherit;padding:10px 28px;border:0;border-radius:12px;background:#fff;color:#0f1a14">إعادة المحاولة</button></body></html>', {status:503, headers:{'Content-Type':'text/html; charset=utf-8'}});
 }
 
-// نسخة أقدم من المحفوظ: انقل صفحاتها وصورها الناقصة قبل حذفها، عشان ما يفقد أحد تطبيقًا كان يفتح عنده بدون إنترنت
-function moveOld(k){
-  return Promise.all([caches.open(CACHE), caches.open(k)]).then(function(x){
-    var c = x[0], o = x[1];
-    return o.keys().then(function(rs){
-      return Promise.all(rs.filter(function(q){
-        var u = new URL(q.url);
-        return /(\/|\.(html|json|js|png|jpe?g|svg|webp))$/.test(u.pathname) && !/\/vision\//.test(u.pathname) && !/[?&]v=\d{10}/.test(u.search);
-      }).map(function(q){
-        return c.match(q).then(function(has){ return has || o.match(q).then(function(r){ return r && c.put(q, r); }); });
-      }));
-    });
-  }).then(function(){ return caches.delete(k); }).catch(function(){});
-}
+// التثبيت يحفظ الصفحة المفتوحة وحدها (من ذاكرة المتصفح، نزّلتها قبل لحظات). كان ينزّل ملفات بقية التطبيقات ويزاحم أول تحميل
 self.addEventListener('install', function(e){
   e.waitUntil(
     Promise.all([caches.open(CACHE), self.clients.matchAll({type:'window', includeUncontrolled:true})]).then(function(x){
-      var seen = {}, jobs = [];
-      x[1].forEach(function(w){
-        var k = pageKey(w.url); if(seen[k]) return; seen[k] = 1;
-        jobs.push(keep(x[0], w.url.split('#')[0], k));
-        (SHELL[k.split('/').pop().replace('-rooms', '')] || []).forEach(function(a){ jobs.push(keep(x[0], a, a, /training/.test(k))); }); // شعار ساف: نسخة لكل مظهر، نحفظ اللي نزّلته الصفحة بس
-      });
-      return Promise.all(jobs);
+      return Promise.all(x[1].map(function(w){ return keep(x[0], w.url.split('#')[0], pageKey(w.url), {cache:'force-cache'}); })
+        .concat(LOGOS.map(function(a){ return keep(x[0], a, a, {cache:'only-if-cached', mode:'same-origin'}); })));
     }).catch(function(){}).then(function(){ return self.skipWaiting(); })
   );
 });
 
-self.addEventListener('activate', function(e){
-  e.waitUntil(
-    caches.keys().then(function(ks){
-      return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(moveOld));
-    }).then(function(){ return self.clients.claim(); })
-  );
-});
+self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });
 
 self.addEventListener('fetch', function(e){
   var req = e.request;
@@ -63,14 +43,9 @@ self.addEventListener('fetch', function(e){
   if(url.origin !== self.location.origin) return;
   // network-first for HTML navigations -> always get fresh content when online
   if(req.mode === 'navigate'){
-    e.respondWith(
-      fetch(req).then(function(r){
-        if(r.ok){ var cp = r.clone(); e.waitUntil(caches.open(CACHE).then(function(c){ return c.put(pageKey(req.url), cp); }).catch(function(){})); }
-        return r;
-      }).catch(function(){
-        return caches.match(pageKey(req.url)).then(function(r){ return r || caches.match(req); }).then(function(r){ return r || caches.match('./index.html'); }).then(function(r){ return r || Response.error(); });
-      })
-    );
+    var k = pageKey(req.url), page = fetch(req);
+    e.waitUntil(page.then(function(r){ if(r.ok){ var cp = r.clone(); return caches.open(CACHE).then(function(c){ return c.put(k, cp); }); } }).catch(function(){}));
+    e.respondWith(page.catch(function(){ return savedPage(k).then(function(r){ return r || notSaved(); }); }));
     return;
   }
   // بيانات وأكواد: من الشبكة أولًا، والمحفوظ للطوارئ فقط (حتى لا تبقى نسخة قديمة)
@@ -79,23 +54,23 @@ self.addEventListener('fetch', function(e){
       fetch(req).then(function(r){
         if(r && r.ok){ var cp = r.clone(); caches.open(CACHE).then(function(c){ c.put(req, cp); }); }
         return r;
-      }).catch(function(){ return caches.match(req).then(function(r){ return r || Response.error(); }); })
+      }).catch(function(){ return look(req).then(function(r){ return r || Response.error(); }); })
     );
     return;
   }
   // الصور: المحفوظ يظهر فورًا، ثم تتحدث من الشبكة للمرة القادمة (كان الشعار القديم يبقى محفوظًا دائمًا)
   if(/\.(png|jpe?g|svg|webp)$/.test(url.pathname)){
     var net = fetch(req.url, {cache:'no-cache'}).then(function(r){
-      if(r && r.ok){ var cp = r.clone(); return caches.open(CACHE).then(function(c){ return c.put(req, cp); }).then(function(){ return r; }); }
+      if(r && r.ok){ var cp = r.clone(); return caches.open(CACHE).then(function(c){ return c.put(req, cp); }).catch(function(){/* التخزين ممتلئ: الصورة تظهر ولا تُحفظ */}).then(function(){ return r; }); }
       return r;
     });
     e.waitUntil(net.catch(function(){}));
-    e.respondWith(caches.match(req).then(function(r){ return r || net; }));
+    e.respondWith(look(req).then(function(r){ return r || net; }));
     return;
   }
   // cache-first for the rest (videos, models)
   e.respondWith(
-    caches.match(req).then(function(r){
+    look(req).then(function(r){
       return r || fetch(req).then(function(rr){
         if(rr && rr.ok){
           var cp = rr.clone();
