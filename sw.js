@@ -38,7 +38,7 @@ function isVerCheck(u){ return /^\?v=\d{13}$/.test(new URL(u).search); }
 
 self.addEventListener('activate', function(e){
   e.waitUntil(self.clients.claim());
-  // تنظيف نسخ الفحص القديمة المتراكمة فقط، والباقي يبقى محفوظًا
+  // تنظيف النسخ القديمة المتراكمة من الفحص فقط، والباقي يبقى محفوظًا
   e.waitUntil(caches.open(CACHE).then(function(c){
     return c.keys().then(function(qs){ return Promise.all(qs.filter(function(q){return isVerCheck(q.url);}).map(function(q){return c.delete(q);})); });
   }).catch(function(){}));
