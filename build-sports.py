@@ -241,7 +241,7 @@ CHANGES=[
  ("archive:renderArchive,stats:renderStats})[curTab]","archive:renderArchive,stats:renderStats,staff:renderStaff})[curTab]",1),
  ("h+=crowdCardH(); h+=injHomeH();","h+=crowdCardH(); h+=stfHomeH(); h+=injHomeH();",1),
  ("if(rf&&rf.id&&ids.indexOf(rf.id)<0) ids.push(rf.id);","var rk=rf&&(rf.id||rf.st); if(rk&&ids.indexOf(rk)<0) ids.push(rk);",1),
- ("return loadImg(photoSrc(P(id)));}))).then(function(r){\n    var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});\n    var url; try{url=drawLineup2(","return loadImg(photoSrc(P(id)||stfP(id)));}))).then(function(r){\n    var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});\n    var url; try{url=drawLineup2(",1),
+ ("return loadFace(P(id));}))).then(function(r){\n    var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});\n    var url; try{url=drawLineup2(","return loadFace(P(id)||stfP(id));}))).then(function(r){\n    var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});\n    var url; try{url=drawLineup2(",1),
  ("im=REF.id&&ph[REF.id];","im=ph[REF.id||REF.st];",1),
  ('🙈 ','',4),
  ('رقم الجوال (للواتساب، يشوفه مجلس الإدارة بس)','رقم الجوال (اختياري، للواتساب ويشوفه مجلس الإدارة بس)',1),

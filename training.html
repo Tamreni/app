@@ -1040,11 +1040,10 @@ var LS_KEY = 'saff_training_v1';
 
 var CKEYS=['players','sessions','weeks','settings','potm','crowd','pins','inj'], RAWC={};
 var PH={}, PHF={}, PHV={}, PHX={}, PHW={}, PHDB=null; // صور اللاعبين محفوظة في الجوال: تنزل مرة وحدة، وما تنزل من جديد إلا إذا تغيّرت. PHF فشلت، PHV ظاهرة في الصفحة وناقصة، PHX لغير اللاعبين، PHW مطلوبة الآن (ملف مفتوح)
-function phWant(id){ var p=P(id); if(!p||!p.pv||p.photo)return; PHW={}; PHW[id]=1; if(window._phNext)_phNext(); } // فتح ملفه وصورته ما وصلت: تسبق غيرها
 function phDB(){ if(PHDB)return PHDB; PHDB=new Promise(function(res){ try{ var q=indexedDB.open('saff_photos',1); q.onupgradeneeded=function(){q.result.createObjectStore('p');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){res(null);} }); return PHDB; }
 function phLoadAll(){ thLoad(); return phDB().then(function(d){ if(!d)return; return new Promise(function(res){ try{ var rq=d.transaction('p').objectStore('p').openCursor(), pre=ROOT+'|';
   rq.onsuccess=function(){var c=rq.result; if(c){ if(String(c.key).indexOf(pre)===0&&c.value&&c.value.url)PH[String(c.key).slice(pre.length)]=c.value; c.continue(); } else res(); }; rq.onerror=function(){res();}; }catch(e){res();} }); }).catch(function(){}); }
-function phSave(pid,v,url){ PH[pid]={v:v,url:url}; phDB().then(function(d){ if(!d)return; try{ d.transaction('p','readwrite').objectStore('p').put({v:v,url:url},ROOT+'|'+pid); }catch(e){} }); }
+function phSave(pid,v,url,dl){ PH[pid]={v:v,url:url}; if(!dl)PHM[pid]=v; phDB().then(function(d){ if(!d)return; try{ d.transaction('p','readwrite').objectStore('p').put({v:v,url:url},ROOT+'|'+pid); }catch(e){} }); }
 /* مصغّرات الصور: نسخة صغيرة من كل صورة تُصنع مرة واحدة في الجوال، للعرض في القوائم والبطاقات والملعب فقط (thumbSrc).
    الحفظ والتعديل وصور المشاركة تستخدم الأصل دائمًا (photoSrc). المفتاح = صاحب الصورة + رقم نسختها + عيّنة من محتواها، فلا تظهر صورة لاعب عند غيره، والصورة الجديدة لا تظهر بمصغّرة قديمة.
    أي فشل (تخزين، رسم، مصغّرة تالفة) = تظهر الصورة الأصلية. الرسم بـ Image وcanvas فقط، مثل قص الصورة: createImageBitmap غير مضمون في Safari.
@@ -1053,8 +1052,8 @@ var TH={}, THX={}, THDB=null, thT=0, thC=null, TH_PX=256; // 256 تكفي 85 ن�
 function thDB(){ if(THDB)return THDB; THDB=new Promise(function(res){ try{ var q=indexedDB.open('saff_thumbs',1); q.onupgradeneeded=function(){q.result.createObjectStore('t');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){res(null);} }); return THDB; }
 function thKey(p,u){ var h=5381, n=u.length, st=n/256; for(var i=0;i<256;i++)h=(h*33^u.charCodeAt(i*st|0))>>>0; return [p.id,p.pv,n,h.toString(36),u.slice(-24)].join('|'); }
 function thLoad(){ // الفتح لا ينتظرها أبدًا: تظهر الصور الأصلية، وإذا وصلت متأخرة نعيد الرسم مرة
-  thDB().then(function(d){ if(!d)return; var q=d.transaction('t').objectStore('t').getAll(IDBKeyRange.bound(ROOT+'|',ROOT+'|\uffff'));
-    q.onsuccess=function(){ var n=0; q.result.forEach(function(x){ if(x&&x.k&&!TH[x.k]&&!THX[x.k]&&photoSrc({photo:x.t})){TH[x.k]=x.t;n++;} }); if(n&&ready)render(); }; }).catch(function(){});
+  setTimeout(smGo,800); thDB().then(function(d){ if(!d)return smGo(); var q=d.transaction('t').objectStore('t').getAll(IDBKeyRange.bound(ROOT+'|',ROOT+'|\uffff'));
+    q.onsuccess=function(){ var n=0; q.result.forEach(function(x){ if(x&&x.s){ if(!SM[x.s]&&photoSrc({photo:x.t})){SM[x.s]={v:x.v,t:x.t};n++;} } else if(x&&x.k&&!TH[x.k]&&!THX[x.k]&&photoSrc({photo:x.t})){TH[x.k]=x.t;n++;} }); smGo(); if(n&&ready)render(); }; q.onerror=smGo; }).catch(function(){});
 }
 function thStore(fn){ thDB().then(function(d){ if(d)fn(d.transaction('t','readwrite').objectStore('t')); }).catch(function(){}); }
 function thLive(){ var o={}; [RAWC.players,(RAWC.settings||{}).staff].forEach(function(m){ Object.keys(m||{}).forEach(function(id){var x=m[id], h=PH[id]; if(x&&x.pv&&h&&h.v===x.pv&&h.url.length>40000)o[thKey({id:id,pv:x.pv},h.url)]=h.url;}); }); return o; }
@@ -1079,6 +1078,32 @@ function thNext(){
   if(k){ (photoSrc({photo:L[k]})?thMake(k,L[k]):Promise.reject()).catch(function(){THX[k]=1;}).then(function(){setTimeout(thNext,30);}); return; }
   thT=0; if(thC)thC.forEach(function(c){c.width=c.height=1;}); // نرجّع الذاكرة
   Object.keys(TH).forEach(function(k){ if(!L[k]){ delete TH[k]; thStore(function(o){o.delete(ROOT+'|'+k);}); } }); // لاعب انحذف أو تغيّرت صورته
+  smNext();
+}
+/* الصورة الصغيرة في قاعدة البيانات: photos/<id>_s بجانب الأصل، نحو عُشر حجمه. تنزل أولًا، والأصل عند الحاجة فقط (faceSrc وphFull)، ولمجلس الإدارة كلها بعد الوجوه.
+   رقم نسخة الأصل مكتوب داخلها: data:image/jpeg;v=<pv>;base64,… فإذا غيّر جوال بنسخة قديمة الصورة لا يتطابق الرقم وينزل الأصل كالسابق. وكذلك إذا لم توجد أو تلفت.
+   يرفعها من حفظ الصورة، ويكمل الناقص جوال مجلس الإدارة. الأصل لا يُكتب هنا أبدًا. */
+var SM={}, SMF={}, SMX={}, PHM={}, PHAT=0, smOn=false, smRd=false; // SM صغيرة وصلت من القاعدة أو رُفعت إليها، SMF بلا صغيرة صالحة، PHM حُفظت من هذا الجوال، PHW مطلوب أصلها
+function smParse(u,v){ var m=typeof u==='string'&&u.length<200000&&/^data:image\/(jpeg|png|webp);v=(\d+);base64,([A-Za-z0-9+\/=]+)$/.exec(u); return m&&m[2]===String(v)?'data:image/'+m[1]+';base64,'+m[3]:''; }
+function smSave(id,v,t){ SM[id]={v:v,t:t}; thStore(function(o){o.put({s:id,v:v,t:t},ROOT+'|s|'+id);}); }
+function smallSrc(p){ var x=p&&p.pv&&SM[p.id]; return x&&x.v===p.pv?x.t:''; }
+function phBoard(){ return isCoach&&!window.MGR&&!SBX; }
+function smGo(){ if(!smRd){ smRd=true; if(window._phNext)_phNext(); } }
+function phWant(p){ if(p&&p.id&&p.pv&&!photoSrc(p)&&!PHW[p.id]){ PHW=Object.assign({[p.id]:1},PHW); setTimeout(function(){if(window._phNext)_phNext();},0); } }
+function faceSrc(p){ var u=photoSrc(p); if(u)return u; phWant(p); return smallSrc(p); } // للعرض الكبير: الصغيرة حتى يصل الأصل
+function phFull(p){ // الأصل لصور المشاركة والضبط. إذا تعذّر أو توقف التنزيل 20 ثانية: الصغيرة
+  var u=photoSrc(p), t0=Date.now(), n=0; if(u||!p||!p.id||!p.pv||mode!=='cloud'||!window._phNext)return Promise.resolve(u||smallSrc(p)); phWant(p);
+  return new Promise(function(res){ (function w(){ var h=PH[p.id], f=PHF[p.id];
+    if(h&&h.v===p.pv)return res(photoSrc({photo:h.url})); if((f&&f.v===p.pv)||navigator.onLine===false||Date.now()-Math.max(t0,PHAT)>20000)return res(smallSrc(p));
+    if(++n%25===0)toast('جارِ تنزيل الصور بدقتها الكاملة…'); setTimeout(w,100); })(); });
+}
+function loadFace(p){ return phFull(p).then(loadImg); }
+function smNext(){ // واحدة واحدة في الخلفية، وتُقرأ قبل الرفع حتى لا تُرفع مرتين
+  if(smOn||!ready||mode!=='cloud'||!RAWC.players||SBX||window.SNAP)return; var b=phBoard(), L=Object.assign({},(RAWC.settings||{}).staff,RAWC.players), root=ROOT, id, v, t;
+  Object.keys(SM).forEach(function(k){ var pv=(L[k]||{}).pv; if(pv===SM[k].v)return; delete SM[k]; thStore(function(o){o.delete(ROOT+'|s|'+k);}); if(b&&!pv)db.ref(root+'/photos/'+k+'_s').set(null).catch(function(){}); }); // انحذفت الصورة
+  id=Object.keys(L).filter(function(k){ var x=L[k], h=PH[k], c=x&&x.pv&&h&&h.v===x.pv&&!smallSrc({id:k,pv:x.pv})&&!SMX[k]&&(b||PHM[k]===x.pv)&&TH[thKey({id:k,pv:x.pv},h.url)]; return c&&c.length<60000; })[0]; if(!id)return;
+  smOn=true; v=L[id].pv; t=TH[thKey({id:id,pv:v},PH[id].url)]; var ref=db.ref(root+'/photos/'+id+'_s');
+  ref.once('value').then(function(sn){ var u=smParse(sn.val(),v); if(u){t=u;return;} return ref.set(t.replace(';base64,',';v='+v+';base64,')); }).then(function(){smSave(id,v,t);},function(){SMX[id]=1;}).then(function(){ smOn=false; setTimeout(smNext,300); });
 }
 document.addEventListener('error',function(e){ // مصغّرة محفوظة لكنها تالفة: نعرض الأصل ونحذفها
   var u=e.target&&e.target.tagName==='IMG'&&e.target.src, k=u&&Object.keys(TH).filter(function(k){return TH[k]===u;})[0]; if(!k)return;
@@ -1198,29 +1223,37 @@ function startCloud(){
   function schedRebuild(){ if(rbT)return; rbT=true; Promise.resolve().then(function(){rbT=false; rebuild();}); } // تحديثات نفس اللحظة تنجمع في رسمة وحدة
   window._phNext=phFetchMissing;
   // تنزيل الصور الناقصة: نبدأ بواحدة نعرف منها سرعة الشبكة، ثم 3 معًا على الأكثر (واثنتان أو واحدة إذا كانت بطيئة) حتى لا تنتظر التحديثات الحية خلفها، والظاهر في الصفحة أولًا
-  var phOn={}, phN=0, phMax=1, phLost=0, phRt=null, phT=null, phNew=0, phVis=0, phGap=0, phLast=0, phTab='';
+  var phOn={}, phN=0, phS=0, phSM=4, phMax=1, phLost=0, phRt=null, phT=null, phNew=0, phVis=0, phGap=0, phLast=0, phTab='';
   function phPv(id){ var p=(RAWC.players||{})[id]; return (p&&p.pv)||PHX[id]; }
   function phFetchMissing(){
-    clearTimeout(phRt); var now=Date.now(), soon=Infinity;
+    clearTimeout(phRt); var now=Date.now(), soon=Infinity, all=phBoard();
+    if(!smRd)return; // الصغيرة المحفوظة في الجوال تُقرأ الآن (smGo)
+    Object.keys(Object.assign({},PHV,RAWC.players,PHX)).some(function(id){ // الصغيرة أولًا: 4 معًا، ثم حسب سرعة الشبكة
+      if(phS>=phSM)return true; var v=phPv(id); if(v&&!phOn[id]&&SMF[id]!==v&&!(PH[id]&&PH[id].v===v)&&!smallSrc({id:id,pv:v}))smGet(id,v); return false; });
     Object.keys(Object.assign({},PHW,PHV,RAWC.players,PHX)).some(function(id){
       if(phN>=phMax)return true; var v=phPv(id), f=PHF[id]; if(!v||phOn[id]||(PH[id]&&PH[id].v===v))return false;
+      if(!PHW[id]&&SMF[id]!==v&&(!all||phS))return false; // الصغيرة تكفي، ومجلس الإدارة تنزل له الأصلية بعد كل الوجوه
       if(f&&f.v===v&&f.at>now)soon=Math.min(soon,f.at); else phGet(id,v); return false; });
     if(soon<Infinity)phRt=setTimeout(phFetchMissing,soon-now);
+  }
+  function smGet(id,v){ phOn[id]=1; phS++; var t0=Date.now(), late=0, to=setTimeout(function(){ late=1; phS--; phFetchMissing(); },30000); // ما وصلت: لا تعطّل غيرها
+    db.ref(ROOT+'/photos/'+id+'_s').once('value').then(function(sn){ var d=Date.now()-t0, t=smParse(sn.val(),v); phSM=d<400?12:d>2500?2:6; if(t){ smSave(id,v,t); phNew++; if(PHV[id])phVis=1; } else SMF[id]=v; },function(){SMF[id]=v;})
+    .then(function(){ clearTimeout(to); delete phOn[id]; if(!late)phS--; phFetchMissing(); phPaint(); });
   }
   function phGet(id,v){ phOn[id]=1; phN++; var t0=Date.now(), k=phN, late=0;
     var to=setTimeout(function(){ if(phLost>=3)return; late=1; phLost++; phN--; phFetchMissing(); phPaint(); },60000); // ما وصلت خلال دقيقة: نترك مكانها لغيرها (3 مرات على الأكثر)، وإذا وصلت لاحقًا تُقبل
     db.ref(ROOT+'/photos/'+id).once('value').then(function(sn){ var u=sn.val(), t=(Date.now()-t0)/k; if(phPv(id)!==v)return; // تغيّرت أثناء التنزيل: تنزل الجديدة
-      if(typeof u==='string'){ phMax=t<250?3:t>2000?1:2; phSave(id,v,u); delete PHF[id]; phNew++; if(PHV[id]||PHW[id])phVis=1; if(S.players[id]&&S.players[id].pv===v)S.players[id].photo=u; } else PHF[id]={v:v,at:Infinity}; // ما لها صورة
+      if(typeof u==='string'){ phMax=t<250?3:t>2000?1:2; PHAT=Date.now(); phSave(id,v,u,1); delete PHF[id]; if(PHW[id]||!smallSrc({id:id,pv:v})){ phNew++; if(PHV[id]||PHW[id])phVis=1; } if(S.players[id]&&S.players[id].pv===v)S.players[id].photo=u; } else PHF[id]={v:v,at:Infinity}; // ما لها صورة
     }).catch(function(){ var n=PHF[id]&&PHF[id].v===v?PHF[id].n+1:0; PHF[id]={v:v,n:n,at:Date.now()+Math.min(300000,5000*Math.pow(2,n))}; }) // فشلت: نعيد بعد 5 ثوانٍ ثم 10 ثم 20…
     .then(function(){ clearTimeout(to); delete phOn[id]; if(late)phLost--; else phN--; phFetchMissing(); phPaint(); });
   }
   function phPaint(){ // أول صورة في كل صفحة تظهر فورًا، ثم رسمة تجمع ما وصل بعد 1 ثم 2 ثم 4 ثم كل 8 ثوانٍ، وآخر رسمة عند الاكتمال. وصورة غير ظاهرة لا تحتاج رسمة
-    if(!phNew||(phN&&!phVis))return; if(phTab!==curTab){phTab=curTab;phGap=0;}
-    clearTimeout(phT); phT=setTimeout(phDraw,phN?Math.max(0,phLast+phGap-Date.now()):0);
+    if(!phNew||((phN||phS)&&!phVis))return; if(phTab!==curTab){phTab=curTab;phGap=0;}
+    clearTimeout(phT); phT=setTimeout(phDraw,phN||phS?Math.max(0,phLast+phGap-Date.now()):0);
   }
   function phDraw(){ var a=document.activeElement; phT=null; if(!phNew)return;
     if(a&&a.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])')){ phT=setTimeout(phDraw,1000); return; } // يكتب الآن: ننتظر حتى ينتهي
-    phGap=phN?Math.min(8000,phGap*2||1000):0; phLast=Date.now(); schedRebuild(); }
+    phGap=phN||phS?Math.min(8000,phGap*2||1000):0; phLast=Date.now(); schedRebuild(); }
   // نقل الصور القديمة (داخل بيانات اللاعب) لمسارها المنفصل — مرة وحدة، من جوال مجلس الإدارة
   function photoMigrate(){
     if(migrated||!isCoach)return; var pl=RAWC.players||{}, m={}, n=0, now=Date.now();
@@ -1701,7 +1734,7 @@ function lateImage(){
   if(!rows.length){toast('القائمة فاضية، ما فيه أحد متأخر');return;} // i18n-skip (نخبة السبت فقط)
   toast('جارِ تجهيز الصورة…'); // i18n-skip (نخبة السبت فقط)
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['900 80px Tajawal','800 30px Tajawal','700 20px Tajawal','800 64px Changa','800 22px Changa'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
-  Promise.all([fontP].concat(rows.map(function(r){return loadImg(photoSrc(P(r.id)));}))).then(function(res){
+  Promise.all([fontP].concat(rows.map(function(r){return loadFace(P(r.id));}))).then(function(res){
     rows.forEach(function(r,i){r.img=res[i+1];});
     var url; try{url=drawLateImage(rows);}catch(e){console.error(e);toast('⚠️ تعذّر تجهيز الصورة');return;} // i18n-skip (نخبة السبت فقط)
     showShareImg(url,'late-list.png','قائمة المتأخرين'); // i18n-skip (نخبة السبت فقط)
@@ -1864,7 +1897,7 @@ function isTotm(id){return !!totmSet()[id];}
 var TOTM_XY={GK:[50,85],CB:[50,67],LB:[17,67],RB:[83,67],CM:[50,48],LW:[17,28],RW:[83,28],ST:[50,9]};
 function totmPitchH(T){
   var ROW={ST:1,LW:2,RW:2,CM:3,LB:4,CB:4,RB:4,GK:5};
-  return '<div class="totm-grid">'+T.map(function(x){PHV[x.id]=1;var p=P(x.id), xy=TOTM_XY[x.pos]||[50,50], col=xy[0]<34?3:xy[0]>66?1:2, src=photoSrc(p), face=src?'<img src="'+src+'" alt="">':'<div class="ph">'+esc(p.name.trim().charAt(0))+'</div>';
+  return '<div class="totm-grid">'+T.map(function(x){PHV[x.id]=1;var p=P(x.id), xy=TOTM_XY[x.pos]||[50,50], col=xy[0]<34?3:xy[0]>66?1:2, src=faceSrc(p), face=src?'<img src="'+src+'" alt="">':'<div class="ph">'+esc(p.name.trim().charAt(0))+'</div>';
     return '<div class="totm-card totm-tok" data-id="'+x.id+'" data-pos="'+x.pos+'" style="grid-row:'+(ROW[x.pos]||3)+';grid-column:'+col+'" onclick="openPlayer(\''+x.id+'\')">'+face+'<span class="rt num" dir="ltr">'+x.avg.toFixed(1)+'</span><div class="nm">'+esc(shortName(x.id))+'</div></div>';}).join('')+'</div>';
 }
 function totmHeadH(ym){ return '<div class="totm-hd"><div class="a">فريق شهر</div><div class="b">'+ymName(ym)+'</div><div class="d"><i></i><b></b><i></i></div><div class="c">لعبوا 50٪ على الأقل من تمارين الشهر</div></div>'; }
@@ -1891,7 +1924,7 @@ function totmShare(ym){
   toast('جارِ تجهيز الصورة…');
   var nav=document.querySelector('.nav'), srcEl=nav&&nav.querySelector('picture source'), lgEl=nav&&nav.querySelector('.logo'), lg=(srcEl&&srcEl.getAttribute('srcset'))||(lgEl&&lgEl.getAttribute('src')), ids=T.map(function(x){return x.id;});
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['900 90px Tajawal','800 34px Tajawal','700 24px Tajawal'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
-  Promise.all([fontP,loadImg(lg)].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
+  Promise.all([fontP,loadImg(lg)].concat(ids.map(function(id){return loadFace(P(id));}))).then(function(r){
     var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];}); var url;
     try{ url=drawTotm(ym,T,r[1],ph); }catch(e){console.error(e);toast('⚠️ تعذّر تجهيز الصورة');return;}
     showShareImg(url,'team-of-month-'+ym+'.png','فريق شهر '+ymName(ym));
@@ -2448,8 +2481,8 @@ function tile(color,icon,filled){return '<span class="ico-tile" style="backgroun
 var PHOK={}; // آخر صورة تأكدنا من صيغتها لكل لاعب (فحص الصورة الكبيرة بطيء، والمقارنة سريعة)
 function photoSrc(p){var u=p&&p.photo;if(typeof u!=='string')return ''; if(p.id&&PHOK[p.id]===u)return u;
   if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u))return ''; if(p.id)PHOK[p.id]=u; return u;}
-function thumbSrc(p){var u=p&&p.photo; return (typeof u==='string'&&u&&TH[thKey(p,u)])||photoSrc(p);} // للعرض الصغير فقط
-function photoHTML(p,cls,full){var u=full?photoSrc(p):thumbSrc(p);if(!u&&p&&p.pv)PHV[p.id]=1;return u?'<img class="'+cls+'" src="'+u+'" alt="">':'<span class="'+cls+'">'+esc((p&&p.name||'؟').trim().charAt(0))+'</span>';}
+function thumbSrc(p){var u=p&&p.photo; return (typeof u==='string'&&u&&TH[thKey(p,u)])||smallSrc(p)||photoSrc(p);} // للعرض الصغير فقط
+function photoHTML(p,cls,full){var u=full?faceSrc(p):thumbSrc(p);if(!u&&p&&p.pv)PHV[p.id]=1;return u?'<img class="'+cls+'" src="'+u+'" alt="">':'<span class="'+cls+'">'+esc((p&&p.name||'؟').trim().charAt(0))+'</span>';}
 function avatar(id,big){return photoHTML(P(id)||{name:pname(id)},'avatar'+(big?' big':''));}
 function mh(title){return '<div class="grabber"></div><div class="m-h"><span class="side"></span><h3>'+title+'</h3><button class="m-x" onclick="closeModal()" aria-label="إغلاق">'+ic('x','xs')+'</button></div>';}
 
@@ -2717,7 +2750,7 @@ function fitValcols(el){
 /* ---------- اللاعبون ---------- */
 function renderPlayers(el){
   var h=largeTitle('اللاعبون',cnt(playersArr().length,'لاعب'),isCoach?'<div class="hstack"><label class="round-btn gray" id="bulkBtn" style="cursor:pointer" aria-label="إضافة صور اللاعبين">'+ic('cam','s')+'<input type="file" id="bulkFiles" accept="image/*" multiple style="display:none" onchange="bulkPick(this)"></label><button class="round-btn" id="addPlayer" onclick="openPlayerForm()" aria-label="إضافة لاعب">'+ic('plus','s')+'</button></div>':'');
-  if(isCoach&&playersArr().length&&!playersArr().some(function(p){return photoSrc(p);})) h+='<div class="notice" style="margin:0 0 12px">'+tile('#5856D6','cam')+'<div class="body"><b>أضف صور اللاعبين دفعة وحدة</b>اضغط زر الكاميرا فوق واختر كل الصور. اسم الملف = اسم اللاعب.</div></div>';
+  if(isCoach&&playersArr().length&&!playersArr().some(function(p){return thumbSrc(p);})) h+='<div class="notice" style="margin:0 0 12px">'+tile('#5856D6','cam')+'<div class="body"><b>أضف صور اللاعبين دفعة وحدة</b>اضغط زر الكاميرا فوق واختر كل الصور. اسم الملف = اسم اللاعب.</div></div>';
   h+='<div class="search">'+ic('search','s')+'<input id="pSearch" placeholder="بحث بالاسم" value="'+esc(ui.pSearch)+'" oninput="ui.pSearch=this.value;renderPlayerGrid()"></div>';
   if(!isCoach&&ui.pFilter==='todo')ui.pFilter='all';
   var nTodo=isCoach?playersArr().filter(function(p){return missingOf(p).length;}).length:0;
@@ -2732,7 +2765,7 @@ function renderPlayers(el){
 // البيانات الناقصة للاعب (لمجلس الإدارة)
 function missingOf(p){
   var m=[]; if(!p)return m;
-  if(!photoSrc(p))m.push('الصورة');
+  if(!thumbSrc(p))m.push('الصورة');
   if(!p.age)m.push('العمر');
   if(p.pos!=='GK'&&prefsOf(p).length<2)m.push('ترتيب المراكز');
   if(['pac','sho','pas','dri','def','phy'].every(function(k){return (p.attrs||{})[k]===60;}))m.push('الطاقات');
@@ -2785,7 +2818,7 @@ function openPlayerForm(id){
   if(!isCoach)return;
   var p=id?clone(P(id)):{name:'',num:'',age:'',foot:'R',sm:3,wf:3,pos:'CM',pos2:'',attrs:{pac:60,sho:60,pas:60,dri:60,def:60,phy:60,gk:25}};
   var FK=ATTR_KEYS.concat(POS.GK?GK_EXTRA:[]); if(POS.GK)gkFill(p.attrs);
-  pf={id:id||null,p:p}; phWant(id);
+  pf={id:id||null,p:p}; if(id){ pf.old=p.photo=faceSrc(P(id))||undefined; pf.sm=!!pf.old&&pf.old===smallSrc(P(id)); } // قد تكون الصغيرة أو لم تصل بعد: ما لم يغيّرها لا تُحفظ
   var h=mh(id?'تعديل اللاعب':'لاعب جديد');
   h+='<div class="photo-edit"><div id="f_pv">'+pfPhotoBox()+'</div><div class="hstack"><label class="btn sm tinted" style="cursor:pointer">'+ic('cam','xs')+'اختيار صورة<input type="file" accept="image/*" id="f_file" style="display:none" onchange="pickPhoto(this)"></label><button type="button" class="btn sm gray" id="f_adjphoto" onclick="adjustPhoto()">ضبط</button><button type="button" class="btn sm gray" id="f_rmphoto" onclick="pf.p.photo=\'\';document.getElementById(\'f_pv\').innerHTML=pfPhotoBox()">إزالة</button></div></div>';
   h+='<span class="lbl">الاسم</span><input class="field" id="f_name" maxlength="30" value="'+esc(p.name)+'" placeholder="مثال: سالم الدوسري">';
@@ -2923,7 +2956,9 @@ function pickPhoto(inp){
     });
   });
 }
-function adjustPhoto(){var u=photoSrc(pf.p);if(!u)return;var img=new Image();img.onload=function(){openCropper(img,'ضبط الصورة',function(url){pf.p.photo=url;document.getElementById('f_pv').innerHTML=pfPhotoBox();});};img.src=u;}
+function adjustPhoto(full){var u=typeof full==='string'?full:photoSrc(pf.p), o=pf.id&&P(pf.id), f=pf;if(!u)return;
+  if(o&&u===smallSrc(o)){ phFull(o).then(function(x){ if(pf!==f||photoSrc(pf.p)!==u||!document.getElementById('f_pv'))return; if(x&&x!==u)adjustPhoto(x); else toast('⚠️ تعذّر تنزيل الصورة. حاول مرة ثانية'); }); return; } // الضبط من الأصل دائمًا
+  var img=new Image();img.onload=function(){openCropper(img,'ضبط الصورة',function(url){pf.p.photo=url;document.getElementById('f_pv').innerHTML=pfPhotoBox();});};img.src=u;}
 
 /* ---------- إضافة صور عدة لاعبين مرة وحدة (اسم الملف = اسم اللاعب) ---------- */
 function normName(t){return String(t||'').replace(/\.[a-z0-9]+$/i,'').replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\s_\-\.]+/g,'').replace(/[0-9()]/g,'').toLowerCase();} // i18n-skip
@@ -3039,11 +3074,11 @@ function savePlayer(){
   var nv={}; Object.keys(p.never||{}).forEach(function(k){if(p.never[k]&&POS[k]&&pr.indexOf(k)<0)nv[k]=true;});
   var dup=playersArr().filter(function(x){return x.id!==pf.id&&x.name===p.name;});
   if(dup.length){toast('⚠️ يوجد لاعب بنفس الاسم');return;}
-  var id=pf.id||uid('p'); var tr={}; TRAITS.forEach(function(x){if((p.traits||{})[x[0]])tr[x[0]]=true;}); var rec={joker:FEAT_JOKER&&p.joker?true:null,name:p.name,age:p.age,foot:p.foot,traits:tr,sm:clamp(+p.sm||3,1,5),wf:clamp(+p.wf||3,1,5),pos:p.pos,pos2:p.pos2,pos3:p.pos3,pos4:p.pos4,never:nv,attrs:p.attrs,created:p.created||Date.now()}; if(p.carry)rec.carry=p.carry; if(p.hidden)rec.hidden=true; if(p.hist)rec.hist=p.hist; if(pf.id&&P(pf.id)){ var he=histEntry('edit',P(pf.id),p.attrs,Date.now()); if(he){ rec.hist=Object.assign({},rec.hist||{}); rec.hist['h'+he.at]=he; } } if(p.crowdAdj)rec.crowdAdj=p.crowdAdj; var bm=document.getElementById('f_bm').value, bd=document.getElementById('f_bd').value; if(bm&&bd)rec.bday=bm+'-'+bd; var phNew=photoSrc(p), phOld=pf.id&&P(pf.id)?photoSrc(P(pf.id)):'', phM={}; if(phNew){ rec.pv=(phNew!==phOld||!(P(pf.id)||{}).pv)?Date.now():P(pf.id).pv; if(rec.pv!==(P(pf.id)||{}).pv){phM['photos/'+id]=phNew; if(mode==='cloud')phSave(id,rec.pv,phNew);} } else if(p.photo===undefined&&pf.id&&(P(pf.id)||{}).pv) rec.pv=P(pf.id).pv; else if(phOld) phM['photos/'+id]=null; // فُتح التعديل قبل وصول صورته: تبقى كما هي
+  var id=pf.id||uid('p'); var tr={}; TRAITS.forEach(function(x){if((p.traits||{})[x[0]])tr[x[0]]=true;}); var rec={joker:FEAT_JOKER&&p.joker?true:null,name:p.name,age:p.age,foot:p.foot,traits:tr,sm:clamp(+p.sm||3,1,5),wf:clamp(+p.wf||3,1,5),pos:p.pos,pos2:p.pos2,pos3:p.pos3,pos4:p.pos4,never:nv,attrs:p.attrs,created:p.created||Date.now()}; if(p.carry)rec.carry=p.carry; if(p.hidden)rec.hidden=true; if(p.hist)rec.hist=p.hist; if(pf.id&&P(pf.id)){ var he=histEntry('edit',P(pf.id),p.attrs,Date.now()); if(he){ rec.hist=Object.assign({},rec.hist||{}); rec.hist['h'+he.at]=he; } } if(p.crowdAdj)rec.crowdAdj=p.crowdAdj; var bm=document.getElementById('f_bm').value, bd=document.getElementById('f_bd').value; if(bm&&bd)rec.bday=bm+'-'+bd; var phNew=photoSrc(p), cur=pf.id&&P(pf.id), phM={}; if(cur&&p.photo===pf.old&&(cur.pv||pf.sm)){ if(cur.pv)rec.pv=cur.pv; } else if(phNew){ rec.pv=Date.now(); phM['photos/'+id]=phNew; if(mode==='cloud')phSave(id,rec.pv,phNew); } else if(cur&&(cur.photo||cur.pv)) phM['photos/'+id]=phM['photos/'+id+'_s']=null;
   if(p.pos==='GK'&&POS.GK){rec.attrs.gk=gkCore(rec.attrs);}else GK_EXTRA.forEach(function(k){delete rec.attrs[k];}); phM['players/'+id]=rec; if(telE&&(PHONES?(PHONES[id]||'')!==telN:!!telN)){ phM['phones/'+id]=telN||null; if(PHONES){ if(telN)PHONES[id]=telN; else delete PHONES[id]; } } putMany(phM); closeModal(); toast(pf.id?'تم حفظ التعديلات':'تمت إضافة '+p.name);
 }
 function deletePlayer(id){
-  askConfirm('<b>حذف '+esc(pname(id))+'؟</b><br><span class="small">سجله في التمارين القديمة يبقى باسم «لاعب محذوف».</span>',function(){putMany({['players/'+id]:null,['photos/'+id]:null,['phones/'+id]:null});closeModal();toast('تم الحذف');},'حذف');
+  askConfirm('<b>حذف '+esc(pname(id))+'؟</b><br><span class="small">سجله في التمارين القديمة يبقى باسم «لاعب محذوف».</span>',function(){putMany({['players/'+id]:null,['photos/'+id]:null,['photos/'+id+'_s']:null,['phones/'+id]:null});closeModal();toast('تم الحذف');},'حذف');
 }
 
 /* ---------- ملف اللاعب ---------- */
@@ -3051,14 +3086,14 @@ function openPlayer(id){
   if(!P(id)){toast('⚠️ اللاعب غير موجود');return;}
   if(P(id).hidden&&!isCoach){toast('⚠️ هذا اللاعب غير متاح');return;}
   openModal('');
-  openPlayerInner(id); phWant(id);
+  openPlayerInner(id);
   modalRefresh=function(){ if(!P(id)){closeModal();return;} openPlayerInner(id); };
 }
 function openPlayerInner(id){
   var p=P(id), st=computeStats(!!p.hidden)[id], o=ovr(p);
   var h=mh('');
   if(isCoach) h=h.replace('<span class="side"></span>','<button class="m-edit" id="editPlayer" onclick="openPlayerForm(\''+id+'\')">'+ic('pencil','xs')+'تعديل</button>');
-  h+='<div class="prof">'+ring(o,POS[p.pos].ar,photoSrc(p))+'<div class="nm">'+esc(p.name)+'</div>'+(isJoker(p)?'<div id="profJoker" style="margin:6px 0 4px">'+jokerBadge(true)+'<div class="small muted" style="margin-top:6px">يلعب في مراكز كثيرة</div></div>':'')+'<div class="mt">'+(p.age?cnt(+p.age||0,'سنة')+' · ':'')+'القدم: '+(FOOT[p.foot]||'—')+'</div><div class="mt" style="display:flex;gap:16px;justify-content:center;margin-top:8px"><span>المهارة '+starsHTML(p.sm,'big')+'</span><span>القدم الضعيفة '+starsHTML(p.wf,'big')+'</span></div>'+(isCoach&&traitsOf(p).length?'<div class="chips" id="profTraits" style="justify-content:center;gap:6px;margin-top:10px">'+traitsOf(p).map(function(k){return '<span class="tag on">'+TRAITS.filter(function(x){return x[0]===k;})[0][1]+'</span>';}).join('')+'</div>':'')+'</div>';
+  h+='<div class="prof">'+ring(o,POS[p.pos].ar,faceSrc(p))+'<div class="nm">'+esc(p.name)+'</div>'+(isJoker(p)?'<div id="profJoker" style="margin:6px 0 4px">'+jokerBadge(true)+'<div class="small muted" style="margin-top:6px">يلعب في مراكز كثيرة</div></div>':'')+'<div class="mt">'+(p.age?cnt(+p.age||0,'سنة')+' · ':'')+'القدم: '+(FOOT[p.foot]||'—')+'</div><div class="mt" style="display:flex;gap:16px;justify-content:center;margin-top:8px"><span>المهارة '+starsHTML(p.sm,'big')+'</span><span>القدم الضعيفة '+starsHTML(p.wf,'big')+'</span></div>'+(isCoach&&traitsOf(p).length?'<div class="chips" id="profTraits" style="justify-content:center;gap:6px;margin-top:10px">'+traitsOf(p).map(function(k){return '<span class="tag on">'+TRAITS.filter(function(x){return x[0]===k;})[0][1]+'</span>';}).join('')+'</div>':'')+'</div>';
   if(p.hidden) h+='<div class="rpub" id="profHidden" style="margin:8px 0">🙈 هذا اللاعب مخفي، وما يطلع لأحد</div>';
   if(isCoach) h+='<div style="text-align:center;margin:2px 0 4px"><button class="lnk" id="profHide" style="background:none;border:none;color:'+(p.hidden?'var(--tint)':'var(--label2)')+';font-size:15px;font-weight:700;cursor:pointer" onclick="setHidden(\''+id+'\','+(p.hidden?'false':'true')+')">'+(p.hidden?'👁️ إظهار اللاعب':'🙈 إخفاء اللاعب')+'</button></div>';
   if(!p.hidden) h+='<div style="text-align:center;margin:2px 0 6px"><button class="lnk" id="profCmp" style="background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer" onclick="openCompare(\''+id+'\')">⚖️ قارنه مع لاعب ثاني</button></div>';
@@ -3067,7 +3102,7 @@ function openPlayerInner(id){
   else if(isCoach) h+='<div style="text-align:center;margin:4px 0 8px"><button class="lnk" id="profInjAdd" style="background:none;border:none;color:var(--red);font-size:15px;font-weight:700;cursor:pointer" onclick="IF=null;openInjForm();IF.id=\''+id+'\';injFormInner()">🩹 تسجيل إصابة</button></div>';
   if(isBday(p)) h+='<div class="bd-prof" id="profBday">🎉 عيد ميلاد سعيد يا '+esc(p.name.split(' ')[0])+'! 🎂</div>';
   var pw=potmWins(id,!isCoach); if(pw.length) h+='<div class="potm-prof" id="profPotm"><span class="pp-m">🏅</span><div><b>لاعب الشهر'+(pw.length>1?' <span class="num ltr" dir="ltr">×'+pw.length+'</span>':'')+'</b><span>'+pw.map(function(ym){return ymName(ym)+' '+ym.slice(0,4);}).join(' · ')+'</span></div></div>';
-  if(!isCoach&&myId()===id) h+='<div style="text-align:center;margin:4px 0 8px"><button class="lnk" id="myAgeBtn" style="background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer" onclick="editMyAge()">✎ '+(p.age?'تعديل عمري':'أضف عمري')+'</button>'+(typeof openSelfReg==='undefined'?'<button class="lnk" id="myPhotoBtn" style="background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer;margin-inline-start:14px" onclick="editMyPhoto()">📷 '+(photoSrc(p)?'تغيير صورتي':'أضف صورتي')+'</button>':'')+'</div>';
+  if(!isCoach&&myId()===id) h+='<div style="text-align:center;margin:4px 0 8px"><button class="lnk" id="myAgeBtn" style="background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer" onclick="editMyAge()">✎ '+(p.age?'تعديل عمري':'أضف عمري')+'</button>'+(typeof openSelfReg==='undefined'?'<button class="lnk" id="myPhotoBtn" style="background:none;border:none;color:var(--tint);font-size:15px;font-weight:700;cursor:pointer;margin-inline-start:14px" onclick="editMyPhoto()">📷 '+(thumbSrc(p)?'تغيير صورتي':'أضف صورتي')+'</button>':'')+'</div>';
   if(isCoach) h+='<div class="pinrow" id="pinRow">'+(hasPin(id)?'<span>🔒 عنده كلمة سر</span><button class="lnk" id="pinReset" onclick="resetPin(\''+id+'\')">إعادة تعيين كلمة السر</button>':'<span>🔓 ما اختار كلمة سر بعد</span>')+'</div>';
   h+='<div class="card sgrid" style="margin-top:16px">'+
     '<div><b class="num">'+st.apps+'</b><span>'+nounFor(st.apps,'تمرين')+'</span></div><div><b class="num">'+st.goals+'</b><span>'+nounFor(st.goals,'هدف')+'</span></div><div><b class="num">'+st.assists+'</b><span>'+nounFor(st.assists,'صناعة')+'</span></div>'+
@@ -3290,7 +3325,7 @@ function setLateMins(pid,v){
 /* ---------- اللاعب يغيّر صورته بنفسه ---------- */
 var myPh=null;
 function editMyPhoto(){ var me=myId(); if(!me){askMe();return;} var p=P(me); if(!p)return;
-  myPh={old:photoSrc(p)||''}; pf={id:me,p:{name:p.name,photo:myPh.old}};
+  myPh={old:faceSrc(p)||''}; pf={id:me,p:{name:p.name,photo:myPh.old}};
   var h=mh('صورتي')+'<div class="photo-edit"><div id="f_pv">'+pfPhotoBox()+'</div><div class="hstack"><label class="btn sm tinted" id="mp_pick" style="cursor:pointer">'+ic('cam','xs')+'اختيار صورة<input type="file" accept="image/*" id="f_file" style="display:none" onchange="pickPhoto(this)"></label>'+
     '<button type="button" class="btn sm gray" id="mp_adj" onclick="adjustPhoto()">ضبط</button><button type="button" class="btn sm gray" id="mp_del" onclick="pf.p.photo=\'\';document.getElementById(\'f_pv\').innerHTML=pfPhotoBox()">إزالة</button></div></div>'+
     '<div class="foot" style="text-align:center">اختر صورة واضحة لوجهك، وتقدر تضبطها قبل الحفظ.</div>'+
@@ -3300,7 +3335,7 @@ function editMyPhoto(){ var me=myId(); if(!me){askMe();return;} var p=P(me); if(
 function saveMyPhoto(){ var me=myId(); if(!me||!myPh)return; var nu=photoSrc(pf.p)||'';
   if(nu===myPh.old){closeModal();return;}
   if(nu){ var v=Date.now(); putVote('photos/'+me,nu); putVote('players/'+me+'/pv',v); if(mode==='cloud')phSave(me,v,nu); }
-  else { putVote('photos/'+me,null); putVote('players/'+me+'/pv',null); }
+  else { putVote('photos/'+me,null); putVote('photos/'+me+'_s',null); putVote('players/'+me+'/pv',null); }
   closeModal(); toast(nu?'تم تحديث صورتك 📷':'تمت إزالة صورتك'); }
 /* ---------- اللاعب يعدّل عمره بنفسه ---------- */
 function editMyAge(){ var me=myId(); if(!me){askMe();return;} var p=P(me); if(!p)return;
@@ -4029,7 +4064,7 @@ function lineupImage(sid){
   var rf=refOf(s); if(rf&&rf.id&&ids.indexOf(rf.id)<0) ids.push(rf.id); // صورة الحكم
   toast('جارِ تجهيز الصورة…');
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['800 60px Tajawal','700 30px Tajawal','500 26px Tajawal','800 42px Changa','700 20px Changa'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
-  Promise.all([fontP,loadImg('saff-white.png')].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
+  Promise.all([fontP,loadImg('saff-white.png')].concat(ids.map(function(id){return loadFace(P(id));}))).then(function(r){
     var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});
     var url; try{url=drawLineup2(s,ph);}catch(e){console.error(e);toast('⚠️ تعذّر تجهيز الصورة');return;}
     showShareImg(url,'lineup-'+s.date+'.png','صورة التشكيلة');
@@ -4204,7 +4239,7 @@ function posterShare(kind,sid){
   toast('جارِ تجهيز الصورة…');
   var ids=(kind==='potm'?potmCands(potmCurYm()):[]).concat(participants(s),teamPlayers(s,'A'),teamPlayers(s,'B')).filter(function(id,i,a){return P(id)&&a.indexOf(id)===i;});
   var fontP=(document.fonts&&document.fonts.load)?Promise.all(['900 90px Tajawal','800 34px Tajawal','700 24px Tajawal'].map(function(f){return document.fonts.load(f).catch(function(){});})):Promise.resolve();
-  Promise.all([fontP,loadImg('saff-white.png')].concat(ids.map(function(id){return loadImg(photoSrc(P(id)));}))).then(function(r){
+  Promise.all([fontP,loadImg('saff-white.png')].concat(ids.map(function(id){return loadFace(P(id));}))).then(function(r){
     var ph={}; ids.forEach(function(id,i){ph[id]=r[i+2];});
     var url, name={sum:'summary',list:'players',rot:'rotation',mvp:'mvp',attr:'attributes',post:'after-match',final:'mvp-ratings',rates:'ratings',potm:'player-of-month'}[kind]+'-'+s.date+'.png', title={sum:'ملخص التمرين',list:'قائمة اللاعبين',rot:'ترتيب التبديل',mvp:'أفضل لاعب والتصويت',attr:'تغيّر الطاقات',post:'بعد المباراة',final:'أفضل لاعب والتقييمات',rates:'التقييمات وتغيّر الطاقات',potm:'مرشحي لاعب الشهر'}[kind];
     try{ url=drawPoster(kind,s,r[1],ph); }catch(e){console.error(e);toast('⚠️ تعذّر تجهيز الصورة');return;}

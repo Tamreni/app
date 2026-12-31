@@ -10,7 +10,7 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
   await page.route(/gstatic\.com|googleapis\.com|cdn\.jsdelivr/,r=>{const u=r.request().url();
     if(u.includes('firebase-app-compat'))return r.fulfill({status:200,contentType:'application/javascript',body:mock+`
       ;(function(){ var d=firebase.database; window.__q=[]; window.__log=[]; window.__max=0; // الصور ما تصل إلا بأمر الاختبار
-        firebase.database=function(){ var o=d(); return {ref:function(p){ var r=o.ref(p), m=/photos\\/([^\\/]+)$/.exec(p||''); if(m)r.once=function(){ return new Promise(function(y,n){ __log.push(m[1]); __q.push({id:m[1],y:function(v){y({val:function(){return v;}});},n:n}); __max=Math.max(__max,__q.length); }); }; return r; }}; }; })();`});
+        firebase.database=function(){ var o=d(); return {ref:function(p){ var r=o.ref(p), m=/photos\\/([^\\/_]+)$/.exec(p||''); if(m)r.once=function(){ return new Promise(function(y,n){ __log.push(m[1]); __q.push({id:m[1],y:function(v){y({val:function(){return v;}});},n:n}); __max=Math.max(__max,__q.length); }); }; return r; }}; }; })();`});
     if(u.includes('firebasejs'))return r.fulfill({status:200,contentType:'application/javascript',body:''});
     return r.abort();});
   const ok=(c,m)=>{ if(!c){ console.log('❌ FAIL: '+m); process.exitCode=1;} else console.log('✓ '+m); };

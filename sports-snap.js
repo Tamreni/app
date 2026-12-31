@@ -50,7 +50,7 @@ function snapPrune(){ // كل نسخة بلا علامة صالحة أو بلا 
 // الدخول مرفوض أو انتهى: لا يبقى شيء من بيانات المجموعة في الجوال ولا الذاكرة ولا الصفحة
 function snapWipe(keep){ snapDrop(); if(SNAP||!snapOff())snapHide(keep===1); }
 function snapHide(keep){ // keep: الصلاحية باقية، فما وصل من الأقسام الجديدة يبقى، وإلا انتظر الفتح قسمًا لن يصل مرة ثانية
-  SNAP=false; ready=false; S=normalize({}); PHONES=null; if(!keep){ RAWC={}; PH={}; PHF={}; SN.ph=null; }
+  SNAP=false; ready=false; S=normalize({}); PHONES=null; if(!keep){ RAWC={}; PH={}; SM={}; PHF={}; SN.ph=null; }
   closeModal(); closeConfirm(); snapHint();
   document.querySelectorAll('.page,#modal,#modal2,#modal3,#sbOv').forEach(function(e){e.innerHTML='';}); document.querySelectorAll('#sbOv,#ov3').forEach(function(e){e.classList.remove('show');}); document.querySelectorAll('#tourOv,#qp').forEach(function(e){e.remove();});
   if(!document.getElementById('grpOv'))document.getElementById('loading').style.display='';
@@ -72,7 +72,7 @@ function snapBoot(no){ // no: ماذا نفعل إذا لا يوجد محفوظ
     secLs(SN_RUN,null);
     SN.sc=SESS_CUR; snapHint(); setTimeout(function(){SN.slow=1;snapHint();},12000); setTimeout(snapStale,30000);
     setTimeout(function(){ phLoadAll().then(function(){ // الصور بعد الرسمة الأولى
-      var n=0; if(!SNAP)return; playersArr().forEach(function(p){ if(p.pv&&PH[p.id]&&PH[p.id].v===p.pv){p.photo=PH[p.id].url;n++;} }); if(n)render(); }); },0);
+      var n=0; if(!SNAP)return; playersArr().forEach(function(p){ if(p.pv&&PH[p.id]&&PH[p.id].v===p.pv){p.photo=PH[p.id].url;n++;} else if(smallSrc(p))n++; }); if(n)render(); }); },0);
   });
 }
 // محفوظ قديم ولم تتأكد الصلاحية: ينشال من الشاشة (ويبقى محفوظًا للفتح التالي مع اتصال)
