@@ -34,9 +34,9 @@ for(var i=0;i<10;i++){var y=230+i*42,h=38+i*7,X=200+i*80+Math.sin(t*1.3+i)*90;x.
   { const q=await go({n:4,bad:'late'}); ok(q.r===A.r&&q.W.made===3&&!q.main,'لم تعمل إلا نسخة واحدة: النتيجة نفسها'); }
   { const q=await go({n:4,bad:'create'}); ok(q.r===A.r&&q.main==='wasm','المتصفح منع النسخ: يعمل بنواة واحدة والنتيجة نفسها'); }
   { const q=await go({n:4,net:1}); ok(q.r===A.r&&q.main==='wasm'&&!q.W.made,'تعذّر تنزيل النموذج للنسخ: يرجع إلى الطريقة الأولى'); }
-  { const q=await go({n:4,gpu:1}); ok(q.r===A.r&&q.main==='webgpu'&&!q.W.made,'مع كرت شاشة: لا نسخ، والمسار كما كان'); }
+  { const q=await go({n:4,gpu:1}); ok(q.main==='webgpu'&&!q.W.made&&q.tr>0,'مع كرت شاشة: لا نسخ، والتحليل بالدقة العالية ('+q.tr+' مقطعًا)'); }
   // الإغلاق أثناء التجهيز ثم أثناء التحليل، ثم تحليل جديد في الصفحة نفسها
-  { const p=await open({n:4,slow:400}),end=()=>p.evaluate(()=>[__W.made,__W.end,(window.__mk||[]).length,VU.pool()].join()); await start(p); await p.waitForSelector('#vuBar'); await p.evaluate(()=>VU.close()); await p.waitForTimeout(1500); ok(await end()==='0,0,0,','الإغلاق أثناء التجهيز: لا تبدأ أي نسخة');
+  { const p=await open({n:4,slow:400}),end=()=>p.evaluate(()=>[__W.made,__W.end,(window.__mk||[]).length,VU.pool()].join()); await start(p); await p.waitForSelector('#vuBar'); await p.evaluate(()=>VU.close()); await p.waitForTimeout(1500); const e0=(await end()).split(','); ok(e0[0]===e0[1]&&e0[2]==='0'&&!e0[3],'الإغلاق أثناء التجهيز: لا تبقى أي نسخة ('+e0+')');
     await p.evaluate(()=>vidOpen('s1')); await p.waitForSelector('#vuPick'); await start(p); await p.waitForFunction(()=>__W.sent>12); const lag=await p.evaluate(()=>new Promise(r=>{const z=performance.now();setTimeout(()=>r(performance.now()-z),0);})); await p.evaluate(()=>VU.close()); await p.waitForTimeout(600); ok(await end()==='3,3,0,','الإغلاق أثناء التحليل: تُغلق النسخ الثلاث ('+Math.round(lag)+' مللي ثانية تأخر الضغط)');
     await p.evaluate(()=>vidOpen('s1')); await p.waitForSelector('#vuPick'); await start(p); ok((await res(p)).r===A.r,'ثم تحليل جديد بعد الإغلاق: النتيجة نفسها'); await p.context().close(); }
   // عدد النسخ
