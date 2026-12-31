@@ -63,7 +63,7 @@ const fs=require('fs'), THEME=process.argv[2]||'light', W=__dirname+'/.work';
   ok(await page.evaluate(()=>pushState()==='no')&&!(await page.$('#pushCard,#pushLink')),'التذكيرات مخفية لين تشتغل للمجموعات');
   const src=fs.readFileSync(__dirname+'/../sports.html','utf8');
   ok(!/نخبة السبت'|training_elite|pmwg|potm-2026|24\.820861/.test(src),'بدون بيانات خاصة بنخبة السبت');
-  ok(await page.evaluate(()=>[simHomeH,totmTeam,openTotmArchive,totmShare,changeCore].every(f=>typeof f==='function')&&NEWS.length===9),'توقّع الطاقات وفريق الشهر وأرشيفه موجودة');
+  ok(await page.evaluate(()=>[simHomeH,totmTeam,openTotmArchive,totmShare,changeCore].every(f=>typeof f==='function')&&NEWS.length===10),'توقّع الطاقات وفريق الشهر وأرشيفه موجودة');
   ok(errors.length===0,'بدون أخطاء '+errors.slice(0,3).join(' | '));
   await browser.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});
