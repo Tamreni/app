@@ -12,6 +12,7 @@ foot(){ o=$(timeout 280 node tests/as-football.js "$@" 2>&1); n=$(echo "$o"|grep
 for m in "local light" "cloud dark" "local dark" "cloud light"; do foot tests/test_training.js "$W" $m; done
 for t in potm_hidden potm_expire potm_archive attr_slider rate_input tabbar_blur; do foot tests/test_$t.js training; done
 for th in light dark; do foot tests/test_kitty_open.js training $th; done
+o=$(timeout 100 node tests/test_photo_queue.js sports 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "photo-queue ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 for th in light dark; do
   o=$(timeout 150 node tests/test_soon_late.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "soon+late $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done
@@ -38,6 +39,8 @@ done
 for th in light dark; do
   o=$(timeout 100 node tests/test_guide.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "guide $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done
+o=$(timeout 100 node tests/test_video_index.js 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH\|Error'); echo "video-index ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH\|Error'|head -3; [ "$f" -gt 0 ] && fail=1
+o=$(timeout 200 node tests/test_video_workers.js 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH\|Error'); echo "video-workers ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH\|Error'|head -3; [ "$f" -gt 0 ] && fail=1
 for th in light dark; do
   o=$(timeout 250 node tests/test_video.js $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "video $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done
@@ -64,4 +67,9 @@ for sp in football volleyball padel; do for th in light dark; do
   echo "selfreg $sp $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done; done
 o=$(timeout 150 node tests/test_selfreg_cloud.js 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH'); echo "selfreg-cloud ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+# ذاكرة الرسمة: نفس الصفحات والحسابات مع الذاكرة وبدونها
+for sp in football volleyball padel; do
+  o=$(timeout 100 node tests/test_render_memo.js sports-all $sp 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "render-memo $sp ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+done
 exit $fail

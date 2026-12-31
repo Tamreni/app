@@ -12,11 +12,11 @@ function stfPhoto(x){
   if(x.pid&&P(x.pid))return P(x.pid).photo||''; if(!x.pv)return '';
   if(mode!=='cloud')return (LOCAL.photos||{})[x.id]||'';
   if(PH[x.id]&&PH[x.id].v===x.pv)return PH[x.id].url;
-  if(PHF[x.id]!==x.pv){ PHF[x.id]=x.pv; db.ref(ROOT+'/photos/'+x.id).once('value').then(function(sn){var u=sn.val(); if(typeof u==='string'){phSave(x.id,x.pv,u); if(window._phRebuild)window._phRebuild();}}).catch(function(){PHF[x.id]=0;}); }
+  PHV[x.id]=1; if(PHX[x.id]!==x.pv){ PHX[x.id]=x.pv; setTimeout(function(){if(window._phNext)_phNext();},0); } // تنزل مع صور اللاعبين
   return '';
 }
-function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
-function stfFace(x,cls){ return photoHTML(stfP(x.id),cls); }
+function stfP(id){ var x=stfGet(id), q=x&&x.pid&&P(x.pid)||x; return x?{id:q.id,pv:q.pv,name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
+function stfFace(x,cls,full){ return photoHTML(stfP(x.id),cls,full); }
 function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
 function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
 function stfCnt(n){ return n===1?'تمرين واحد':n===2?'تمرينين':n+(n%100>=3&&n%100<=10?' تمارين':' تمرينًا'); }
@@ -32,7 +32,7 @@ render=function(){ _stfRender(); if(!ready)return; document.querySelector('.tab[
 function stfOpen(){ go('staff'); }
 function stfCard(x,k,cls){
   var n=k==='r'?stfRefs(x).length:0, sub=k==='b'?esc(stfTitle(x)):k==='r'?(n?'حكّم '+stfCnt(n):'حكم'):[x.b?esc(stfTitle(x)):'',x.r?'حكم':''].filter(Boolean).join(' · ');
-  return '<div class="pcard stf-c'+(cls?' '+cls:'')+'" data-id="'+x.id+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
+  return '<div class="pcard stf-c'+(cls?' '+cls:'')+'" data-id="'+x.id+'" onclick="stfView(\''+x.id+'\')">'+stfFace(x,'stf-ph',cls==='org-0')+'<div class="stf-n">'+esc(stfName(x))+'</div><div class="stf-s">'+sub+'</div></div>';
 }
 // الهيكل: خط في الوسط، والبطاقات اثنتان حوله، والمفردة تحته في الوسط. يبدأ بالرئيس ثم النواب ثم الأعضاء
 function stfOrg(B){
@@ -66,7 +66,7 @@ function stfView(id){
   if(!stfGet(id))return; openModal('');
   var draw=function(){ var x=stfGet(id); if(!x){closeModal();return;}
     var C=isCoach&&!MGR, L=x.r?stfRefs(x):[], h=mh(''), pl=x.pid&&P(x.pid)&&(!P(x.pid).hidden||isCoach); if(C)h=h.replace('<span class="side"></span>','<button class="m-edit" id="stfEdit" onclick="stfForm(\''+id+'\')">'+ic('pencil','xs')+'تعديل</button>');
-    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big')+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(stfTitle(x))+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
+    h+='<div class="prof" id="stfProf">'+stfFace(x,'stf-big',true)+'<div class="nm">'+esc(stfName(x))+'</div><div class="chips" style="justify-content:center;gap:8px;margin-top:10px">'+(x.b?'<span class="tag on">'+esc(stfTitle(x))+'</span>':'')+(x.r?'<span class="tag on">حكم</span>':'')+'</div></div>';
     if(pl) h+='<div class="card" style="margin-top:16px"><div class="cell tap ind" id="stfPl" onclick="openPlayer(\''+x.pid+'\')">'+tile('var(--tint)','people')+'<div class="body"><div class="t">ملفه لاعبًا</div><div class="s">تقييمه وطاقاته وإحصائياته</div></div>'+chev()+'</div></div>';
     if(x.r) h+=gh('<span style="font-size:17px">التمارين التي حكّمها'+(L.length?' <span class="num muted">'+L.length+'</span>':'')+'</span>')+'<div class="card">'+(L.length?L.slice(0,10).map(function(s){return '<div class="cell tap ind stf-ses" onclick="openSessionDetail(\''+s.id+'\')">'+dateTile(s.date)+'<div class="body"><div class="t">'+(sessLabel(s)?esc(sessLabel(s)):'تمرين')+'</div><div class="s">'+niceDate(s.date)+'</div></div>'+chev()+'</div>';}).join(''):'<div class="cell"><div class="body"><div class="s">لم يحكّم أي تمرين منتهٍ بعد.</div></div></div>')+'</div>'+(L.length>10?'<div class="foot">تظهر آخر 10 تمارين.</div>':'');
     setModal(h); };
@@ -77,7 +77,7 @@ function stfView(id){
 function stfForm(id){
   if(!isCoach||MGR)return; var x=id&&stfGet(id); if(id&&!x)return;
   var taken={}; stfArr().forEach(function(y){if(y.pid&&y.id!==id)taken[y.pid]=1;});
-  STF={id:id||'',l:x&&x.b?stfLvl(x):2,b:x?!!x.b:false,r:x?!!x.r:false,src:x?(x.pid&&P(x.pid)?'p':'o'):(playersArr().length?'p':'o'),old:x?stfPhoto(x):''};
+  STF={id:id||'',l:x&&x.b?stfLvl(x):2,b:x?!!x.b:false,r:x?!!x.r:false,src:x?(x.pid&&P(x.pid)?'p':'o'):(playersArr().length?'p':'o'),old:x&&faceSrc(stfP(id))||undefined};
   pf={id:null,p:{name:x&&STF.src==='o'?stfName(x):'',photo:x&&STF.src==='o'?STF.old:''}};
   var ps=playersArr().filter(function(p){return !taken[p.id];}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
   if(x&&x.pid&&P(x.pid)&&!ps.some(function(p){return p.id===x.pid;}))ps.unshift(P(x.pid));
@@ -103,13 +103,14 @@ function stfSaveForm(){
   if(stfArr().some(function(y){return y.id!==STF.id&&((pid&&y.pid===pid)||nmAr(stfName(y))===nmAr(n));})){toast('⚠️ هذا الاسم موجود في القائمة. عدّل بطاقته بدل إضافته مرة ثانية');return;}
   var id=STF.id||uid('f'), rec={n:n,at:old&&old.at||Date.now()}, m={}, t=document.getElementById('stfT').value.trim(), u=pid?'':photoSrc(pf.p);
   if(STF.b){rec.b=1;rec.l=STF.l;} if(STF.r)rec.r=1; if(STF.b&&t)rec.t=t; if(pid)rec.pid=pid;
-  if(u){ if(u===STF.old&&old&&old.pv&&!old.pid)rec.pv=old.pv; else { rec.pv=Date.now(); m['photos/'+id]=u; if(mode==='cloud')phSave(id,rec.pv,u); } }
-  else if(old&&old.pv)m['photos/'+id]=null;
+  if(!pid&&old&&old.pv&&!old.pid&&pf.p.photo===STF.old)rec.pv=old.pv; // لم تتغيّر
+  else if(u){ rec.pv=Date.now(); m['photos/'+id]=u; if(mode==='cloud')phSave(id,rec.pv,u); }
+  else if(old&&old.pv)m['photos/'+id]=m['photos/'+id+'_s']=null;
   // تغيّر اسم حكم من خارج اللاعبين: نحدّث اسمه في التمارين التي حكّمها حتى يبقى سجله
   if(old&&old.r){ var on=nmAr(stfName(old)); if(on!==nmAr(n)||pid)sessArr().forEach(function(s){ if(!(s.ref&&P(s.ref))&&s.refName&&nmAr(s.refName)===on){ if(pid){m['sessions/'+s.id+'/ref']=pid;m['sessions/'+s.id+'/refName']=null;} else m['sessions/'+s.id+'/refName']=n; } }); }
   m['settings/staff/'+id]=rec; putMany(m); closeModal(); toast(old?'تم الحفظ':'تمت إضافة '+n);
 }
-function stfDelete(id){ var x=stfGet(id); if(!x)return; askConfirm('<b>حذف '+esc(stfName(x))+' من القائمة؟</b><br><span class="small">'+(x.pid?'يبقى لاعبًا كما هو. ':'')+'التمارين التي حكّمها لا تتغيّر.</span>',function(){ var m={}; m['settings/staff/'+id]=null; if(x.pv)m['photos/'+id]=null; putMany(m); closeModal(); toast('تم الحذف'); },'حذف'); }
+function stfDelete(id){ var x=stfGet(id); if(!x)return; askConfirm('<b>حذف '+esc(stfName(x))+' من القائمة؟</b><br><span class="small">'+(x.pid?'يبقى لاعبًا كما هو. ':'')+'التمارين التي حكّمها لا تتغيّر.</span>',function(){ var m={}; m['settings/staff/'+id]=null; if(x.pv)m['photos/'+id]=m['photos/'+id+'_s']=null; putMany(m); closeModal(); toast('تم الحذف'); },'حذف'); }
 
 /* ---------- اختيار حكم التمرين: الحكام المسجّلون أولًا ---------- */
 var _stfRefOf=refOf;

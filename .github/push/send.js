@@ -54,7 +54,7 @@ async function token() {
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + API_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"returnSecureToken":true}' });
   const j = await r.json(); if (!j.idToken) throw new Error('auth failed'); return j.idToken;
 }
-async function get(path, tk) { const r = await fetch(DB + '/' + path + '.json?auth=' + tk); if (!r.ok) throw new Error('read ' + path + ' ' + r.status); return r.json(); }
+async function get(path, tk, q) { const r = await fetch(DB + '/' + path + '.json?auth=' + tk + (q || '')); if (!r.ok) throw new Error('read ' + path + ' ' + r.status); return r.json(); }
 async function patch(path, val, tk) { const r = await fetch(DB + '/' + path + '.json?auth=' + tk, { method: 'PATCH', body: JSON.stringify(val) }); if (!r.ok) throw new Error('write ' + path + ' ' + r.status); }
 async function del(path, tk) { await fetch(DB + '/' + path + '.json?auth=' + tk, { method: 'DELETE' }); }
 
@@ -71,9 +71,11 @@ async function main() {
   }
   const tk = await token();
   for (const app of APPS) {
-    const [sessions, log, subs] = await Promise.all([get(app.root + '/sessions', tk), get(app.root + '/pushLog', tk), get(app.root + '/push', tk)]);
-    const todo = plan(app, sessions, log, now), list = Object.entries(subs || {}).filter(([, x]) => x && x.s && x.s.endpoint);
-    console.log(app.name + ': ' + list.length + ' جوال مفعّل، تذكيرات الحين: ' + (todo.map(t => t.kind + (t.send ? '' : '(بدون إرسال)')).join('، ') || 'لا شي'));
+    // آخر 10 تمارين فقط (المفتاح يبدأ بوقت الإنشاء)، لا سجل السنة كلها كل 10 دقائق. وقائمة الجوالات تُقرأ إذا فيه تذكير يُرسل الآن
+    const [sessions, log] = await Promise.all([get(app.root + '/sessions', tk, '&orderBy="$key"&limitToLast=10'), get(app.root + '/pushLog', tk)]);
+    const todo = plan(app, sessions, log, now), subs = todo.some(t => t.send) ? await get(app.root + '/push', tk) : null;
+    const list = Object.entries(subs || {}).filter(([, x]) => x && x.s && x.s.endpoint);
+    console.log(app.name + ': ' + (subs ? list.length + ' جوال مفعّل، ' : '') + 'تذكيرات الحين: ' + (todo.map(t => t.kind + (t.send ? '' : '(بدون إرسال)')).join('، ') || 'لا شي'));
     for (const t of todo) {
       if (DRY) { console.log('  [تجربة]', t.kind, t.send ? JSON.stringify(t.msg) : ''); continue; }
       await patch(app.root + '/pushLog/' + t.sid, { [t.kind]: now }, tk); // نسجّل أول عشان ما يتكرر

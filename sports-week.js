@@ -3,7 +3,8 @@
    يمكن فتح أكثر من تمرين معًا: openSession() ترجع التمرين «المعروض»، وكل أزرار الإدارة تعمل عليه.
    التمرين المعروض يبقى ثابتًا حتى يبدّله المستخدم أو ينتهي، فلا تُكتب نتيجة في تمرين آخر بالخطأ. */
 var SESS_CUR='', SESS_NEW='', SESS_HID=0; // SESS_NEW: تمرين أُنشئ الآن ولم يصل من قاعدة البيانات بعد
-function openSessions(){ return sessArr().filter(function(s){return s.status!=='done';}).sort(function(a,b){return startTs(a)-startTs(b)||(a.created||0)-(b.created||0);}); }
+function openSessions(){ return memo('open',openSessions0); }
+function openSessions0(){ return sessArr().filter(function(s){return s.status!=='done';}).sort(function(a,b){return startTs(a)-startTs(b)||(a.created||0)-(b.created||0);}); }
 // الافتراضي: الجاري الآن، ثم أقرب تمرين لم يمضِ على بدايته يوم كامل، ثم آخر تمرين بدأ ولم يُنهَ
 function sessDefault(L){
   var n=Date.now(), live=L.filter(sessLive)[0];
@@ -41,7 +42,7 @@ voteSession=function(){
   var me=myId(), L=sessArr().filter(voteOpen).sort(function(a,b){return voteStart(b)-voteStart(a);});
   return L.filter(function(s){return me&&inSess(s,me)&&!s.votes[me];})[0]||L.filter(function(s){return me&&inSess(s,me);})[0]||L[0]||null;
 };
-updSessions=function(){ return openSessions().filter(function(s){return s.upd&&s.updAt;}).reverse().concat(doneSessions().filter(function(s){return s.upd;})); };
+updSessions0=function(){ return openSessions().filter(function(s){return s.upd&&s.updAt;}).reverse().concat(doneSessions().filter(function(s){return s.upd;})); };
 
 /* ---------- مواعيد الأسبوع ---------- */
 function weekSlots(){

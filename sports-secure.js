@@ -83,3 +83,6 @@ function grpCoachPassSave(){
 }
 // كل قيمة لحالها: القواعد ما تسمح للاعب يكتب سجل الشهر كامل
 function potmSetCands(ym,c){ putVote('potm/'+ym+'/c',c); putVote('potm/'+ym+'/r',2); }
+
+// خرج من المجموعة أو رُفض دخوله: لا يبقى سجلها في الجوال
+var _sdJoin=grpJoinForm; grpJoinForm=function(m){ sdDrop(); _sdJoin(m); };

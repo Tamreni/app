@@ -21,6 +21,7 @@
 - `elite.html` = «تمرين نخبة السبت»، **ينبني تلقائياً** من training.html: `python3 build-elite.py`. لا تعدّله يدوياً.
   - الفروق (الاسم، قاعدة البيانات، مفاتيح الجوال `saff_tr_`→`saff_el_`، الشعار، قائمة المتأخرين LATE_BASE) في `CHANGES` داخل build-elite.py.
 - `stamp-build.py` يحط رقم النسخة في الملفين قبل النشر.
+  - الجوال يعرف بالتحديث من الصفحة نفسها (`check` في أول training.html): يرسل بصمتها المحفوظة (`saff_tr_ver`)، فيرد الموقع 304 بدون تنزيل إذا ما تغيّرت. **ما يحتاج النشر أي ملف إضافي.** للرجوع إلى نسخة سابقة اختمها برقم جديد. اختباره `tests/test_version_check.js`.
 - `manifest-training.json` / `manifest-elite.json` + `sw.js` (مشترك مع تطبيقات ثانية في نفس الموقع — لا تحذف جزء التذكيرات في آخره).
 - `.github/push/send.js` + `.github/workflows/push-reminders.yml`: تذكيرات الجوال (كل 10 دقائق، تحتاج Secret اسمه `VAPID_PRIVATE_KEY`).
 - `tests/`: الاختبارات الكاملة (`bash tests/run.sh`).
