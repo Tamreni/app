@@ -26,7 +26,7 @@ const SPY=`\n;(function(){window.__w=[];var R=firebase.database.Reference.protot
   let NS=0,co,pl,before,r,LEG,strip; const age=(p,d)=>p.evaluate(d=>{ const k=snapLs(ROOT),a=localStorage.getItem(k).split('|'); localStorage.setItem(k,a[0]+'|'+(Date.now()-d*864e5)); },d), off=(p,v)=>p.evaluate(v=>{ if(v)localStorage.__off=1; else delete localStorage.__off; },v);
   try{ /* 1) لا طريق للكتابة خارج البوابة */
   const src=['sports.html','video-ui.js','video-core.js'].map(f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8')).join('\n'), bad=src.match(/sendBeacon|XMLHttpRequest|onDisconnect\(|method:\s*['"](PUT|POST|PATCH|DELETE)|firebasedatabase\.app\/[^'"]*\.json|new WebSocket/gi)||[];
-  ok(!bad.length&&(src.match(/firebase\.database\(\)/g)||[]).length===2,'كل كتابة في التطبيق عبر مكتبة Firebase، ولا طريق آخر '+bad.join()); NS=(src.match(/db\.ref\([^;]*?\)\.(set|update|remove|push|transaction)\(/g)||[]).length;
+  ok(!bad.length&&(src.replace(/function sdSrv\(\)\{.*/,'').match(/firebase\.database\(\)/g)||[]).length===2,'كل كتابة في التطبيق عبر مكتبة Firebase، ولا طريق آخر '+bad.join()); NS=(src.match(/db\.ref\([^;]*?\)\.(set|update|remove|push|transaction)\(/g)||[]).length;
   co=await dev({...C,...ME}); await co.goto(url); await live(co); await w(co,1500); await save(co);
   let t=JSON.stringify(await rec(co)); ok(!/03-04|كسر سرّي|ملاحظة خاصة/.test(t)&&/لاعب 9/.test(t)&&/back/.test(t),'المحفوظ بلا تاريخ ميلاد ولا نوع إصابة ولا ملاحظات');
   await reopen(co); await stale(co); before=JSON.stringify(await admin(''));

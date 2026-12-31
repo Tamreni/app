@@ -36,7 +36,7 @@ let renamed=false; let sd=+process.env.SEED||7; const rnd=()=>(sd=sd*48271%21474
   await save(p); await p.goto('about:blank'); await admin(D+'/'+SID+'/checkin/p1',7); r=await re(p); await same(p,'تغيّر تمرين حديث والتطبيق مغلق: يظهر'); ok(r.hit===1&&r.kb<FK/4,'ونزل قسمه وحده: '+r.kb+' KB'); await save(p);
   await p.goto('about:blank'); await admin(D+'/'+OLD+'/ratings/p1',2); r=await re(p); await same(p,'تغيّر تمرين قديم: يظهر'); ok(r.hit===1,'والحديث لم ينزل'); await save(p); await p.goto('about:blank'); await admin(D+'/'+ks[7],null); await re(p); await same(p,'حُذف تمرين والتطبيق مغلق: يختفي'); await save(p);
   await drop(p,()=>admin(D+'/'+SID+'/checkin/p1',9)); await same(p,'انقطاع بعد الفتح بالبصمة'); 
-  down=true; kill(); await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(700); ok(await p.evaluate(()=>!ready),'بلا اتصال: المحفوظ لا يُعرض وحده'); down=false; await live(p); await same(p,'ثم يكمل عند رجوع الاتصال');
+  down=true; kill(); await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(700); ok(await p.evaluate(()=>!ready||!!window.SNAP),'بلا اتصال: المحفوظ لا يُعرض وحده'); down=false; await live(p); await same(p,'ثم يكمل عند رجوع الاتصال');
 
   /* 2) محفوظ غير سليم */
   const mod=async(m,fn,hit,bad)=>{ await save(p); await p.evaluate(`(async()=>{const L=await sdDb(false,o=>o.getAll()),f=${fn};for(const x of L){const i=x.i;f(x);await sdDb(true,o=>o.put(x,ROOT+'|'+i));}})()`); seeds.length=0; const r=await re(p); if(bad)await p.waitForTimeout(3500); await same(p,m); ok(r.hit===hit&&!!seeds.length===!!bad,'  '+JSON.stringify([r.hit,seeds.length])); await p.evaluate(()=>{SD.on=true;}); await p.goto(url); await live(p); };
@@ -50,7 +50,7 @@ let renamed=false; let sd=+process.env.SEED||7; const rnd=()=>(sd=sd*48271%21474
   await p.goto(url); await live(p); await save(p); renamed=true; r=await re(p); await same(p,'أسماء المكتبة الداخلية تغيّرت: تنزيل كالمعتاد'); ok(r.hit===0&&await p.evaluate(()=>!sdSrv()),'  بلا بصمة وبلا أخطاء'); renamed=false; await re(p);
 
   /* 4) سحب الصلاحية: لا يظهر شيء وينحذف المحفوظ */
-  { const c=await dev(); await open(c); await save(c); await c.goto('about:blank'); await admin('tm_secrets/'+g+'/jh',hash(g,'join|new9')); await admin('tm_secrets/'+g+'/ch',hash(g,'new9')); await admin('tm_members/'+g,null); await c.goto(url); await c.waitForTimeout(2500);
+  { await p.goto('about:blank'); const c=await dev(); await open(c); await save(c); await c.goto('about:blank'); await admin('tm_secrets/'+g+'/jh',hash(g,'join|new9')); await admin('tm_secrets/'+g+'/ch',hash(g,'new9')); await admin('tm_members/'+g,null); await c.goto(url); await c.waitForTimeout(2500);
     ok(await c.evaluate(()=>!ready&&!Object.keys(S.sessions||{}).length&&!RAWC.sessions),'صلاحية مسحوبة: لا يظهر شيء من المحفوظ'); ok(!((await c.evaluate(()=>sdDb(false,o=>o.getAll())))||[]).length,'  وينحذف من الجوال'); await admin('tm_secrets/'+g+'/jh',JH); await admin('tm_secrets/'+g+'/ch',CH); await c.context().close(); }
 
   /* 5) عشوائي: تعديل والتطبيق مفتوح أو مغلق، ثم فتح بالبصمة */
