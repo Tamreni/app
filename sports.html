@@ -4932,13 +4932,13 @@ function balanceSolve(s,pri,noSubs){
   if(ids.length>cap.A+cap.B){ // أكثر من المسموح: يُستبعد الأضعف (غير المثبّت)
     ids.sort(function(a,b){return (locks[b]?1:0)-(locks[a]?1:0)||ovr(P(b))-ovr(P(a));}); ids=ids.slice(0,cap.A+cap.B); }
   var PW=BAL_PRI[pri||s.balPri]||BAL_PRI.mix; // وزن القوة مقابل المراكز حسب اختيار المدرب
-  var N=ids.length, memo={}, evals=0, useMemo=true;
+  var N=ids.length, memo={}, ord={}, evals=0, useMemo=true;
   // حساب قيم كل لاعب مرة وحدة فقط (للسرعة)
   var OV={}, VAL={A:{},B:{}}, FIT={A:{},B:{}}, TR={}, ATV={A:{},B:{}};
   ids.forEach(function(id){var p=P(id),lk=locks[id]; OV[id]=ovr(p); ATV.A[id]=sl.A.map(function(x){return ovrAt(p,x.pos);}); ATV.B[id]=sl.B.map(function(x){return ovrAt(p,x.pos);}); TR[id]=TRAITS.map(function(t){return (p.traits||{})[t[0]]?1:0;});
     ['A','B'].forEach(function(t){VAL[t][id]=sl[t].map(function(x){var fs=fitScore(p,x.pos)+(PW.pb&&prefRank(p,x.pos)===0?PW.pb:0);var v=fs*10+traitFit(p,x.pos)*1.5+OV[id]*0.01; if(lk&&lk.pos&&lk.pos!==x.pos)v-=1e5; return -v;}); FIT[t][id]=sl[t].map(function(x){return fitScore(p,x.pos)+(PW.pb&&prefRank(p,x.pos)===0?PW.pb:0);});});});
   var teamEval=function(t,X){
-    var key=useMemo?t+X.slice().sort().join(','):''; if(useMemo&&memo[key])return memo[key];
+    var key=useMemo?t+X.slice().sort().join(','):''; if(useMemo&&memo[key])return memo[key]; if(useMemo&&ord[key])X=ord[key];
     var slots=sl[t], k=X.length, cols=slots.length+Math.max(0,k-slots.length), res={asg:{},bench:[],fit:0,bad:0,ln:{}};
     if(k){
       var a=X.map(function(id){var lk=locks[id], row=VAL[t][id].slice(); for(var j=slots.length;j<cols;j++)row.push(lk&&lk.pos?1e7:OV[id]*200); /* الاحتياط: الأقل طاقة دائماً */ row.push(lk&&lk.pos?1e7:5e5+OV[id]*200); /* مكان احتياط إضافي: أفضل من وضع لاعب غير حارس في المرمى */ return row;});
@@ -4952,11 +4952,19 @@ function balanceSolve(s,pri,noSubs){
   };
   var traitGap=function(X,Y){var g=0;for(var ti=0;ti<TRAITS.length;ti++){var cx=0,cy=0,q;for(q=0;q<X.length;q++)cx+=TR[X[q]][ti];for(q=0;q<Y.length;q++)cy+=TR[Y[q]][ti];g+=Math.max(0,Math.abs(cx-cy)-1);}return g;};
   var nn=Math.max(sl.A.length,sl.B.length);
-  var cost=function(X,Y){
+  // أعلى ملاءمة ممكنة للفريق بلا توزيع كامل: أفضل لاعبين لكل مركز، كل مركز وحده
+  var SP={}; ['A','B'].forEach(function(t){var o={}; sl[t].forEach(function(x,j){(o[x.pos]=o[x.pos]||{j:j,n:0}).n++;}); SP[t]=vals(o);});
+  var fitMax=function(t,X){var L=SP[t],F0=FIT[t],sum=0; for(var g=0;g<L.length;g++){var j=L[g].j,n=L[g].n,a=0,b=0,c=0,i,v; for(i=0;i<X.length;i++){v=F0[X[i]][j]; if(v>a){c=b;b=a;a=v;}else if(v>b){c=b;b=v;}else if(v>c)c=v;} sum+=n===1?a:n===2?a+b:n===3?a+b+c:a*n;} return sum;};
+  // cut: إذا كان أقل ما يمكن أن يصل إليه هذا التقسيم أسوأ منه، نتجاوزه بلا حساب المراكز (الاختيار النهائي نفسه)
+  var skip=function(X,Y){ if(useMemo)[['A',X],['B',Y]].forEach(function(z){var key=z[0]+z[1].slice().sort().join(','); if(!memo[key]&&!ord[key])ord[key]=z[1];}); return Infinity; }; // نحفظ أول ترتيب للاعبين حتى يبقى التعادل بين المراكز كما كان
+  var cost=function(X,Y,cut){
     evals++;
-    var ea=teamEval('A',X), eb=teamEval('B',Y);
-    var mA=ea.n?ea.sum/ea.n:0, mB=eb.n?eb.sum/eb.n:0;
-    var top=10+(PW.pb||0), fitLoss=(top*sl.A.length-ea.fit)+(top*sl.B.length-eb.fit);
+    var top=10+(PW.pb||0), q, mA=0, mB=0; for(q=0;q<X.length;q++)mA+=OV[X[q]]; for(q=0;q<Y.length;q++)mB+=OV[Y[q]]; mA=X.length?mA/X.length:0; mB=Y.length?mB/Y.length:0;
+    var low=Math.abs(mA-mB)*nn*PW.s-1e-6, fA, fB, k=0.7*PW.f, all=top*(sl.A.length+sl.B.length);
+    if(low>cut)return skip(X,Y); low+=traitGap(X,Y)*3; if(low>cut)return skip(X,Y);
+    fA=fitMax('A',X); fB=fitMax('B',Y); if(low+(all-fA-fB)*k>cut)return skip(X,Y);
+    var ea=teamEval('A',X); if(low+(all-ea.fit-fB)*k>cut)return skip(X,Y);
+    var eb=teamEval('B',Y), fitLoss=(top*sl.A.length-ea.fit)+(top*sl.B.length-eb.fit);
     var ap=0; apart.forEach(function(x){ if((X.indexOf(x.a)>=0&&X.indexOf(x.b)>=0)||(Y.indexOf(x.a)>=0&&Y.indexOf(x.b)>=0))ap++; });
     var lg=0; ['def','mid','att','gk'].forEach(function(g){var a=ea.ln[g],b=eb.ln[g]; if(a&&b)lg+=Math.abs(a[0]/a[1]-b[0]/b[1])*(g==='gk'?0.5:1);}); // فرق قوة كل خط بين الفريقين
     var gkPen=(gkAll>=2&&(!X.some(isGK)||!Y.some(isGK)))?1e4:0; // لو فيه حارسين: لازم كل فريق ياخذ واحد
@@ -4965,7 +4973,7 @@ function balanceSolve(s,pri,noSubs){
   };
   var fixA=ids.filter(function(id){return locks[id]&&locks[id].t==='A';}), fixB=ids.filter(function(id){return locks[id]&&locks[id].t==='B';});
   var F=ids.filter(function(id){return !(locks[id]&&locks[id].t);});
-  var isGK=function(id){return prefsOf(P(id)).indexOf('GK')>=0;}, gkAll=ids.filter(isGK).length; // الحارس أو من عنده الحراسة ضمن مراكزه
+  var GKS={}; ids.forEach(function(id){GKS[id]=prefsOf(P(id)).indexOf('GK')>=0;}); var isGK=function(id){return GKS[id];}, gkAll=ids.filter(isGK).length; // الحارس أو من عنده الحراسة ضمن مراكزه
   var sizes=[]; var kA0=Math.ceil(N/2), kA1=Math.floor(N/2);
   [kA0,kA1].forEach(function(kA){var kB=N-kA; if(kA>cap.A||kB>cap.B)return; var r=kA-fixA.length; if(r<0||r>F.length||F.length-r!==kB-fixB.length)return; if(sizes.indexOf(r)<0)sizes.push(r);});
   if(!sizes.length){ // القيود تمنع تقسيم متساوٍ: أقرب تقسيم ممكن
@@ -4973,7 +4981,7 @@ function balanceSolve(s,pri,noSubs){
   var choose=function(n,k){var c=1;for(var i=1;i<=k;i++){c=c*(n-k+i)/i;}return Math.round(c);};
   var total=sizes.reduce(function(t,r){return t+choose(F.length,r);},0);
   var best=null, t0=Date.now(), exhaustive=total<=BAL_LIMIT;
-  var consider=function(X,Y){var c=cost(X,Y); if(!best||c<best.c-1e-9)best={c:c,A:X.slice(),B:Y.slice()};};
+  var consider=function(X,Y){var c=cost(X,Y,best?best.c:Infinity); if(!best||c<best.c-1e-9)best={c:c,A:X.slice(),B:Y.slice()};};
   if(exhaustive){
     useMemo=false; // في التجربة الشاملة كل تقسيم جديد، فلا فائدة من الحفظ
     sizes.forEach(function(r){
@@ -4998,7 +5006,7 @@ function balanceSolve(s,pri,noSubs){
       var X=fixA.concat(G.slice(0,r)), Y=fixB.concat(G.slice(r)), c=cost(X,Y), improved=true;
       while(improved){ improved=false;
         for(var i=fixA.length;i<X.length;i++)for(var j=fixB.length;j<Y.length;j++){
-          var X2=X.slice(),Y2=Y.slice(); X2[i]=Y[j]; Y2[j]=X[i]; var c2=cost(X2,Y2);
+          var X2=X.slice(),Y2=Y.slice(); X2[i]=Y[j]; Y2[j]=X[i]; var c2=cost(X2,Y2,c);
           if(c2<c-1e-9){X=X2;Y=Y2;c=c2;improved=true;}
         }}
       consider(X,Y);
