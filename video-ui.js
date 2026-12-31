@@ -102,8 +102,8 @@ function main(ep){ return (window.ort?Promise.resolve():new Promise(function(ok,
 /* بدون كرت شاشة: نسخة من النموذج في كل نواة من المعالج (Web Worker)، وكل قطعة من الصورة تذهب إلى نواة فارغة. النتيجة مطابقة تمامًا للنواة الواحدة.
    ولا نستخدم numThreads لأنها تحتاج ترويستي COOP وCOEP، و GitHub Pages لا ترسلهما */
 var pool=null;
-// لا نزيد عن 4 نسخ (كل نسخة تأخذ ذاكرتها، وهذا أكثر ما قسناه)، والجوال يبقى كما كان
-function cores(){ var n=navigator.hardwareConcurrency||1; if(/iPhone|Android|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))return 1; return Math.min(n,navigator.deviceMemory<=4?2:4); }
+// ثلاث نسخ على الأكثر: الرابعة لم تسرّع التحليل حين قسناها، وتأخذ ذاكرة أكثر. والجوال يبقى كما كان
+function cores(){ var n=navigator.hardwareConcurrency||1; if(/iPhone|Android|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))return 1; return Math.min(n,navigator.deviceMemory<=4?2:3); }
 function cpu(){ if(pool)return Promise.resolve(); var me=run,n=cores(); return n<2||!window.Worker?main('wasm'):poolStart(n).catch(function(e){ if(me!==run)throw e; console.warn(e);poolEnd();return main('wasm');}); }
 function poolStart(n){
   var V=new URL('vision/',location.href).href,W='ort-wasm-simd-threaded.asyncify',bl=function(u,t){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.arrayBuffer();}).then(function(b){return URL.createObjectURL(new Blob([b],{type:t}));});};
