@@ -1125,8 +1125,8 @@ function startCloud(){
   }
   function schedRebuild(){ if(rbT)return; rbT=true; Promise.resolve().then(function(){rbT=false; rebuild();}); } // تحديثات نفس اللحظة تنجمع في رسمة وحدة
   window._phNext=phFetchMissing;
-  // تنزيل الصور الناقصة: 3 معًا على الأكثر (واثنتان أو واحدة إذا كانت الشبكة بطيئة) حتى لا تنتظر التحديثات الحية خلفها، والظاهر في الصفحة أولًا
-  var phOn={}, phN=0, phMax=2, phLost=0, phRt=null, phT=null, phNew=0, phVis=0, phGap=0, phLast=0, phTab='';
+  // تنزيل الصور الناقصة: نبدأ بواحدة نعرف منها سرعة الشبكة، ثم 3 معًا على الأكثر (واثنتان أو واحدة إذا كانت بطيئة) حتى لا تنتظر التحديثات الحية خلفها، والظاهر في الصفحة أولًا
+  var phOn={}, phN=0, phMax=1, phLost=0, phRt=null, phT=null, phNew=0, phVis=0, phGap=0, phLast=0, phTab='';
   function phPv(id){ var p=(RAWC.players||{})[id]; return (p&&p.pv)||PHX[id]; }
   function phFetchMissing(){
     clearTimeout(phRt); var now=Date.now(), soon=Infinity;

@@ -27,8 +27,8 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
     window.imgs=function(){return document.querySelectorAll('#pg-players img').length;}; window.by=function(i,v){var k=__q.findIndex(function(x){return x.id===i;}),x=__q.splice(k,1)[0]; if(v instanceof Error)x.n(v); else x.y(v===undefined?U(i):v);}; };
   await page.evaluate(HELP);
   const first=await page.evaluate(()=>({q:__q.map(x=>x.id),top:playersArr().map(p=>p.id),grid:[...document.querySelectorAll('#pGrid [onclick*="openPlayer("]')].map(e=>/'(.*?)'/.exec(e.getAttribute('onclick'))[1])}));
-  ok(first.q.length===2,'تبدأ صورتان من 30 حتى تُعرف سرعة الشبكة ('+first.q.length+')');
-  ok(first.grid.length>=30&&first.q.join()===first.grid.slice(0,2).join(),'أعلى الصفحة ينزل أولًا '+first.q);
+  ok(first.q.length===1,'تبدأ صورة واحدة من 30 حتى تُعرف سرعة الشبكة ('+first.q.length+')');
+  ok(first.grid.length>=30&&first.q.join()===first.grid.slice(0,1).join(),'أعلى الصفحة ينزل أولًا '+first.q);
   await page.evaluate(()=>give()); await run(60);
   let r=await page.evaluate(()=>({n:imgs(),q:__q.length,r:__r})); ok(r.n===1&&r.r===1,'أول صورة تظهر فورًا'); ok(r.q===3,'والشبكة سريعة: 3 معًا');
   // يكتب في البحث: الرسم ينتظر، والنص والمكان يبقيان
@@ -59,9 +59,9 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
   await run(400000); ok(await page.evaluate(()=>__q.length)===0,'بعد الاكتمال ما فيه طلبات');
 
   /* شبكة بطيئة وتبديل الصفحة */
-  await T0('home'); let q=await page.evaluate(()=>__q.map(x=>x.id)); ok(q.length===2,'الرئيسية: صورتان فقط قبل معرفة السرعة');
+  await T0('home'); let q=await page.evaluate(()=>__q.map(x=>x.id)); ok(q.length===1,'الرئيسية: صورة واحدة فقط قبل معرفة السرعة');
   await page.evaluate(()=>go('players')); const top=await page.evaluate(()=>[...document.querySelectorAll('#pGrid [onclick*="openPlayer("]')].map(e=>/'(.*?)'/.exec(e.getAttribute('onclick'))[1]).filter(i=>!__q.some(x=>x.id===i)));
-  await run(1500); await page.evaluate(()=>give()); await run(50); r=await page.evaluate(()=>({q:__q.map(x=>x.id),n:imgs()})); ok(r.q.length===2&&r.q[1]===top[0],'بعد تبديل الصفحة: التالية أعلى صورة في الصفحة الجديدة'); ok(r.n===1,'وأول صورة فيها تظهر فورًا');
+  await run(1500); await page.evaluate(()=>give()); await run(50); r=await page.evaluate(()=>({q:__q.map(x=>x.id),n:imgs()})); ok(r.q.length===2&&r.q.join()===top.slice(0,2).join(),'بعد تبديل الصفحة: التالية أعلى صورة في الصفحة الجديدة'); ok(r.n===1,'وأول صورة فيها تظهر فورًا');
   await run(9000); await page.evaluate(()=>{give();}); await run(50); r=await page.evaluate(()=>({q:__q.length})); ok(r.q===1,'شبكة بطيئة جدًا: صورة واحدة كل مرة');
   await page.evaluate(()=>give()); await run(50); await page.evaluate(()=>give()); await run(50); ok(await page.evaluate(()=>__q.length)===3,'رجعت سريعة: 3 معًا');
   // فتح ملف لاعب صورته في آخر القائمة
@@ -77,10 +77,10 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
   for(let i=0;i<40&&await page.evaluate(()=>__q.length);i++){ await page.evaluate(()=>give()); await run(20); }
   r=await page.evaluate(d=>({a:!!PH[d[0]]||!!P(d[0]).photo,b:__log.includes(d[1]),n:playersArr().filter(p=>p.photo).length}),del); ok(!r.a,'صورة حُذفت أثناء تنزيلها لا تُحفظ ولا تظهر'); ok(!r.b&&r.n===28,'لاعب حُذف قبل دوره لا تُطلب صورته، والباقي اكتمل '+r.n);
   /* صور ما تصل أبدًا */
-  await T0('players'); const hung=await page.evaluate(()=>__q.splice(0,2)); await run(59000); ok(await page.evaluate(()=>__q.length)===0,'صورتان بلا رد: ننتظر دقيقة'); await run(2000); ok(await page.evaluate(()=>__q.length)===2,'ثم تكمل صور غيرهما');
-  await page.evaluate(()=>{window.hung2=__q.splice(0,2);}); await run(61000); ok(await page.evaluate(()=>__q.length)===1,'والرابعة لا تُترك: لا تتراكم الطلبات ('+await page.evaluate(()=>__log.length)+')');
+  await T0('players'); await page.evaluate(()=>{window.hung2=__q.splice(0,1);}); await run(59000); ok(await page.evaluate(()=>__q.length)===0,'صورة بلا رد: ننتظر دقيقة'); await run(2000); ok(await page.evaluate(()=>__q.length)===1,'ثم تكمل صورة غيرها');
+  for(let i=0;i<2;i++){ await page.evaluate(()=>{hung2.push(__q.shift());}); await run(61000); } await run(300000); ok(await page.evaluate(()=>__q.length===1&&__log.length===4),'والرابعة لا تُترك: لا تتراكم الطلبات ('+await page.evaluate(()=>__log.length)+')');
   for(let i=0;i<40&&await page.evaluate(()=>__q.length);i++){ await page.evaluate(()=>give()); await run(20); }
-  ok(await page.evaluate(()=>Object.keys(PH).length)===26,'اكتمل كل ما عدا الضائعة'); await page.evaluate(()=>{hung2[0].y(U(hung2[0].id));}); await run(9000); ok(await page.evaluate(()=>!!P(hung2[0].id).photo&&imgs()===27),'وصلت متأخرة: تظهر');
+  ok(await page.evaluate(()=>Object.keys(PH).length)===27,'اكتمل كل ما عدا الضائعة'); await page.evaluate(()=>{hung2[0].y(U(hung2[0].id));}); await run(9000); ok(await page.evaluate(()=>!!P(hung2[0].id).photo&&imgs()===28),'وصلت متأخرة: تظهر');
   /* كل الصور مرفوضة: الطلبات قليلة */
   await T0('players'); for(let t=0;t<120;t++){ await page.evaluate(()=>{while(__q.length)__q.shift().n({code:'PERMISSION_DENIED'});}); await run(5000); }
   r=await page.evaluate(()=>({n:__log.length,m:Math.max(...playersArr().map(p=>__log.filter(x=>x===p.id).length)),r:__r})); ok(r.m<=8&&r.n<=240,'كلها مرفوضة 10 دقائق: '+r.n+' طلبًا، و'+r.m+' للصورة الواحدة (بفواصل تطول)'); ok(r.r<=1,'وبدون رسمات زائدة '+r.r);
@@ -93,8 +93,8 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
     await T0('staff'); r=await page.evaluate(()=>__q.map(x=>x.id)); ok(r.includes('f1'),'صفحة الإدارة: صورة الإداري أولًا '+r);
     r=await page.evaluate(()=>{ isCoach=true; stfForm('f1'); stfSaveForm(); return __fbTree().tm.g1.football.settings.staff.f1.pv; }); ok(r===77,'تعديل بطاقة الإداري قبل وصول صورته: تبقى');
     await T0('players'); await page.evaluate(()=>{window.__o=__q[0];give();}); await run(100); await T0('players','g2');
-    r=await page.evaluate(()=>({q:__q.map(x=>x.id).sort().join(),ph:Object.keys(PH).length,root:ROOT})); ok(r.root==='tm/g2/football'&&r.q==='p100,q1'&&r.ph===0,'تبديل المجموعة أثناء التنزيل: صور المجموعة الجديدة فقط '+JSON.stringify(r));
-    await page.evaluate(()=>{by('p100',U('g2'));}); await run(100); ok(await page.evaluate(()=>P('p100').photo===U('g2')),'ونفس رقم اللاعب في مجموعتين لا يختلط'); }
+    r=await page.evaluate(()=>({q:__q.map(x=>x.id).sort().join(),ph:Object.keys(PH).length,root:ROOT})); ok(r.root==='tm/g2/football'&&/^(p100|q1)$/.test(r.q)&&r.ph===0,'تبديل المجموعة أثناء التنزيل: صور المجموعة الجديدة فقط '+JSON.stringify(r));
+    for(let i=0;i<3;i++){ await page.evaluate(()=>{while(__q.length)give(U('g2'));}); await run(100); } ok(await page.evaluate(()=>P('p100').photo===U('g2')),'ونفس رقم اللاعب في مجموعتين لا يختلط'); }
   ok(errors.length===0,'بدون أخطاء '+errors.slice(0,3).join(' | '));
   await browser.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});
