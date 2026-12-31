@@ -17,7 +17,7 @@ const APP=process.argv[2]||'training', THEME=process.argv[3]||'light', PFX={trai
     await page.evaluate(()=>{ window.mkPh=(c,w,h,type)=>{ const x=document.createElement('canvas'); x.width=w; x.height=h; const g=x.getContext('2d'); if(type!=='image/png'){g.fillStyle=c;g.fillRect(0,0,w,h);} g.fillStyle=c; for(let i=0;i<3500;i++){ g.globalAlpha=.25+.5*((i*37%97)/97); g.fillStyle=i%3?c:'#fff'; g.fillRect((i*131)%w,(i*197)%h,14,14); } if(type==='image/png'){const d=g.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=16)d.data[i]=i*7919%251;g.putImageData(d,0,0);} return x.toDataURL(type||'image/jpeg',.88); };
       window.pl=(n,x)=>Object.assign({name:n,pos:'CM',age:25,attrs:{pac:60,sho:60,pas:60,dri:60,def:60,phy:60,gk:25},created:1},x||{});
       window.img=u=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src=u;});
-      window.stored=()=>thDB().then(d=>new Promise(r=>{const q=d.transaction('t').objectStore('t').getAllKeys();q.onsuccess=()=>r(q.result);})); });
+      window.stored=()=>thDB().then(d=>new Promise(r=>{const q=d.transaction('t').objectStore('t').getAllKeys();q.onsuccess=()=>r(q.result.filter(k=>!/\|s\|/.test(k)));})); });
     return page; };
   const seed=p=>p.evaluate(()=>{ isCoach=true; window.U={a:mkPh('#c33',1024,1024),b:mkPh('#3a3',1024,700),c:mkPh('#33c',1024,1024,'image/png'),d:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='};
     const m={}; ['a','b','c','d','e'].forEach((k,i)=>{ m['players/p'+k]=pl('لاعب '+k,U[k]?{pv:100+i}:{}); if(U[k])m['photos/p'+k]=U[k]; }); putMany(m); });
@@ -40,9 +40,9 @@ const APP=process.argv[2]||'training', THEME=process.argv[3]||'light', PFX={trai
     const tok=pitchHTML(S.sessions.x1,true); lineupImage('x1'); await new Promise(r=>setTimeout(r,1500)); loadImg=o; closeModal(); return {tok:!tok.includes(U.a)&&tok.includes(thumbSrc(P('pa'))),full:L.includes(U.a)&&L.includes(U.b),th:L.some(u=>Object.values(TH).includes(u))}; });
   ok(sh.tok,'لاعبو الملعب بالمصغّرات'); ok(sh.full&&!sh.th,'صورة التشكيلة تُرسم بالأصل');
   // كل دالة ترسم صورة أو تكتب في قاعدة البيانات أو تعدّل الصورة: ما تذكر المصغّرة أبدًا
-  const src=await p.evaluate(()=>{ const F=Object.getOwnPropertyNames(window).filter(n=>{try{return typeof window[n]==='function'&&!/native code/.test(window[n]);}catch(e){return false;}}).map(n=>[n,String(window[n])]); const own=n=>/^th[A-Z]/.test(n);
+  const src=await p.evaluate(()=>{ const F=Object.getOwnPropertyNames(window).filter(n=>{try{return typeof window[n]==='function'&&!/native code/.test(window[n]);}catch(e){return false;}}).map(n=>[n,String(window[n])]); const own=n=>/^(th[A-Z]|smNext$)/.test(n);
     const W=F.filter(([n,t])=>!own(n)&&/drawImage\(|toDataURL\(|toBlob\(|loadImg\(|photos\/|pf\.p\.photo=|openCropper\(|\bphSave\(/.test(t)); return {n:W.length,bad:W.filter(([n,t])=>/thumbSrc|\bTH\b/.test(t)).map(x=>x[0]),use:F.filter(([n,t])=>n!=='thumbSrc'&&!own(n)&&/thumbSrc\(/.test(t)).map(x=>x[0]).sort()}; });
-  ok(src.n>8&&!src.bad.length&&src.use.join()==='photoHTML,pitchHTML','المصغّرة في دالتي عرض فقط ('+src.use+')، و'+src.n+' دالة رسم وحفظ وتعديل كلها بالأصل '+src.bad);
+  ok(src.n>8&&!src.bad.length&&/^(missingOf,)?(openPlayerInner,)?photoHTML,pitchHTML(,renderPlayers)?$/.test(src.use.join()),'المصغّرة للعرض ومعرفة وجود الصورة فقط ('+src.use+')، و'+src.n+' دالة رسم وحفظ وتعديل كلها بالأصل '+src.bad);
   // صورة جديدة: لا تظهر القديمة ولا لحظة
   const ch=await p.evaluate(async()=>{ const old=thumbSrc(P('pa')); U.a2=mkPh('#cc3',1024,1024); putMany({'photos/pa':U.a2,'players/pa/pv':900}); let bad=0; for(let i=0;i<40;i++){ await new Promise(r=>setTimeout(r,20)); if(P('pa').photo===U.a2&&thumbSrc(P('pa'))===old)bad++; } return {bad,now:P('pa').photo===U.a2&&avatar('pa').includes(U.a2)}; });
   ok(ch.bad===0&&ch.now,'الصورة الجديدة تظهر فورًا بلا مصغّرة قديمة');

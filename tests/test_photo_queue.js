@@ -43,7 +43,7 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
   const id=await page.evaluate(()=>give()); await page.evaluate(()=>0); ok(await page.evaluate(i=>!!photoSrc(P(i)),id),'الصورة في بيانات اللاعب فور وصولها');
   // تغيّرت أثناء التنزيل: القديمة ما تنحفظ والجديدة تنزل
   const ch=await page.evaluate(root=>{var i=__q[0].id; firebase.database().ref(root).update({['players/'+i+'/pv']:9999}); return i;},ROOT); await run(50);
-  await page.evaluate(()=>give(U('old'))); await run(50);
+  await page.evaluate(()=>give(U('old'))); await run(50); for(let i=0;i<40&&!await page.evaluate(i=>__q.some(x=>x.id===i),ch);i++){ await page.evaluate(()=>give()); await run(50); } // قد يسبقها غيرها
   r=await page.evaluate(i=>({has:!!PH[i],again:__log.filter(x=>x===i).length,q:__q.some(x=>x.id===i)}),ch); ok(!r.has&&r.again===2&&r.q,'تغيّرت أثناء التنزيل: القديمة تُهمل وتُطلب الجديدة');
   await page.evaluate(i=>{var k=__q.findIndex(x=>x.id===i),x=__q.splice(k,1)[0]; x.y(U('new'));},ch); await run(50);
   ok(await page.evaluate(i=>PH[i].v===9999&&P(i).photo===U('new'),ch),'والمحفوظة هي الأحدث');
