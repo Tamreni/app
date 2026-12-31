@@ -1385,7 +1385,7 @@ function phBoard(){ return isCoach&&!window.MGR&&!SBX; }
 function phWant(p){ if(p&&p.id&&p.pv&&!PHW[p.id]){ PHW[p.id]=1; setTimeout(function(){if(window._phNext)_phNext();},0); } }
 function faceSrc(p){ var u=photoSrc(p); if(u)return u; phWant(p); return smallSrc(p); } // للعرض الكبير: الصغيرة حتى يصل الأصل
 function phFull(p){ // الأصل لصور المشاركة والضبط. إذا تعذّر أو توقف التنزيل 20 ثانية: الصغيرة
-  var u=photoSrc(p), t0=Date.now(), n=0; if(u||!p||!p.id||!p.pv||mode!=='cloud'||!window._phNext)return Promise.resolve(u); phWant(p);
+  var u=photoSrc(p), t0=Date.now(), n=0; if(u||!p||!p.id||!p.pv||mode!=='cloud'||!window._phNext)return Promise.resolve(u||smallSrc(p)); phWant(p);
   return new Promise(function(res){ (function w(){ var h=PH[p.id], f=PHF[p.id];
     if(h&&h.v===p.pv)return res(photoSrc({photo:h.url})); if((f&&f.v===p.pv)||navigator.onLine===false||Date.now()-Math.max(t0,PHAT)>20000)return res(smallSrc(p));
     if(++n%25===0)toast('جارِ تنزيل الصور بدقتها الكاملة…'); setTimeout(w,100); })(); });
