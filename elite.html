@@ -868,15 +868,32 @@ html{text-rendering:optimizeLegibility;}
 /* تحديث تلقائي: إذا نزلت نسخة أحدث من الموقع يعيد تحميل الصفحة (يتجاوز النسخ المخزّنة في الجوال) */
 var BUILD='20261227162002';
 (function(){
+  var VK='saff_el_ver', WEEK=6048e5, WAIT=6e5;
+  // بصمة الصفحة (ETag) محفوظة مع رقم نسختها: نرسلها، فإذا ما تغيّرت الصفحة رد الموقع 304 بدون تنزيل
+  function keep(r,b){ var e=r.headers.get('ETag'); try{ if(e&&b===BUILD)localStorage.setItem(VK,JSON.stringify({b:b,e:e,t:Date.now()})); }catch(x){} return e; }
+  function buildIn(h){ var m=/var BUILD='([^']+)'/.exec(h||''); return m?m[1]:''; }
+  function tag(){
+    var o=null; try{ o=JSON.parse(localStorage.getItem(VK)); }catch(x){}
+    if(o&&o.b===BUILD){ var age=Date.now()-o.t; return Promise.resolve(age>=0&&age<WEEK?o.e:''); }   // مرة في الأسبوع قراءة كاملة للاحتياط
+    // أول مرة بعد التحديث: البصمة من نسخة الصفحة التي حفظها sw.js الآن (باسمها أو برابطها كاملًا)، بشرط أن يكون رقمها رقمنا
+    var saved=function(u){ return caches.match(u,{ignoreVary:true}).then(function(r){ return r?r.text().then(function(h){ return buildIn(h)===BUILD&&keep(r,BUILD)||''; }):''; }); };
+    return Promise.resolve().then(function(){ return saved(location.pathname); }).then(function(e){ return e||saved(location.href); }).catch(function(){return '';});
+  }
   function check(){
     if(BUILD==='dev'||!window.fetch)return;
-    var get=function(u){return fetch(u+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});};
-    // ملف صغير فيه رقم النسخة (يكتبه stamp-build.py). إذا غاب أو كان تالفًا أو أقدم من هذه النسخة نقرأ الصفحة كلها كما كان
-    get(location.pathname.replace(/(\.html)?$/,'-version.json')).then(function(t){
-      var m=/^\s*\{"build":"(\d+)"\}\s*$/.exec(t); return m&&m[1]>=BUILD?m:get(location.pathname).then(function(h){return /var BUILD='([^']+)'/.exec(h);});
-    }).then(function(m){
-      if(!m||m[1]===BUILD)return;
-      var k='saff_reload_'+m[1]; try{ if(sessionStorage.getItem(k))return; sessionStorage.setItem(k,'1'); }catch(e){}
+    tag().then(function(e){
+      return fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',headers:e?{'If-None-Match':e}:{}});
+    }).then(function(r){
+      return r.ok?r.text().then(function(h){ var b=buildIn(h); keep(r,b); return b; }):r.status===304?BUILD:'';
+    }).then(function(b){
+      if(!b)return;
+      var S=sessionStorage, now=Date.now(), at=function(k){ return +S.getItem(k)||0; }, RK='saff_reload_'+b;
+      try{
+        if(b>=BUILD)S.removeItem('saff_old');
+        if(b===BUILD)return;
+        if(b<BUILD){ if(!at('saff_old'))S.setItem('saff_old',now); if(now-at('saff_old')<WAIT)return; }   // رقم أقدم: غالبًا خادم لم يتحدّث بعد، فلا نرجع إليه إلا إذا استمر 10 دقائق
+        if(now-at(RK)<WAIT)return; S.setItem(RK,now);   // تحميل واحد لكل نسخة، ولا يُعاد إلا بعد 10 دقائق إذا رجعت الصفحة القديمة
+      }catch(x){ return; }
       location.reload();
     }).catch(function(){});
   }
