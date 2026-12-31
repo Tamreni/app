@@ -40,7 +40,7 @@ function snapPrune(){ // كل نسخة بلا علامة صالحة أو بلا 
 }
 // الدخول مرفوض أو انتهى: لا يبقى شيء من بيانات المجموعة في الجوال ولا الذاكرة ولا الصفحة
 function snapWipe(){
-  snapDrop(); SNAP=false; ready=false; S=normalize({}); RAWC={}; PH={}; PHF={}; PHONES=null; SN.ph=null;
+  snapDrop(); SNAP=false; ready=false; S=normalize({}); RAWC={}; PH={}; SM={}; PHF={}; PHONES=null; SN.ph=null;
   closeModal(); closeConfirm(); snapHint();
   document.querySelectorAll('.page,#modal,#modal2,#modal3,#sbOv').forEach(function(e){e.innerHTML='';}); document.querySelectorAll('#sbOv,#ov3').forEach(function(e){e.classList.remove('show');}); document.querySelectorAll('#tourOv,#qp').forEach(function(e){e.remove();});
   if(!document.getElementById('grpOv'))document.getElementById('loading').style.display='';
@@ -56,7 +56,7 @@ function snapBoot(no){ // no: ماذا نفعل إذا لا يوجد محفوظ
     try{ S=normalize(raw); ready=true; if(!GROUP.name){GROUP.name=v.n||'';applyGroupName();} render(); }catch(e){ console.error(e); snapWipe(); no(); return; }
     SN.sc=SESS_CUR; snapHint(); setTimeout(function(){SN.slow=1;snapHint();},12000);
     setTimeout(function(){ phLoadAll().then(function(){ // الصور بعد الرسمة الأولى
-      var n=0; if(!SNAP)return; playersArr().forEach(function(p){ if(p.pv&&PH[p.id]&&PH[p.id].v===p.pv){p.photo=PH[p.id].url;n++;} }); if(n)render(); }); },0);
+      var n=0; if(!SNAP)return; playersArr().forEach(function(p){ if(p.pv&&PH[p.id]&&PH[p.id].v===p.pv){p.photo=PH[p.id].url;n++;} else if(smallSrc(p))n++; }); if(n)render(); }); },0);
   });
 }
 // وصلت الأقسام كلها: نهاية العرض القديم. ترجع false إذا انحذفت البيانات بعد رفض الدخول

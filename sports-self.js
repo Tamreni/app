@@ -45,7 +45,7 @@ function srOpts(sel,allowNone){return (allowNone?'<option value="">لا يوجد
 function openSelfReg(id){
   var edit=!!id&&myId()===id, p=edit?P(id):{name:'',age:'',foot:'R',pos:DEFPOS,pos2:'',pos3:'',pos4:'',bday:''};
   if(!edit&&!_srOk())return;
-  sr={id:edit?id:null,foot:p.foot||'R',oldPhoto:edit?(photoSrc(p)||''):''};
+  sr={id:edit?id:null,foot:p.foot||'R',oldPhoto:edit?(faceSrc(p)||''):''};
   pf={id:sr.id,p:{name:p.name||'',photo:sr.oldPhoto}};
   var bdp=String(p.bday||'').split('-');
   var h=mh(edit?'تعديل بياناتي':'سجّل بياناتك');
@@ -66,7 +66,7 @@ function srSavePhoto(id){
   var nu=photoSrc(pf.p)||'', old=sr.oldPhoto||'';
   if(nu===old)return;
   if(nu){ var v=Date.now(); putVote('photos/'+id,nu); putVote('players/'+id+'/pv',v); if(mode==='cloud')phSave(id,v,nu); }
-  else { putVote('photos/'+id,null); putVote('players/'+id+'/pv',null); }
+  else { putVote('photos/'+id,null); putVote('photos/'+id+'_s',null); putVote('players/'+id+'/pv',null); }
 }
 function _srOk(){ if(myId()){toast('أنت مسجّل: '+pname(myId())+'. عدّل بياناتك من ملفك.');return false;} return true; }
 function saveSelfReg(){

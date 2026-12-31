@@ -15,7 +15,7 @@ function stfPhoto(x){
   PHV[x.id]=1; if(PHX[x.id]!==x.pv){ PHX[x.id]=x.pv; setTimeout(function(){if(window._phNext)_phNext();},0); } // تنزل مع صور اللاعبين
   return '';
 }
-function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
+function stfP(id){ var x=stfGet(id); if(!x)return null; var p=x.pid&&P(x.pid); return {id:p?p.id:id,pv:p?p.pv:x.pv,name:stfName(x),photo:stfPhoto(x)}; } // بشكل اللاعب، لدوال الصور
 function stfFace(x,cls,full){ return photoHTML(stfP(x.id),cls,full); }
 function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
 function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
@@ -77,7 +77,7 @@ function stfView(id){
 function stfForm(id){
   if(!isCoach||MGR)return; var x=id&&stfGet(id); if(id&&!x)return;
   var taken={}; stfArr().forEach(function(y){if(y.pid&&y.id!==id)taken[y.pid]=1;});
-  STF={id:id||'',l:x&&x.b?stfLvl(x):2,b:x?!!x.b:false,r:x?!!x.r:false,src:x?(x.pid&&P(x.pid)?'p':'o'):(playersArr().length?'p':'o'),old:x?stfPhoto(x):''};
+  STF={id:id||'',l:x&&x.b?stfLvl(x):2,b:x?!!x.b:false,r:x?!!x.r:false,src:x?(x.pid&&P(x.pid)?'p':'o'):(playersArr().length?'p':'o'),old:x&&faceSrc(stfP(id))||undefined};
   pf={id:null,p:{name:x&&STF.src==='o'?stfName(x):'',photo:x&&STF.src==='o'?STF.old:''}};
   var ps=playersArr().filter(function(p){return !taken[p.id];}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
   if(x&&x.pid&&P(x.pid)&&!ps.some(function(p){return p.id===x.pid;}))ps.unshift(P(x.pid));
@@ -103,13 +103,14 @@ function stfSaveForm(){
   if(stfArr().some(function(y){return y.id!==STF.id&&((pid&&y.pid===pid)||nmAr(stfName(y))===nmAr(n));})){toast('⚠️ هذا الاسم موجود في القائمة. عدّل بطاقته بدل إضافته مرة ثانية');return;}
   var id=STF.id||uid('f'), rec={n:n,at:old&&old.at||Date.now()}, m={}, t=document.getElementById('stfT').value.trim(), u=pid?'':photoSrc(pf.p);
   if(STF.b){rec.b=1;rec.l=STF.l;} if(STF.r)rec.r=1; if(STF.b&&t)rec.t=t; if(pid)rec.pid=pid;
-  if(u){ if(u===STF.old&&old&&old.pv&&!old.pid)rec.pv=old.pv; else { rec.pv=Date.now(); m['photos/'+id]=u; if(mode==='cloud')phSave(id,rec.pv,u); } }
-  else if(old&&old.pv)m['photos/'+id]=null;
+  if(!pid&&old&&old.pv&&!old.pid&&pf.p.photo===STF.old)rec.pv=old.pv; // لم تتغيّر
+  else if(u){ rec.pv=Date.now(); m['photos/'+id]=u; if(mode==='cloud')phSave(id,rec.pv,u); }
+  else if(old&&old.pv)m['photos/'+id]=m['photos/'+id+'_s']=null;
   // تغيّر اسم حكم من خارج اللاعبين: نحدّث اسمه في التمارين التي حكّمها حتى يبقى سجله
   if(old&&old.r){ var on=nmAr(stfName(old)); if(on!==nmAr(n)||pid)sessArr().forEach(function(s){ if(!(s.ref&&P(s.ref))&&s.refName&&nmAr(s.refName)===on){ if(pid){m['sessions/'+s.id+'/ref']=pid;m['sessions/'+s.id+'/refName']=null;} else m['sessions/'+s.id+'/refName']=n; } }); }
   m['settings/staff/'+id]=rec; putMany(m); closeModal(); toast(old?'تم الحفظ':'تمت إضافة '+n);
 }
-function stfDelete(id){ var x=stfGet(id); if(!x)return; askConfirm('<b>حذف '+esc(stfName(x))+' من القائمة؟</b><br><span class="small">'+(x.pid?'يبقى لاعبًا كما هو. ':'')+'التمارين التي حكّمها لا تتغيّر.</span>',function(){ var m={}; m['settings/staff/'+id]=null; if(x.pv)m['photos/'+id]=null; putMany(m); closeModal(); toast('تم الحذف'); },'حذف'); }
+function stfDelete(id){ var x=stfGet(id); if(!x)return; askConfirm('<b>حذف '+esc(stfName(x))+' من القائمة؟</b><br><span class="small">'+(x.pid?'يبقى لاعبًا كما هو. ':'')+'التمارين التي حكّمها لا تتغيّر.</span>',function(){ var m={}; m['settings/staff/'+id]=null; if(x.pv)m['photos/'+id]=m['photos/'+id+'_s']=null; putMany(m); closeModal(); toast('تم الحذف'); },'حذف'); }
 
 /* ---------- اختيار حكم التمرين: الحكام المسجّلون أولًا ---------- */
 var _stfRefOf=refOf;
