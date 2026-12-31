@@ -20,7 +20,8 @@
 - `training.html` = «تمرين ساف» (ملف واحد: HTML + CSS + JS). **كل التعديلات هنا.**
 - `elite.html` = «تمرين نخبة السبت»، **ينبني تلقائياً** من training.html: `python3 build-elite.py`. لا تعدّله يدوياً.
   - الفروق (الاسم، قاعدة البيانات، مفاتيح الجوال `saff_tr_`→`saff_el_`، الشعار، قائمة المتأخرين LATE_BASE) في `CHANGES` داخل build-elite.py.
-- `stamp-build.py` يحط رقم النسخة في الصفحات قبل النشر، ويكتب بجانب كل صفحة ملف رقمها: `training-version.json` و`elite-version.json` و`sports-version.json`. **الملف لازم يرتفع مع صفحته في نفس الـ commit** (السكربت يضيفه إلى git لحاله): الجوال يقرأه عند كل فتح ورجوع بدل تنزيل الصفحة كلها. إذا غاب الملف يقرأ الصفحة كما كان، لكن إذا بقي رقمه قديمًا ما يعرف الجوال المفتوح بالتحديث. هذه الملفات في فرع الموقع فقط. اختباره `tests/test_version_check.js`.
+- `stamp-build.py` يحط رقم النسخة في الملفين قبل النشر.
+  - الجوال يعرف بالتحديث من الصفحة نفسها (`check` في أول training.html): يرسل بصمتها المحفوظة (`saff_tr_ver`)، فيرد الموقع 304 بدون تنزيل إذا ما تغيّرت. **ما يحتاج النشر أي ملف إضافي.** للرجوع إلى نسخة سابقة اختمها برقم جديد. اختباره `tests/test_version_check.js`.
 - `manifest-training.json` / `manifest-elite.json` + `sw.js` (مشترك مع تطبيقات ثانية في نفس الموقع — لا تحذف جزء التذكيرات في آخره).
 - `.github/push/send.js` + `.github/workflows/push-reminders.yml`: تذكيرات الجوال (كل 10 دقائق، تحتاج Secret اسمه `VAPID_PRIVATE_KEY`).
 - `tests/`: الاختبارات الكاملة (`bash tests/run.sh`).

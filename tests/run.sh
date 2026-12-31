@@ -81,6 +81,7 @@ for app in training elite sports; do case "$1" in ""|$app) for th in light dark;
   echo "idle-motion $app $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
 done;; esac; done
 # فحص النسخة الجديدة (ملف صغير بدل الصفحة كلها)
+# فحص النسخة الجديدة (رد 304 بدل تنزيل الصفحة كلها)
 for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 120 node tests/test_version_check.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "version-check $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac; done
