@@ -76,6 +76,11 @@ for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 100 node tests/test_share_menu.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
   echo "share-menu $app ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1;; esac
 done
+# كابتن كل فريق
+for app in training elite sports; do case "$1" in ""|$app) for th in light dark; do
+  o=$(timeout 150 node tests/test_captain.js $app $th 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')
+  echo "captain $app $th ok=$n fail=$f"; echo "$o"|grep 'FAIL\|CRASH'|head -3; [ "$f" -gt 0 ] && fail=1
+done;; esac; done
 # الجولة في المزايا
 for app in training elite sports; do case "$1" in ""|$app)
   o=$(timeout 150 node tests/test_tour.js $app 2>&1); n=$(echo "$o"|grep -c '^✓'); f=$(echo "$o"|grep -c 'FAIL\|CRASH')

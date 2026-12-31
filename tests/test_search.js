@@ -7,7 +7,7 @@ const APP=process.argv[2]||'training', THEME=process.argv[3]||'light', PFX={trai
   const page=await (await browser.newContext({viewport:{width:390,height:844},locale:'ar',colorScheme:THEME,hasTouch:true,isMobile:true,deviceScaleFactor:2})).newPage(); page.setDefaultTimeout(8000);
   page.on('pageerror',e=>errors.push(e.message)); page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load/.test(m.text()))errors.push(m.text());});
   await page.route(/^https:/,r=>r.abort());
-  await page.addInitScript(p=>{ ['tour','crowdintro'].forEach(k=>localStorage.setItem(p+k,'1')); localStorage.setItem(p+'open','*'); localStorage.setItem(p+'news',JSON.stringify(['totm2','sim1','guide1','video1','rules1','week1','mgr1','staff2','tour2'])); },PFX);
+  await page.addInitScript(p=>{ ['tour','crowdintro'].forEach(k=>localStorage.setItem(p+k,'1')); localStorage.setItem(p+'open','*'); localStorage.setItem(p+'news',JSON.stringify(['totm2','sim1','guide1','video1','rules1','week1','mgr1','staff2','tour2','cap1'])); },PFX);
   await page.goto(`http://127.0.0.1:8765/${APP}.html?local`); await page.waitForSelector('#pg-home.active');
   const shot=async n=>{ await page.waitForTimeout(450); await page.screenshot({path:`${W}/search-${APP}-${THEME}-${n}.png`}); };
   await page.evaluate(()=>{ newsSeenAll(); const N=['أحمد العتيبي','عبدالله الحربي','عبد الله سالم','أسامة','مؤيد','حمزة','إبراهيم','خالد','سعد','فهد','ناصر','يحيى','رائد','علي'], m={}, d=new Date();

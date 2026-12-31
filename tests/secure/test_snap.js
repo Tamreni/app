@@ -8,7 +8,7 @@ const gate=(from,to,http)=>net.createServer(c=>{ if(G==='down'){c.destroy();retu
 const net_=m=>{ G=m; if(m==='down'){wait=[];socks.forEach(c=>c.destroy());} if(m==='open'){wait.splice(0).forEach(([c,d])=>{if(!c.destroyed)c.write(d);});} };
 (async()=>{
   gate(9101,9000); gate(9199,9099); const br=await chromium.launch({args:['--force-prefers-reduced-motion']}); let errs=[];
-  const NEWS='["totm2","sim1","guide1","vid2","rules1","week1","mgr1","staff2","tour2","padel1"]';
+  const NEWS='["totm2","sim1","guide1","vid2","rules1","week1","mgr1","staff2","tour2","cap1","padel1"]';
   const dev=async(ls={},init)=>{ const cx=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:'ar'}); await cx.addInitScript(o=>{ if(!localStorage.__s){localStorage.__s=1;Object.entries(o).forEach(([k,v])=>localStorage.setItem(k,v));} },{saff_sp_open:'*',saff_sp_tour:'1',saff_sp_news:NEWS,saff_sp_crowdintro:'1',saff_sp_guide:'1',...ls}); await cx.addInitScript(()=>Object.defineProperty(Navigator.prototype,'onLine',{get:()=>!window.__off})); if(init)await cx.addInitScript(init); // الشبكة المعزولة تقول «غير متصل» دائمًا
    
     await cx.route(/^https:/,r=>{const m=r.request().url().match(/firebasejs\/[\d.]+\/(firebase-[a-z]+-compat\.js)/); if(!m||cx.nosdk)return r.abort();

@@ -14,7 +14,7 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
     if(u.includes('firebasejs'))return r.fulfill({status:200,contentType:'application/javascript',body:''});
     return r.abort();});
   const ok=(c,m)=>{ if(!c){ console.log('❌ FAIL: '+m); process.exitCode=1;} else console.log('✓ '+m); };
-  await page.addInitScript(([p,root])=>{ if(!/keep/.test(location.search))indexedDB.deleteDatabase('saff_photos'); try{localStorage.setItem(p+'open','*');localStorage.setItem(p+'tour','1');localStorage.setItem(p+'me_skip','1');localStorage.setItem(p+'me_skip_g1','1');localStorage.setItem(p+'news',JSON.stringify(['totm2','sim1','guide1','vid2','rules1','week1','mgr1','staff2','tour2','padel1']));}catch(e){}
+  await page.addInitScript(([p,root])=>{ if(!/keep/.test(location.search))indexedDB.deleteDatabase('saff_photos'); try{localStorage.setItem(p+'open','*');localStorage.setItem(p+'tour','1');localStorage.setItem(p+'me_skip','1');localStorage.setItem(p+'me_skip_g1','1');localStorage.setItem(p+'news',JSON.stringify(['totm2','sim1','guide1','vid2','rules1','week1','mgr1','staff2','tour2','cap1','padel1']));}catch(e){}
     var P={}; for(var i=0;i<30;i++)P['p'+(100+i)]={name:'لاعب '+(100+i),pos:'CM',age:25,pv:1000+i,attrs:{pac:60+i,sho:60+i,pas:60+i,dri:60+i,def:60+i,phy:60+i,gk:25}};
     var t=window.__SEED={tm_groups:{g1:{name:'شباب الحي',created:1,ch:'x'}}}, o=t; root.split('/').forEach(function(k){o=o[k]=o[k]||{};}); o.players=P;
     if(root==='tm/g1/football'){ o.settings={staff:{f1:{n:'أبو سالم',b:1,l:0,at:1,pv:77}}}; t.tm_groups.g2={name:'الثانية',created:1,ch:'x'}; t.tm.g2={football:{players:{q1:{name:'سعد',pos:'CM',pv:5},p100:{name:'فهد',pos:'CM',pv:1000}}}}; } },[PFX,ROOT]);
