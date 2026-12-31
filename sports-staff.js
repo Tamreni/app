@@ -15,7 +15,7 @@ function stfPhoto(x){
   PHV[x.id]=1; if(PHX[x.id]!==x.pv){ PHX[x.id]=x.pv; setTimeout(function(){if(window._phNext)_phNext();},0); } // تنزل مع صور اللاعبين
   return '';
 }
-function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
+function stfP(id){ var x=stfGet(id), q=x&&x.pid&&P(x.pid)||x; return x?{id:q.id,pv:q.pv,name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
 function stfFace(x,cls,full){ return photoHTML(stfP(x.id),cls,full); }
 function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
 function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
