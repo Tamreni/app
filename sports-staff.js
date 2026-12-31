@@ -15,7 +15,7 @@ function stfPhoto(x){
   if(PHF[x.id]!==x.pv){ PHF[x.id]=x.pv; db.ref(ROOT+'/photos/'+x.id).once('value').then(function(sn){var u=sn.val(); if(typeof u==='string'){phSave(x.id,x.pv,u); if(window._phRebuild)window._phRebuild();}}).catch(function(){PHF[x.id]=0;}); }
   return '';
 }
-function stfP(id){ var x=stfGet(id); return x?{name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
+function stfP(id){ var x=stfGet(id), q=x&&x.pid&&P(x.pid)||x; return x?{id:q.id,pv:q.pv,name:stfName(x),photo:stfPhoto(x)}:null; } // بشكل اللاعب، لدوال الصور
 function stfFace(x,cls,full){ return photoHTML(stfP(x.id),cls,full); }
 function stfByName(n){ n=nmAr(n); return n?stfArr('r').filter(function(x){return nmAr(stfName(x))===n;})[0]||null:null; }
 function stfRefs(x){ var n=nmAr(stfName(x)); return doneSessions().filter(function(s){return s.ref&&P(s.ref)?s.ref===x.pid:!!n&&nmAr(s.refName)===n;}); }
