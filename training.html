@@ -1086,7 +1086,16 @@ function thNext(){
 var SM={}, SMF={}, SMX={}, PHM={}, PHAT=0, smOn=false, smRd=false; // SM صغيرة وصلت من القاعدة أو رُفعت إليها، SMF بلا صغيرة صالحة، PHM حُفظت من هذا الجوال، PHW مطلوب أصلها
 function smParse(u,v){ var m=typeof u==='string'&&u.length<200000&&/^data:image\/(jpeg|png|webp);v=(\d+);base64,([A-Za-z0-9+\/=]+)$/.exec(u); return m&&m[2]===String(v)?'data:image/'+m[1]+';base64,'+m[3]:''; }
 function smSave(id,v,t){ SM[id]={v:v,t:t}; thStore(function(o){o.put({s:id,v:v,t:t},ROOT+'|s|'+id);}); }
-function smallSrc(p){ var x=p&&p.pv&&SM[p.id]; return x&&x.v===p.pv?x.t:''; }
+/* مفتاح الإيقاف: settings/ps = 0 في قاعدة البيانات (بلا نشر نسخة جديدة). يرجع كل جوال إلى الصور الأصلية فورًا، وجوال مجلس الإدارة يحذف النسخ الصغيرة كلها.
+   كل كتابة هنا تمر على smPut، ومفتاحها ينتهي دائمًا بـ _s، فلا تصل إلى صورة أصلية. حذف القيمة يعيد التحسين. */
+var smClr={};
+function smOff(){ return (RAWC.settings||{}).ps===0; }
+function smPut(root,id,t){ return db.ref(root+'/photos/'+id+'_s').set(t); }
+function smClear(L){ // واحدة واحدة، ومرة لكل صورة في كل تشغيل
+  var root=ROOT, id=Object.keys(L).filter(function(k){return L[k]&&L[k].pv&&!smClr[root+k];})[0]; if(!id)return; smOn=true; smClr[root+id]=1; delete SM[id]; thStore(function(o){o.delete(root+'|s|'+id);});
+  db.ref(root+'/photos/'+id+'_s').once('value').then(function(sn){ return sn.val()===null?0:smPut(root,id,null); }).catch(function(){}).then(function(){ smOn=false; setTimeout(smNext,100); });
+}
+function smallSrc(p){ var x=p&&p.pv&&!smOff()&&SM[p.id]; return x&&x.v===p.pv?x.t:''; }
 function phBoard(){ return isCoach&&!window.MGR&&!SBX; }
 function smGo(){ if(!smRd){ smRd=true; if(window._phNext)_phNext(); } }
 function phWant(p){ if(p&&p.id&&p.pv&&!photoSrc(p)&&!PHW[p.id]){ PHW=Object.assign({[p.id]:1},PHW); setTimeout(function(){if(window._phNext)_phNext();},0); } }
@@ -1100,10 +1109,11 @@ function phFull(p){ // الأصل لصور المشاركة والضبط. إذا
 function loadFace(p){ return phFull(p).then(loadImg); }
 function smNext(){ // واحدة واحدة في الخلفية، وتُقرأ قبل الرفع حتى لا تُرفع مرتين
   if(smOn||!ready||mode!=='cloud'||!RAWC.players||SBX||window.SNAP)return; var b=phBoard(), L=Object.assign({},(RAWC.settings||{}).staff,RAWC.players), root=ROOT, id, v, t;
-  Object.keys(SM).forEach(function(k){ var pv=(L[k]||{}).pv; if(pv===SM[k].v)return; delete SM[k]; thStore(function(o){o.delete(ROOT+'|s|'+k);}); if(b&&!pv)db.ref(root+'/photos/'+k+'_s').set(null).catch(function(){}); }); // انحذفت الصورة
+  Object.keys(SM).forEach(function(k){ var pv=(L[k]||{}).pv; if(pv===SM[k].v)return; delete SM[k]; thStore(function(o){o.delete(ROOT+'|s|'+k);}); if(b&&!pv)smPut(root,k,null).catch(function(){}); }); // انحذفت الصورة
+  if(smOff()){ if(b)smClear(L); return; } smClr={};
   id=Object.keys(L).filter(function(k){ var x=L[k], h=PH[k], c=x&&x.pv&&h&&h.v===x.pv&&!smallSrc({id:k,pv:x.pv})&&!SMX[k]&&(b||PHM[k]===x.pv)&&TH[thKey({id:k,pv:x.pv},h.url)]; return c&&c.length<60000; })[0]; if(!id)return;
   smOn=true; v=L[id].pv; t=TH[thKey({id:id,pv:v},PH[id].url)]; var ref=db.ref(root+'/photos/'+id+'_s');
-  ref.once('value').then(function(sn){ var u=smParse(sn.val(),v); if(u){t=u;return;} return ref.set(t.replace(';base64,',';v='+v+';base64,')); }).then(function(){smSave(id,v,t);},function(){SMX[id]=1;}).then(function(){ smOn=false; setTimeout(smNext,300); });
+  ref.once('value').then(function(sn){ var u=smParse(sn.val(),v); if(u){t=u;return;} return smPut(root,id,t.replace(';base64,',';v='+v+';base64,')); }).then(function(){smSave(id,v,t);},function(){SMX[id]=1;}).then(function(){ smOn=false; setTimeout(smNext,300); });
 }
 document.addEventListener('error',function(e){ // مصغّرة محفوظة لكنها تالفة: نعرض الأصل ونحذفها
   var u=e.target&&e.target.tagName==='IMG'&&e.target.src, k=u&&Object.keys(TH).filter(function(k){return TH[k]===u;})[0]; if(!k)return;
@@ -1229,10 +1239,10 @@ function startCloud(){
     clearTimeout(phRt); var now=Date.now(), soon=Infinity, all=phBoard();
     if(!smRd)return; // الصغيرة المحفوظة في الجوال تُقرأ الآن (smGo)
     Object.keys(Object.assign({},PHV,RAWC.players,PHX)).some(function(id){ // الصغيرة أولًا: 4 معًا، ثم حسب سرعة الشبكة
-      if(phS>=phSM)return true; var v=phPv(id); if(v&&!phOn[id]&&SMF[id]!==v&&!(PH[id]&&PH[id].v===v)&&!smallSrc({id:id,pv:v}))smGet(id,v); return false; });
+      if(phS>=phSM)return true; var v=phPv(id); if(v&&!smOff()&&!phOn[id]&&SMF[id]!==v&&!(PH[id]&&PH[id].v===v)&&!smallSrc({id:id,pv:v}))smGet(id,v); return false; });
     Object.keys(Object.assign({},PHW,PHV,RAWC.players,PHX)).some(function(id){
       if(phN>=phMax)return true; var v=phPv(id), f=PHF[id]; if(!v||phOn[id]||(PH[id]&&PH[id].v===v))return false;
-      if(!PHW[id]&&SMF[id]!==v&&(!all||phS))return false; // الصغيرة تكفي، ومجلس الإدارة تنزل له الأصلية بعد كل الوجوه
+      if(!PHW[id]&&!smOff()&&SMF[id]!==v&&(!all||phS))return false; // الصغيرة تكفي، ومجلس الإدارة تنزل له الأصلية بعد كل الوجوه
       if(f&&f.v===v&&f.at>now)soon=Math.min(soon,f.at); else phGet(id,v); return false; });
     if(soon<Infinity)phRt=setTimeout(phFetchMissing,soon-now);
   }

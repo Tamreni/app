@@ -50,6 +50,16 @@ const APP=process.argv[2]||'training', SP=APP==='sports', PFX=SP?'saff_sp_':APP=
   await p.evaluate(()=>{deletePlayer('pd');document.querySelector('#cfYes').click();}); await p.waitForTimeout(200); ok(await p.evaluate(()=>{const n=node();return !n.players.pd&&!n.photos.pd&&!n.photos.pd_s;}),'حذف اللاعب يحذف الاثنتين');
   // نسخة قديمة أزالت صورة: تبقى صغيرة بلا صاحب فيحذفها جوال الإدارة
   await p.evaluate(root=>firebase.database().ref(root).update({'photos/pa':null,'players/pa/pv':null}),ROOT); await p.waitForFunction(()=>!node().photos.pa_s,null,{timeout:8000}); ok(true,'أُزيلت من نسخة قديمة: تنحذف الصغيرة أيضًا');
+  await p.context().close();
+  // مفتاح الإيقاف settings/ps = 0
+  const sw=v=>p.evaluate(([root,v])=>firebase.database().ref(root).update({'settings/ps':v}),[ROOT,v]);
+  p=await open(false); await p.waitForFunction(()=>['pb','pc','pd'].every(k=>photoSrc(P(k)))); ok(await p.evaluate(()=>!photoSrc(P('pa'))&&!!smallSrc(P('pa'))),'قبل الإيقاف: الصغيرة وحدها'); await sw(0);
+  await p.waitForFunction(()=>photoSrc(P('pa'))===U.a,null,{timeout:8000}); ok(await p.evaluate(()=>!smallSrc(P('pa'))),'الإيقاف: جوال اللاعب المفتوح يرجع إلى الأصل'); await p.waitForTimeout(2000); ok(await p.evaluate(()=>!!node().photos.pa_s),'  وجوال اللاعب لا يحذف شيئًا');
+  await p.go(); await p.waitForTimeout(400); ok(!(await p.reads()).some(k=>/_s$/.test(k)),'  والفتح التالي لا يطلب الصغيرة'); await p.context().close();
+  p=await open(true); await p.waitForFunction(()=>['pa','pb','pc','pd'].every(k=>photoSrc(P(k)))); await p.waitForFunction(()=>['pb','pc','pd'].every(k=>smallSrc(P(k))),null,{timeout:15000}); await sw(0);
+  await p.waitForFunction(()=>!Object.keys(node().photos).some(k=>/_s$/.test(k)),null,{timeout:12000}); ok(await p.evaluate(()=>['a','b','c','d'].every(k=>node().photos['p'+k]===U[k])),'الإيقاف: جوال مجلس الإدارة يحذف كل النسخ الصغيرة، والأصلية كما هي');
+  { const w=await p.evaluate(()=>__fbWrites); await p.evaluate(()=>render()); await p.waitForTimeout(2200); ok(await p.evaluate(()=>__fbWrites)===w,'  ثم لا يكتب شيئًا'); }
+  await sw(null); await p.waitForFunction(()=>['pa','pb','pc','pd'].every(k=>smParse(node().photos[k+'_s'],P(k).pv)),null,{timeout:15000}); ok(true,'إلغاء الإيقاف يعيد النسخ الصغيرة');
   ok(errors.length===0,'بدون أخطاء '+errors.slice(0,3).join(' | '));
   await browser.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});
