@@ -78,7 +78,7 @@ function stfForm(id){
   if(!isCoach||MGR)return; var x=id&&stfGet(id); if(id&&!x)return;
   var taken={}; stfArr().forEach(function(y){if(y.pid&&y.id!==id)taken[y.pid]=1;});
   STF={id:id||'',l:x&&x.b?stfLvl(x):2,b:x?!!x.b:false,r:x?!!x.r:false,src:x?(x.pid&&P(x.pid)?'p':'o'):(playersArr().length?'p':'o'),old:x?stfPhoto(x):''};
-  pf={id:null,p:{name:x&&STF.src==='o'?stfName(x):'',photo:x&&STF.src==='o'?STF.old:''}};
+  pf={id:null,p:{name:x&&STF.src==='o'?stfName(x):'',photo:x&&STF.src==='o'?STF.old||undefined:''}};
   var ps=playersArr().filter(function(p){return !taken[p.id];}).sort(function(a,b){return a.name.localeCompare(b.name,'ar');});
   if(x&&x.pid&&P(x.pid)&&!ps.some(function(p){return p.id===x.pid;}))ps.unshift(P(x.pid));
   openModal(mh(x?'تعديل البيانات':'إضافة شخص')+
@@ -104,7 +104,7 @@ function stfSaveForm(){
   var id=STF.id||uid('f'), rec={n:n,at:old&&old.at||Date.now()}, m={}, t=document.getElementById('stfT').value.trim(), u=pid?'':photoSrc(pf.p);
   if(STF.b){rec.b=1;rec.l=STF.l;} if(STF.r)rec.r=1; if(STF.b&&t)rec.t=t; if(pid)rec.pid=pid;
   if(u){ if(u===STF.old&&old&&old.pv&&!old.pid)rec.pv=old.pv; else { rec.pv=Date.now(); m['photos/'+id]=u; if(mode==='cloud')phSave(id,rec.pv,u); } }
-  else if(old&&old.pv)m['photos/'+id]=null;
+  else if(old&&old.pv){ if(!pid&&pf.p.photo===undefined)rec.pv=old.pv; else m['photos/'+id]=null; } // فُتح التعديل قبل وصول الصورة: تبقى كما هي
   // تغيّر اسم حكم من خارج اللاعبين: نحدّث اسمه في التمارين التي حكّمها حتى يبقى سجله
   if(old&&old.r){ var on=nmAr(stfName(old)); if(on!==nmAr(n)||pid)sessArr().forEach(function(s){ if(!(s.ref&&P(s.ref))&&s.refName&&nmAr(s.refName)===on){ if(pid){m['sessions/'+s.id+'/ref']=pid;m['sessions/'+s.id+'/refName']=null;} else m['sessions/'+s.id+'/refName']=n; } }); }
   m['settings/staff/'+id]=rec; putMany(m); closeModal(); toast(old?'تم الحفظ':'تمت إضافة '+n);
