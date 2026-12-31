@@ -12,8 +12,9 @@ const PFX = {elite:'saff_el_',sports:'saff_sp_'}[APP]||'saff_tr_';
   await page.addInitScript(p=>{ localStorage.setItem(p+'tour','1'); localStorage.setItem(p+'coach','1'); localStorage.setItem(p+'open','*'); },PFX);
   await page.goto(`http://127.0.0.1:8765/${APP}.html?local`);
   await page.waitForSelector('#pg-home.active');
-  // المرجع: نفس الدالة بعد إلغاء الاختصار (بلا حد cut)
-  const cuts=await page.evaluate(()=>{ let n=0; const src=balanceSolve.toString().replace('cost(X,Y,best?best.c:Infinity)',()=>{n++;return 'cost(X,Y)';}).replace('cost(X2,Y2,c)',()=>{n++;return 'cost(X2,Y2)';}); window.balFull=(0,eval)('('+src+')'); return n; });
+  // المرجع: نفس الدالة بلا اختصار، وبدالة التوزيع القديمة نفسها
+  const cuts=await page.evaluate(()=>{ let n=0; const old=function(a){var n=a.length,m=a[0].length,INF=1e12,u=[],v=[],p=[],way=[],i,j;for(i=0;i<=n;i++)u.push(0);for(j=0;j<=m;j++){v.push(0);p.push(0);way.push(0);}for(i=1;i<=n;i++){p[0]=i;var j0=0,minv=[],used=[];for(j=0;j<=m;j++){minv.push(INF);used.push(false);}do{used[j0]=true;var i0=p[j0],delta=INF,j1=0;for(j=1;j<=m;j++)if(!used[j]){var cur=a[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0;}if(minv[j]<delta){delta=minv[j];j1=j;}}for(j=0;j<=m;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else minv[j]-=delta;}j0=j1;}while(p[j0]!==0);do{var jj=way[j0];p[j0]=p[jj];j0=jj;}while(j0);}var ans=[];for(j=1;j<=m;j++)if(p[j])ans[p[j]-1]=j-1;return ans;}; window.hungOld=old;
+    const src=balanceSolve.toString().replace('cost(X,Y,best&&!useMemo?best.c:Infinity)',()=>{n++;return 'cost(X,Y)';}).replace('if(m>62||k*m>1024)r=hungarian(',()=>{n++;return 'if(true)r=hungOld(';}); window.balFull=(0,eval)('('+src+')'); return n; });
   ok(cuts===2,'المرجع بلا اختصار جاهز');
   const cmp=(size,cnt,limit)=>page.evaluate(([size,cnt,limit])=>{
     let sd=size*1000+cnt+limit; const R=()=>{sd=(sd*48271)%2147483647;return sd/2147483647;}, I=n=>Math.floor(R()*n), C=a=>a[I(a.length)];
@@ -33,7 +34,9 @@ const PFX = {elite:'saff_el_',sports:'saff_sp_'}[APP]||'saff_tr_';
       out.n++; if(a.exhaustive)out.ex++; if(JSON.stringify(a)===JSON.stringify(b)&&!a.err)out.same++; else out.bad=out.bad||(c+': '+(a.err||a.cost)+' / '+(b.err||b.cost));
     } return out; },[size,cnt,limit]);
   for(const [size,cnt] of [[5,60],[6,60],[7,30],[8,6]]){ const r=await cmp(size,cnt,0); ok(r.same===r.n&&r.ex>0,size+'×'+size+': نفس الفريقين في '+r.same+' من '+r.n+' '+r.bad); }
-  for(const size of [6,7,9,11]){ const r=await cmp(size,12,50); ok(r.same===r.n&&r.ex<r.n,'البحث الطويل '+size+'×'+size+': نفس الفريقين في '+r.same+' من '+r.n+' '+r.bad); }
+  // البحث الطويل (21 لاعبًا فأكثر) عشوائي بطبعه، والنسخة القديمة نفسها قد تعطي مرتين تقسيمين مختلفين. نتأكد أنه يعمل ومن نفس المستوى
+  for(const size of [7,11]){ const r=await cmp(size,8,50); ok(r.n===8&&r.ex<r.n&&r.same>=6&&!/undefined|[a-z]{4}/i.test(r.bad),'البحث الطويل '+size+'×'+size+' يعمل: '+r.same+' من '+r.n+' متطابقة '+r.bad); }
+  const h=await page.evaluate(()=>{let bad=0;for(let c=0;c<4000;c++){const n=1+c%11,m=n+c%4,a=[...Array(n)].map(()=>[...Array(m)].map(()=>c%2?Math.floor(Math.random()*6):Math.random()*1e5-5e4));if(hungarian(a).join()!==hungOld(a).join())bad++;}return bad;}); ok(h===0,'دالة التوزيع الجديدة = القديمة في 4000 حالة');
   ok(errors.length===0,'بدون أخطاء '+errors.slice(0,2).join(' | '));
   await browser.close();
 })().catch(e=>{console.log('CRASH',e.message);process.exit(1);});

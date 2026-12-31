@@ -3567,18 +3567,24 @@ function lineDist(p,pos){var L=LINE[POS_GROUP[pos]],best=9;prefsOf(p).forEach(fu
 function teamFit(X,slots){var a=assignSlots(X,slots),t=0;slots.forEach(function(x){var id=a[x.id];if(id)t+=fitScore(P(id),x.pos);});return t;}
 function fitKind(p,pos){var i=prefRank(p,pos);return i===0?'p':i>0?'s':'x';}
 // توزيع مثالي (Hungarian) — صفوف = لاعبون، أعمدة = مراكز
+// التوزيع الأمثل للاعبين على المراكز. HGM: القيم صفًا بعد صف، والمصفوفات ثابتة لا تُنشأ كل مرة (يُستدعى مئات الآلاف في التوزيع التلقائي)
+var HGM=new Float64Array(1024), HGu=new Float64Array(64), HGv=new Float64Array(64), HGmin=new Float64Array(64), HGp=new Int32Array(64), HGw=new Int32Array(64), HGf=new Int32Array(64);
 function hungarian(a){
-  var n=a.length,m=a[0].length,INF=1e12,u=[],v=[],p=[],way=[],i,j;
-  for(i=0;i<=n;i++)u.push(0); for(j=0;j<=m;j++){v.push(0);p.push(0);way.push(0);}
+  var n=a.length, m=a[0].length, i, j; if(m>62||n*m>1024){HGM=new Float64Array(n*m); [HGu,HGv,HGmin]=[0,0,0].map(function(){return new Float64Array(m+2);}); [HGp,HGw,HGf]=[0,0,0].map(function(){return new Int32Array(m+2);});}
+  for(i=0;i<n;i++)for(j=0;j<m;j++)HGM[i*m+j]=a[i][j];
+  hungRun(n,m); var ans=[]; for(j=1;j<=m;j++) if(HGp[j]) ans[HGp[j]-1]=j-1; return ans;
+}
+function hungRun(n,m){ // النتيجة في HGp: لاعب كل مركز
+  var INF=1e12,A=HGM,u=HGu,v=HGv,p=HGp,way=HGw,minv=HGmin,used=HGf,i,j;
+  for(j=0;j<=m;j++){v[j]=0;p[j]=0;way[j]=0;} for(i=0;i<=n;i++)u[i]=0;
   for(i=1;i<=n;i++){
-    p[0]=i; var j0=0, minv=[], used=[]; for(j=0;j<=m;j++){minv.push(INF);used.push(false);}
-    do{ used[j0]=true; var i0=p[j0],delta=INF,j1=0;
-      for(j=1;j<=m;j++) if(!used[j]){ var cur=a[i0-1][j-1]-u[i0]-v[j]; if(cur<minv[j]){minv[j]=cur;way[j]=j0;} if(minv[j]<delta){delta=minv[j];j1=j;} }
+    p[0]=i; var j0=0; for(j=0;j<=m;j++){minv[j]=INF;used[j]=0;}
+    do{ used[j0]=1; var i0=p[j0],delta=INF,j1=0,b=(i0-1)*m-1,ui=u[i0];
+      for(j=1;j<=m;j++) if(!used[j]){ var cur=A[b+j]-ui-v[j]; if(cur<minv[j]){minv[j]=cur;way[j]=j0;} if(minv[j]<delta){delta=minv[j];j1=j;} }
       for(j=0;j<=m;j++){ if(used[j]){u[p[j]]+=delta;v[j]-=delta;} else minv[j]-=delta; }
       j0=j1; }while(p[j0]!==0);
     do{ var jj=way[j0]; p[j0]=p[jj]; j0=jj; }while(j0);
   }
-  var ans=[]; for(j=1;j<=m;j++) if(p[j]) ans[p[j]-1]=j-1; return ans;
 }
 // w: وزن إضافي لكل لاعب حتى يلعب في مركزه الأساسي (يُرفع لمن لعب فيه وقتاً أقل)
 function bestAssign(ids,sl,prev,w){
@@ -4595,17 +4601,19 @@ function balanceSolve(s,pri,noSubs){
   if(ids.length>cap.A+cap.B){ // أكثر من المسموح: يُستبعد الأضعف (غير المثبّت)
     ids.sort(function(a,b){return (locks[b]?1:0)-(locks[a]?1:0)||ovr(P(b))-ovr(P(a));}); ids=ids.slice(0,cap.A+cap.B); }
   var PW=BAL_PRI[pri||s.balPri]||BAL_PRI.mix; // وزن القوة مقابل المراكز حسب اختيار المدرب
-  var N=ids.length, memo={}, ord={}, evals=0, useMemo=true;
+  var N=ids.length, memo={}, evals=0, useMemo=true;
   // حساب قيم كل لاعب مرة وحدة فقط (للسرعة)
   var OV={}, VAL={A:{},B:{}}, FIT={A:{},B:{}}, TR={}, ATV={A:{},B:{}};
   ids.forEach(function(id){var p=P(id),lk=locks[id]; OV[id]=ovr(p); ATV.A[id]=sl.A.map(function(x){return ovrAt(p,x.pos);}); ATV.B[id]=sl.B.map(function(x){return ovrAt(p,x.pos);}); TR[id]=TRAITS.map(function(t){return (p.traits||{})[t[0]]?1:0;});
     ['A','B'].forEach(function(t){VAL[t][id]=sl[t].map(function(x){var fs=fitScore(p,x.pos)+(PW.pb&&prefRank(p,x.pos)===0?PW.pb:0);var v=fs*10+traitFit(p,x.pos)*1.5+OV[id]*0.01; if(lk&&lk.pos&&lk.pos!==x.pos)v-=1e5; return -v;}); FIT[t][id]=sl[t].map(function(x){return fitScore(p,x.pos)+(PW.pb&&prefRank(p,x.pos)===0?PW.pb:0);});});});
   var teamEval=function(t,X){
-    var key=useMemo?t+X.slice().sort().join(','):''; if(useMemo&&memo[key])return memo[key]; if(useMemo&&ord[key])X=ord[key];
+    var key=useMemo?t+X.slice().sort().join(','):''; if(useMemo&&memo[key])return memo[key];
     var slots=sl[t], k=X.length, cols=slots.length+Math.max(0,k-slots.length), res={asg:{},bench:[],fit:0,bad:0,ln:{}};
     if(k){
-      var a=X.map(function(id){var lk=locks[id], row=VAL[t][id].slice(); for(var j=slots.length;j<cols;j++)row.push(lk&&lk.pos?1e7:OV[id]*200); /* الاحتياط: الأقل طاقة دائماً */ row.push(lk&&lk.pos?1e7:5e5+OV[id]*200); /* مكان احتياط إضافي: أفضل من وضع لاعب غير حارس في المرمى */ return row;});
-      var r=hungarian(a);
+      var L=slots.length, m=cols+1, r=[], w=0, i, j; // آخر الأعمدة: الاحتياط (الأقل طاقة دائمًا)، ثم مكان احتياط إضافي أفضل من وضع لاعب غير حارس في المرمى
+      if(m>62||k*m>1024)r=hungarian(X.map(function(id){var lk=locks[id],o=VAL[t][id].slice(); for(var q=L;q<cols;q++)o.push(lk&&lk.pos?1e7:OV[id]*200); o.push(lk&&lk.pos?1e7:5e5+OV[id]*200); return o;}));
+      else{ for(i=0;i<k;i++){var V=VAL[t][X[i]],lp=locks[X[i]]&&locks[X[i]].pos,o2=OV[X[i]]*200; for(j=0;j<L;j++)HGM[w++]=V[j]; for(;j<cols;j++)HGM[w++]=lp?1e7:o2; HGM[w++]=lp?1e7:5e5+o2;}
+        hungRun(k,m); for(j=1;j<=m;j++)if(HGp[j])r[HGp[j]-1]=j-1; }
       X.forEach(function(id,i){var j=r[i],lk=locks[id];
         if(j<slots.length){res.asg[slots[j].id]=id;res.fit+=FIT[t][id][j];var g=POS_GROUP[slots[j].pos]||'mid';if(!res.ln[g])res.ln[g]=[0,0];res.ln[g][0]+=ATV[t][id][j];res.ln[g][1]++;if(lk&&lk.pos&&lk.pos!==slots[j].pos)res.bad++;}
         else {res.bench.push(id);if(lk&&lk.pos)res.bad++;}});
@@ -4619,14 +4627,13 @@ function balanceSolve(s,pri,noSubs){
   var SP={}; ['A','B'].forEach(function(t){var o={}; sl[t].forEach(function(x,j){(o[x.pos]=o[x.pos]||{j:j,n:0}).n++;}); SP[t]=vals(o);});
   var fitMax=function(t,X){var L=SP[t],F0=FIT[t],sum=0; for(var g=0;g<L.length;g++){var j=L[g].j,n=L[g].n,a=0,b=0,c=0,i,v; for(i=0;i<X.length;i++){v=F0[X[i]][j]; if(v>a){c=b;b=a;a=v;}else if(v>b){c=b;b=v;}else if(v>c)c=v;} sum+=n===1?a:n===2?a+b:n===3?a+b+c:a*n;} return sum;};
   // cut: إذا كان أقل ما يمكن أن يصل إليه هذا التقسيم أسوأ منه، نتجاوزه بلا حساب المراكز (الاختيار النهائي نفسه)
-  var skip=function(X,Y){ if(useMemo)[['A',X],['B',Y]].forEach(function(z){var key=z[0]+z[1].slice().sort().join(','); if(!memo[key]&&!ord[key])ord[key]=z[1];}); return Infinity; }; // نحفظ أول ترتيب للاعبين حتى يبقى التعادل بين المراكز كما كان
   var cost=function(X,Y,cut){
     evals++;
     var top=10+(PW.pb||0), q, mA=0, mB=0; for(q=0;q<X.length;q++)mA+=OV[X[q]]; for(q=0;q<Y.length;q++)mB+=OV[Y[q]]; mA=X.length?mA/X.length:0; mB=Y.length?mB/Y.length:0;
     var low=Math.abs(mA-mB)*nn*PW.s-1e-6, fA, fB, k=0.7*PW.f, all=top*(sl.A.length+sl.B.length);
-    if(low>cut)return skip(X,Y); low+=traitGap(X,Y)*3; if(low>cut)return skip(X,Y);
-    fA=fitMax('A',X); fB=fitMax('B',Y); if(low+(all-fA-fB)*k>cut)return skip(X,Y);
-    var ea=teamEval('A',X); if(low+(all-ea.fit-fB)*k>cut)return skip(X,Y);
+    if(low>cut)return Infinity; low+=traitGap(X,Y)*3; if(low>cut)return Infinity;
+    fA=fitMax('A',X); fB=fitMax('B',Y); if(low+(all-fA-fB)*k>cut)return Infinity;
+    var ea=teamEval('A',X); if(low+(all-ea.fit-fB)*k>cut)return Infinity;
     var eb=teamEval('B',Y), fitLoss=(top*sl.A.length-ea.fit)+(top*sl.B.length-eb.fit);
     var ap=0; apart.forEach(function(x){ if((X.indexOf(x.a)>=0&&X.indexOf(x.b)>=0)||(Y.indexOf(x.a)>=0&&Y.indexOf(x.b)>=0))ap++; });
     var lg=0; ['def','mid','att','gk'].forEach(function(g){var a=ea.ln[g],b=eb.ln[g]; if(a&&b)lg+=Math.abs(a[0]/a[1]-b[0]/b[1])*(g==='gk'?0.5:1);}); // فرق قوة كل خط بين الفريقين
@@ -4644,7 +4651,7 @@ function balanceSolve(s,pri,noSubs){
   var choose=function(n,k){var c=1;for(var i=1;i<=k;i++){c=c*(n-k+i)/i;}return Math.round(c);};
   var total=sizes.reduce(function(t,r){return t+choose(F.length,r);},0);
   var best=null, t0=Date.now(), exhaustive=total<=BAL_LIMIT;
-  var consider=function(X,Y){var c=cost(X,Y,best?best.c:Infinity); if(!best||c<best.c-1e-9)best={c:c,A:X.slice(),B:Y.slice()};};
+  var consider=function(X,Y){var c=cost(X,Y,best&&!useMemo?best.c:Infinity); if(!best||c<best.c-1e-9)best={c:c,A:X.slice(),B:Y.slice()};};
   if(exhaustive){
     useMemo=false; // في التجربة الشاملة كل تقسيم جديد، فلا فائدة من الحفظ
     sizes.forEach(function(r){
@@ -4669,7 +4676,7 @@ function balanceSolve(s,pri,noSubs){
       var X=fixA.concat(G.slice(0,r)), Y=fixB.concat(G.slice(r)), c=cost(X,Y), improved=true;
       while(improved){ improved=false;
         for(var i=fixA.length;i<X.length;i++)for(var j=fixB.length;j<Y.length;j++){
-          var X2=X.slice(),Y2=Y.slice(); X2[i]=Y[j]; Y2[j]=X[i]; var c2=cost(X2,Y2,c);
+          var X2=X.slice(),Y2=Y.slice(); X2[i]=Y[j]; Y2[j]=X[i]; var c2=cost(X2,Y2);
           if(c2<c-1e-9){X=X2;Y=Y2;c=c2;improved=true;}
         }}
       consider(X,Y);
