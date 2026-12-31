@@ -1423,6 +1423,7 @@ function startLocal(){
 }
 function showErr(html){var b=document.getElementById('bnErr');b.innerHTML=tile('var(--red)','warn')+'<div class="body"><b>تنبيه</b>'+html+'</div>';b.classList.add('show');}
 
+function sesCut(){ return 's'+(Date.now()-40*864e5).toString(36); }
 function startCloud(){
   mode='cloud';
   try{
@@ -1455,12 +1456,19 @@ function startCloud(){
   function offAll(){refs.forEach(function(r){try{r.off();}catch(e){}}); refs=[];}
   function subscribe(){
     if(subOn) return; subOn=true; got={};
-    CKEYS.forEach(function(k){ var ref=db.ref(ROOT+'/'+k); refs.push(ref);
+    // التمارين قسمان حسب المفتاح (يبدأ بوقت الإنشاء): آخر 40 يومًا وما قبلها. بعد الانقطاع ينزل القسم الذي تغيّر وحده، لا السجل كله.
+    // الحد نفسه داخل القسمين (startAt وendAt)، فلا يضيع بينهما أي مفتاح مهما كان شكله أو كانت ساعة الجوال
+    var cut=sesCut(), ses=db.ref(ROOT+'/sessions').orderByKey(), part=[];
+    function listen(k,ref,i){ refs.push(ref);
       ref.on('value',function(snap){
         clearTimeout(to); subTries=0;
         document.getElementById('bnErr').classList.remove('show');
-        RAWC[k]=snap.val(); var first=!got[k]; got[k]=true; if(first&&CKEYS.every(function(x){return got[x];}))rebuild(); else schedRebuild();
-      },onErr); });
+        if(i===undefined)RAWC[k]=snap.val();
+        else{ part[i]={v:snap.val()}; if(!part[0]||!part[1])return; RAWC[k]=part[0].v||part[1].v?Object.assign({},part[1].v,part[0].v):null; }
+        var first=!got[k]; got[k]=true; if(first&&CKEYS.every(function(x){return got[x];}))rebuild(); else schedRebuild();
+      },onErr); }
+    CKEYS.forEach(function(k){ if(k!=='sessions')listen(k,db.ref(ROOT+'/'+k)); });
+    listen('sessions',ses.startAt(cut),0); listen('sessions',ses.endAt(cut),1);
   }
   function onErr(err){
       if(!subOn)return; offAll();

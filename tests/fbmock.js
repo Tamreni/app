@@ -7,13 +7,16 @@
   function fire(){ if(window.__PERSIST){try{sessionStorage.setItem('__fb',JSON.stringify(tree));}catch(e){}} setTimeout(function(){ listeners.forEach(function(L){ L.cb({val:function(){return get(L.path);}}); }); },5); }
   window.__fbTree=function(){return tree;};
   window.__fbWrites=0;
+  // جزء من القسم حسب المفتاح (التمارين قسمان)
+  function part(path,keep){ var r=ref(path), on=r.on; r.on=function(ev,cb,err){ on(ev,function(sn){ var v=sn.val()||{}, o=null; Object.keys(v).filter(keep).forEach(function(k){(o=o||{})[k]=v[k];}); cb({val:function(){return o;}}); },err); }; return r; }
   function ref(path){ return {
     on:function(ev,cb,err){ window.__reads.push(['on',path,JSON.stringify(get(path)||'').length]); listeners.push({path:path,cb:cb}); setTimeout(function(){cb({val:function(){return get(path);}});},10); },
     set:function(v){ window.__fbWrites++; setP(path,v); fire(); return Promise.resolve(); },
     update:function(m){ window.__fbWrites++; Object.keys(m).forEach(function(k){ setP(path+'/'+k,m[k]); }); fire(); return Promise.resolve(); },
     once:function(){ if(path==='tm_rules'&&!window.__SEC)return Promise.reject({code:'PERMISSION_DENIED'}); /* الوضع القديم: قواعد الحماية ما انتشرت (الوضع الجديد يختبره tests/secure مع محاكي Firebase) */ var v=get(path); window.__reads.push(['once',path,JSON.stringify(v||'').length]); return Promise.resolve({val:function(){return v;},exists:function(){return v!==null;}}); },
     off:function(){ listeners=listeners.filter(function(L){return L.path!==path;}); },
-    limitToFirst:function(){ return this; }
+    limitToFirst:function(){ return this; },
+    orderByKey:function(){ return {startAt:function(c){return part(path,function(k){return k>=c;});},endAt:function(c){return part(path,function(k){return k<=c;});}}; }
   };}
   var authCbs=[];
   window.firebase={apps:[],initializeApp:function(){this.apps.push(1);},database:function(){return {ref:ref};},
