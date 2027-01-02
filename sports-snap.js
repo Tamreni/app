@@ -62,7 +62,7 @@ function snapBoot(no){ // no: ماذا نفعل إذا لا يوجد محفوظ
   if(old){ if(Math.abs(Date.now()-old)>1e4)snapTrip('unfinished'); no(); return; }
   if((navigator.onLine===false||typeof firebase==='undefined')&&Date.now()-k.at>SN_OFF){ no(); return; } // بلا اتصال لا نقدر نتأكد من الصلاحية: يومان فقط
   if(!snapGate()){ no(); return; }
-  snapDb(false,function(o){return o.get(ROOT);}).then(function(v){
+  var t0=Date.now(); snapDb(false,function(o){return o.get(ROOT);}).then(function(v){ var slow=Date.now()-t0>400; // ذاكرة الجوال بطيئة الآن: الصور تنتظر الدخول، فلا تؤخّره
     if(ready||gen!==SN.gen)return; var raw=null;
     if(v&&v.i===k.id&&v.k===snapSig())try{ raw=JSON.parse(v.d); }catch(e){}
     if(!raw||!raw.players){ snapDrop(); no(); return; }
@@ -71,8 +71,8 @@ function snapBoot(no){ // no: ماذا نفعل إذا لا يوجد محفوظ
     try{ S=normalize(raw); ready=true; if(!GROUP.name){GROUP.name=v.n||'';applyGroupName();} render(); }catch(e){ snapTrip(e); no(); return; }
     secLs(SN_RUN,null);
     SN.sc=SESS_CUR; snapHint(); setTimeout(function(){SN.slow=1;snapHint();},12000); setTimeout(snapStale,30000);
-    setTimeout(function(){ phLoadAll().then(function(){ // الصور بعد الرسمة الأولى
-      var n=0; if(!SNAP)return; playersArr().forEach(function(p){ if(p.pv&&PH[p.id]&&PH[p.id].v===p.pv){p.photo=PH[p.id].url;n++;} else if(smallSrc(p))n++; }); if(n)render(); }); },0);
+    (slow?new Promise(function(r){ setTimeout(r,4000); if(typeof firebase!=='undefined')try{ firebase.auth().onAuthStateChanged(function(u){ if(u)r(); }); }catch(e){} }):Promise.resolve()).then(function(){ phLoadAll().then(function(){ // الصور بعد الرسمة الأولى
+      var n=0; if(!SNAP)return; playersArr().forEach(function(p){ if(p.pv&&PH[p.id]&&PH[p.id].v===p.pv){p.photo=PH[p.id].url;n++;} else if(smallSrc(p))n++; }); if(n)render(); }); });
   });
 }
 // محفوظ قديم ولم تتأكد الصلاحية: ينشال من الشاشة (ويبقى محفوظًا للفتح التالي مع اتصال)

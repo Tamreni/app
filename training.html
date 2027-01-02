@@ -1051,8 +1051,9 @@ var LS_KEY = 'saff_training_v1';
 var CKEYS=['players','sessions','weeks','settings','potm','crowd','pins','inj'], RAWC={};
 var PH={}, PHF={}, PHV={}, PHX={}, PHW={}, PHDB=null; // صور اللاعبين محفوظة في الجوال: تنزل مرة وحدة، وما تنزل من جديد إلا إذا تغيّرت. PHF فشلت، PHV ظاهرة في الصفحة وناقصة، PHX لغير اللاعبين، PHW مطلوبة الآن (ملف مفتوح)
 function phDB(){ if(PHDB)return PHDB; PHDB=new Promise(function(res){ try{ var q=indexedDB.open('saff_photos',1); q.onupgradeneeded=function(){q.result.createObjectStore('p');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){res(null);}; }catch(e){res(null);} }); return PHDB; }
-function phLoadAll(){ thLoad(); return phDB().then(function(d){ if(!d)return; return new Promise(function(res){ try{ var rq=d.transaction('p').objectStore('p').openCursor(), pre=ROOT+'|';
-  rq.onsuccess=function(){var c=rq.result; if(c){ if(String(c.key).indexOf(pre)===0&&c.value&&c.value.url)PH[String(c.key).slice(pre.length)]=c.value; c.continue(); } else res(); }; rq.onerror=function(){res();}; }catch(e){res();} }); }).catch(function(){}); }
+function phLoadAll(){ return phDB().then(function(d){ if(!d)return; return new Promise(function(res){ try{ // الكل بطلبين لا بطلب لكل صورة: ذاكرة الآيفون بطيئة مع الطلبات الكثيرة
+  var root=ROOT, pre=root+'|', o=d.transaction('p').objectStore('p'), g=IDBKeyRange.bound(pre,pre+'\uffff'), ks=o.getAllKeys(g), vs=o.getAll(g);
+  vs.onsuccess=function(){ if(root===ROOT)(ks.result||[]).forEach(function(k,i){ var id=String(k).slice(pre.length), v=vs.result[i]; if(v&&v.url&&!PH[id])PH[id]=v; }); res(); }; ks.onerror=vs.onerror=function(){res();}; }catch(e){res();} }); }).catch(function(){}).then(function(){ setTimeout(thLoad,0); }); }
 function phSave(pid,v,url,dl){ PH[pid]={v:v,url:url}; if(!dl)PHM[pid]=v; phDB().then(function(d){ if(!d)return; try{ d.transaction('p','readwrite').objectStore('p').put({v:v,url:url},ROOT+'|'+pid); }catch(e){} }); }
 /* مصغّرات الصور: نسخة صغيرة من كل صورة تُصنع مرة واحدة في الجوال، للعرض في القوائم والبطاقات والملعب فقط (thumbSrc).
    الحفظ والتعديل وصور المشاركة تستخدم الأصل دائمًا (photoSrc). المفتاح = صاحب الصورة + رقم نسختها + عيّنة من محتواها، فلا تظهر صورة لاعب عند غيره، والصورة الجديدة لا تظهر بمصغّرة قديمة.
@@ -1233,9 +1234,9 @@ function sdSrv(){ try{ var r=firebase.database()._delegate._repo, s=r.server_; r
 function sdAge(c){ return Date.now()-parseInt(String(c).slice(1),36); } // الحد يبقى ثابتًا حتى 75 يومًا، ثم يتجدد (وينزل السجل كاملًا مرة)
 function sdIdx(q){ return q._queryParams.startSet_?0:1; } // 0 الحديث، 1 القديم
 function sdLoad(){ // قبل طلب التمارين، ولا تؤخّر الفتح أكثر من ثانية
-  if(!SD.on||SD.ld)return Promise.resolve(); SD.ld=1; var root=ROOT, late=0;
+  if(!SD.on||SD.ld)return Promise.resolve(); SD.ld=1; var root=ROOT, late=0, run=function(){return late||SD.sub;}; // بعد طلب التمارين: فات وقته هذه المرة
   return Promise.race([new Promise(function(r){setTimeout(function(){late=1;r();},1000);}), sdDb(false,function(o){return o.getAll(IDBKeyRange.bound(root+'|',root+'|\uffff'));}).then(function(L){
-    if(late||!L)return; L=L.filter(function(x){return x&&x.v===SD.v&&x.h&&sdAge(x.cut)>35*864e5&&sdAge(x.cut)<SD.max;}); var o=L.filter(function(x){return x.i===1;})[0]; if(!o||!sdSrv())return;
+    if(run()||!L)return; L=L.filter(function(x){return x&&x.v===SD.v&&x.h&&sdAge(x.cut)>35*864e5&&sdAge(x.cut)<SD.max;}); var o=L.filter(function(x){return x.i===1;})[0]; if(!o||!sdSrv())return;
     SD.cut=o.cut; L.forEach(function(x){ if(x.cut===o.cut){SD.p[x.i]=x;SD.h[x.i]=x.h;} }); sdHook(); })]);
 }
 function sdSum(t){ for(var h=5381,i=0,n=t.length;i<n;i++)h=(h*33^t.charCodeAt(i))|0; return n+'.'+h; } // هل النص سليم كما حُفظ (أسرع بكثير من البصمة)
@@ -1320,7 +1321,7 @@ function startCloud(){
   }
   function offAll(){refs.forEach(function(r){try{r.off();}catch(e){}}); refs=[];}
   function subscribe(){
-    if(subOn) return; subOn=true; got={}; Object.keys(PHF).forEach(function(i){if(PHF[i].at<Infinity)delete PHF[i];}); // رجعنا بعد انقطاع: الصور الفاشلة تُعاد الآن
+    if(subOn) return; subOn=true; SD.sub=1; got={}; Object.keys(PHF).forEach(function(i){if(PHF[i].at<Infinity)delete PHF[i];}); // رجعنا بعد انقطاع: الصور الفاشلة تُعاد الآن
     // التمارين قسمان حسب المفتاح (يبدأ بوقت الإنشاء): آخر 40 يومًا وما قبلها. بعد الانقطاع ينزل القسم الذي تغيّر وحده، لا السجل كله.
     // الحد نفسه داخل القسمين (startAt وendAt)، فلا يضيع بينهما أي مفتاح مهما كان شكله أو كانت ساعة الجوال
     window._sdAgain=function(){ if(!subOn)return; offAll(); subOn=false; subscribe(); };
@@ -1350,7 +1351,11 @@ function startCloud(){
       showErr('🔒 انقطع الاتصال بقاعدة البيانات. <a href="#" onclick="event.preventDefault();location.reload()">حدّث الصفحة</a>، وإذا تكرر تأكد من الإنترنت.');
       document.getElementById('loading').style.display='none';
   }
-  firebase.auth().onAuthStateChanged(function(user){ if(user) Promise.all([phLoadAll(),sdLoad()]).then(subscribe); });
+  // لا ننتظر المحفوظ في الجوال أكثر من نصف ثانية: ذاكرة الآيفون قد تتأخر أو تعلّق. ونقرؤه بعد الدخول، لأن الدخول نفسه يقرأ من الذاكرة بالدور
+  var pre=null;
+  firebase.auth().onAuthStateChanged(function(user){ if(!user)return;
+    if(!pre){ var ph=phLoadAll(); ph.then(function(){ if(ready&&!window.SNAP)schedRebuild(); }); setTimeout(smGo,3000); pre=Promise.race([Promise.all([ph,sdLoad()]),new Promise(function(r){setTimeout(r,500);})]); }
+    pre.then(subscribe); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!subOn&&firebase.auth().currentUser){ subTries=0; subscribe(); } });
   firebase.auth().signInAnonymously().catch(function(e){
     clearTimeout(to); console.error(e);
